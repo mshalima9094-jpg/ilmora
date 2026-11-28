@@ -150,6 +150,30 @@ service cloud.firestore {
         allow list: if isSA() || (isMoney(t) && writable(t));
         allow write: if isSA() || (writable(t) && isMoney(t));
       }
+
+      // ----- শিক্ষার্থীর বিকাশ-ফি জমার অনুরোধ (অ্যাডমিন/হিসাবরক্ষক যাচাই করে রিসিট করেন) -----
+      // ডকুমেন্ট আইডি = tx_<TrxID> তাই একই TrxID দুইবার জমা অসম্ভব; শিক্ষার্থী শুধু নিজের sid-তে 'pending' বানাতে পারে
+      match /fpay/{f} {
+        function fpOk() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['sid', 'nm', 'cls', 'mo', 'amt', 'trx', 'from', 'st', 'at'])
+              && d.sid == get(mpath(t)).data.sid
+              && d.st == 'pending'
+              && d.nm is string && d.nm.size() <= 100 && d.cls is string && d.cls.size() <= 60
+              && d.mo is string && d.mo.matches('^[0-9]{4}-[0-9]{2}$')
+              && d.amt is int && d.amt > 0 && d.amt <= 200000
+              && d.trx is string && d.trx.matches('^[A-Z0-9]{6,30}$') && f == 'tx_' + d.trx
+              && d.from is string && d.from.matches('^01[0-9]{9}$')
+              && d.at is int;
+        }
+        allow create: if writable(t) && isMember(t) && roleOf(t) == 'student' && fpOk();
+        allow get: if isSA() || (isMember(t) && (isMoney(t) || (roleOf(t) == 'student' && resource.data.sid == get(mpath(t)).data.sid)));
+        allow list: if isSA() || (isMoney(t) && writable(t));
+        allow update: if writable(t) && isMoney(t) && resource.data.st == 'pending'
+          && request.resource.data.st in ['ok', 'no']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'rn', 'rs', 'dt']);
+        allow delete: if isSA() || (writable(t) && isMoney(t));
+      }
     }
 
     // ---------- সাবস্ক্রিপশন পেমেন্ট অনুরোধ ----------

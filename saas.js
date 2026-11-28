@@ -254,6 +254,7 @@ async function regComplete(e) {
 
 /* ---------- লগআউট / পাসওয়ার্ড ---------- */
 function logout() {
+  try { Object.keys(sessionStorage).filter(k => k.startsWith('ilmora-sv:')).forEach(k => sessionStorage.removeItem(k)) } catch (x) { }
   demoClean(); clearTimeout(SY.t); CTX = null; TM = null; MEM = null; PORTAL = null; SESSPW = ''; ctxSave();
   CC = { key: CC.key, pid: CC.pid }; ccSave();
   TN = ''; SAF = 0; SE = ''; K = tKey(''); S = JSON.parse(SDEF); syReset();
@@ -437,8 +438,12 @@ async function push() {
 
 /* শিক্ষার্থী-পোর্টাল: অ্যাডমিন/হিসাবরক্ষক নিরাপদ আলাদা কপি প্রকাশ করেন; শিক্ষার্থী শুধু নিজেরটা পড়ে */
 const portalOf = s => ({
-  s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0 },
+  s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0, gph: s.gph || '', father: s.father || '', mother: s.mother || '', res: s.res || '', photo: (s.photo && s.photo.length < 90000) ? s.photo : '' },
+  att: (() => { try { const days = Object.keys(S.att || {}).filter(atWork).sort(), k = 's:' + s.id, c = atCnt(k, days), base = days.length - c.v; return { u: c.u, a: c.a, v: c.v, pct: base > 0 ? Math.round(c.u / base * 100) : null, recent: days.slice(-30).reverse().map(d => [d, atStat(d, k) || 'অনুপস্থিত']) } } catch (x) { return null } })(),
+  rt: (S.routine || []).filter(r => r.cls == s.cls).map(r => ({ day: r.day, time: r.time, sub: r.sub, tc: r.tc })),
+  er: (S.examRt || []).filter(r => r.cls == s.cls || r.cls == 'সকল শ্রেণি').map(r => ({ exam: r.exam, date: r.date, sub: r.sub })),
   fees: (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id),
+  ...(window.FPAY ? { pays: window.FPAY.filter(x => x.sid == s.id && x.st && x.st !== 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 30).map(x => ({ trx: x.trx, st: x.st, mo: x.mo, amt: x.amt, rs: x.rs || '' })) } : {}),
   results: (S.exams || []).filter(e => e.cls == s.cls).map(e => {
     let r = null; try { r = calc(e).find(x => x.s.id == s.id) } catch (x) { }
     if (!r || !r.has) return { name: e.name, year: e.year || '', pub: 0 };
@@ -450,7 +455,7 @@ async function pubSync() {
   if (!adminLike() || isExp() || !TN) return;
   const docs = {};
   docs.notices = JSON.stringify((S.notices || []).filter(x => x.to !== 'শিক্ষক').slice(0, 60));
-  docs.cfg = JSON.stringify({ inst: S.inst, info: S.info || {}, theme: S.theme || '' });
+  docs.cfg = JSON.stringify({ inst: S.inst, info: S.info || {}, theme: S.theme || '', cl: (typeof CL === 'function' ? CL() : []) });
   const ms = MEM || await memLoad().catch(() => null) || [];
   for (const m of ms) { if (m.role !== 'student' || !m.sid || m.st !== 'active') continue; const s = (S.students || []).find(x => x.id == m.sid); if (s && safeId(m.sid)) docs['p_' + m.sid] = JSON.stringify(portalOf(s)) }
   for (const [id, j] of Object.entries(docs)) {
@@ -463,7 +468,7 @@ async function stuPull() {
   const b = 'tenants/' + TN + '/pub/';
   const [n, c, p] = await Promise.all([getDoc(b + 'notices'), getDoc(b + 'cfg'), CTX.sid && safeId(CTX.sid) ? getDoc(b + 'p_' + CTX.sid) : null]);
   const cj = c ? safeParse(c.j) || {} : {}, pj = p ? safeParse(p.j) : null, nj = n ? safeParse(n.j) : [];
-  S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [] });
+  S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _cl: Array.isArray(cj.cl) ? cj.cl : null });
   if (!ls.s(K, JSON.stringify(S))) toast('সংরক্ষণ ব্যর্থ (স্টোরেজ পূর্ণ?) — তথ্য এই সেশনেই শুধু দেখা যাচ্ছে', 1);
   render();
 }
@@ -850,6 +855,7 @@ function gate() {
   if (TM.st === 'pending') return payGate('new');
   if (isExp()) return payGate('exp');
   if (CTX.mc) return gcard('🔑 নতুন পাসওয়ার্ড দিন', `<p class="em" style="text-align:left">আপনার পাসওয়ার্ড অস্থায়ী। চালিয়ে যেতে নিজের নতুন পাসওয়ার্ড দিন।</p><form onsubmit="event.preventDefault();FBX.cpw(this.p.value)"><label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="p" required minlength="8" autocomplete="new-password"></label><button class="btn">সংরক্ষণ</button></form>${out}`);
+  if (CTX.role === 'student' && !CTX.sa && !stuOk()) return stuVerifyCard(out);
   return '';
 }
 function banners() {
@@ -892,6 +898,126 @@ function wipe() {
 SPG.exams = () => {
   const R = S._portal || [];
   return R.map(r => !r.pub ? `<div class="card"><b>${esc(r.name)}</b><p class="em">ফলাফল এখনো প্রকাশিত হয়নি</p></div>` : `<div class="card"><b>${esc(r.name)}</b>${r.year ? `<small>${esc(r.year)}</small>` : ''}${r.subs.map(b => `<div class="row"><span>${esc(b.n)}</span><b>${esc(b.raw || '—')} / ${bn(b.m)}</b></div>`).join('')}<div class="row"><span>মোট</span><b>${bn(r.tot)} / ${bn(r.full)}</b></div><div class="row"><span>গড়</span><b>${bn(Math.round(r.p * 100) / 100)}%</b></div><div class="row"><span>গ্রেড</span><b class="${r.fail ? 'rd' : 'g'}">${esc(r.g)}</b></div>${r.fail ? '' : `<div class="row"><span>মেধাক্রম</span><b>${bn(r.pos)}</b></div>`}</div>`).join('') || '<div class="card"><p class="em">কোনো পরীক্ষার ফলাফল নেই</p></div>';
+};
+
+
+/* ================= শিক্ষার্থী পোর্টাল (হোম, হাজিরা, ফি, রুটিন, যাচাই, অ্যাডমিন প্যানেল) ================= */
+const D7 = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+const spP = () => S._pj || { s: (S.students || [])[0] || {}, fees: S.tx || [], results: S._portal || [], att: null, rt: [], er: [] };
+function stuDue(P) {
+  const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), L = []; let due = 0;
+  for (let i = 1; i <= 12; i++) {
+    const m = y + '-' + String(i).padStart(2, '0'); if (m > cm) break;
+    const pd = sum((P.fees || []).filter(t => t.month == m)), d = Math.max(0, (+s.fee || 0) - pd);
+    L.push({ m, pd, d }); due += d;
+  }
+  return { L, due };
+}
+function stuHome(P, prev) {
+  const s = P.s || {}, go = x => prev ? '' : `onclick="nav('${x}')"`, dd = stuDue(P), A = P.att;
+  const R = (P.results || []).filter(r => r.pub), last = R[R.length - 1];
+  const todayN = (P.rt || []).filter(r => r.day == D7[new Date().getDay()]).length;
+  const N = (S.notices || []).filter(x => x.to != 'শিক্ষক'), n0 = N[0];
+  const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  const Q = [['routine', '⏰', 'ক্লাস রুটিন'], ['exams', '📝', 'ফলাফল'], ['notices', '📢', 'নোটিশ'], ['att', '📅', 'হাজিরা'], ['fees', '💳', 'ফি ও বেতন'], ['portal', '🪪', 'আমার তথ্য']];
+  const pct = A && A.pct != null ? A.pct : null;
+  return `<div class="sp">
+  <div class="sp-ban">🕌 ${esc(S.inst)}</div>
+  <div class="sp-pro"><div class="sp-ph">${s.photo ? `<img src="${s.photo}" alt="">` : `<span>${esc((s.name || '?').trim()[0] || '?')}</span>`}</div>
+    <div class="sp-pi"><small>আসসালামু আলাইকুম</small><b>${esc(s.name || '')}</b><small>শ্রেণি: ${esc(s.cls || '—')}${s.roll ? ' &nbsp;|&nbsp; রোল: ' + esc(s.roll) : ''}</small></div>
+    <div class="sp-yr">🎓<b>শিক্ষার্থী</b><b>${bn(today().slice(0, 4))}</b></div></div>
+  <div class="sp-st">
+    <div ${go('att')}><i>👥</i><small>উপস্থিতি</small><b class="g">${pct == null ? '—' : bn(pct) + '%'}</b></div>
+    <div ${go('exams')}><i>🏆</i><small>সর্বশেষ ফলাফল</small><b>${last ? esc(last.g) : '—'}</b></div>
+    <div ${go('fees')}><i>👛</i><small>বকেয়া ফি</small><b class="${dd.due ? 'rd' : 'g'}">${tk(dd.due)}</b></div>
+    <div ${go('routine')}><i>🗓️</i><small>আজকের ক্লাস</small><b>${bn(todayN)}টি</b></div></div>
+  <div class="sp-h">⚡ দ্রুত প্রবেশ</div>
+  <div class="sp-q">${Q.map(q => `<div ${go(q[0])}><i>${q[1]}</i><span>${q[2]}</span></div>`).join('')}</div>
+  <div class="sp-h">📢 সর্বশেষ নোটিশ <a ${go('notices')}>আরও দেখুন ›</a></div>
+  <div class="sp-c">${n0 ? `<div class="row"><div><b>● ${esc(n0.t)}</b><small>${esc(n0.b || '')}</small></div><small>${dt(n0.date)}</small></div>` : '<p class="em">কোনো নোটিশ নেই</p>'}</div>
+  ${ER.length ? `<div class="sp-h">📝 পরীক্ষার নোটিশ / রুটিন</div><div class="sp-c">${ER.map(r => `<div class="row"><div><b>${esc(r.sub || '')}</b><small>${esc(r.exam || '')}</small></div><small>${dt(r.date)} · ${D7[new Date(r.date + 'T00:00').getDay()]}</small></div>`).join('')}</div>` : ''}
+  <div class="sp-h">📈 একাডেমিক অগ্রগতি</div>
+  <div class="sp-c"><div class="row"><span>মোট উপস্থিতির হার</span><b>${pct == null ? '—' : bn(pct) + '%'}</b></div><div class="sp-bar"><i style="width:${pct || 0}%"></i></div>
+  ${dd.L.length ? `<small style="color:var(--m)">বকেয়া মাস: ${dd.L.filter(x => x.d > 0).map(x => mn(x.m)).join(', ') || 'নেই — সব পরিশোধিত ✔'}</small>` : ''}</div></div>`;
+}
+SPG.dash = () => spP().s && spP().s.id ? stuHome(spP()) : '<div class="card"><p class="em">আপনার অ্যাকাউন্টের সাথে কোনো শিক্ষার্থী যুক্ত নেই। অ্যাডমিনের সাথে যোগাযোগ করুন।</p></div>';
+SPG.fees = () => {
+  const P = spP(), s = P.s || {}, d = stuDue(P), rc = [...(P.fees || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40);
+  return `<div class="card"><b>${esc(s.name || '')} — মাসিক ফি ${tk(s.fee || 0)}</b>
+  <div class="row"><span>মোট বকেয়া (${bn(today().slice(0, 4))} সাল)</span><b class="${d.due ? 'rd' : 'g'}">${tk(d.due)}</b></div></div>
+  <div class="card"><b>মাসভিত্তিক অবস্থা</b>${d.L.map(x => `<div class="row"><span>${mn(x.m)}</span><span>${tk(x.pd)} / ${tk(s.fee || 0)}</span>${x.d <= 0 ? '<b class="g">জমা</b>' : x.pd > 0 ? '<b>আংশিক — বাকি ' + tk(x.d) + '</b>' : '<b class="rd">বকেয়া</b>'}</div>`).join('') || '<p class="em">তথ্য নেই</p>'}</div>
+  <div class="card"><b>আমার ফি রিসিট</b>${rc.map(t => `<div class="row"><div><b>${esc(t.cat || 'ফি')}</b><small>রিসিট নং ${esc(t.no || '')} · ${dt(t.date)}${t.month ? ' · ' + mn(t.month) : ''}</small></div><b class="g">${tk(t.amt)}</b></div>`).join('') || '<p class="em">কোনো রিসিট নেই</p>'}</div>`;
+};
+SPG.att = () => {
+  const A = spP().att; if (!A) return '<div class="card"><p class="em">হাজিরার তথ্য এখনো প্রকাশিত হয়নি</p></div>';
+  return `<div class="card"><b>📅 আমার হাজিরা</b><div class="row"><span>উপস্থিতির হার</span><b class="g">${A.pct == null ? '—' : bn(A.pct) + '%'}</b></div><div class="sp-bar"><i style="width:${A.pct || 0}%"></i></div>
+  <div class="row"><span>উপস্থিত</span><b>${bn(A.u)} দিন</b></div><div class="row"><span>অনুপস্থিত</span><b class="rd">${bn(A.a)} দিন</b></div><div class="row"><span>ছুটি</span><b>${bn(A.v)} দিন</b></div></div>
+  <div class="card"><b>সাম্প্রতিক দিন</b>${(A.recent || []).map(r => `<div class="row"><span>${dt(r[0])}</span><b class="${r[1] == 'অনুপস্থিত' ? 'rd' : r[1] == 'ছুটি' ? '' : 'g'}">${esc(r[1])}</b></div>`).join('') || '<p class="em">কোনো তথ্য নেই</p>'}</div>`;
+};
+SPG.routine = () => {
+  const L = spP().rt || [], O = ['শনিবার', 'রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার'], days = [...new Set(L.map(r => r.day))].sort((a, b) => O.indexOf(a) - O.indexOf(b));
+  return days.map(d => `<div class="card"><b>${esc(d)}${d == D7[new Date().getDay()] ? ' (আজ)' : ''}</b>${L.filter(r => r.day == d).map(r => `<div class="row"><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div><span>${esc(r.time || '')}</span></div>`).join('')}</div>`).join('') || '<div class="card"><p class="em">আপনার শ্রেণির রুটিন এখনো দেওয়া হয়নি</p></div>';
+};
+SPG.portal = () => {
+  const s = spP().s || {};
+  const R = (l, v) => v ? `<div class="row"><span>${l}</span><b>${esc(v)}</b></div>` : '';
+  return `<div class="card"><b>🪪 আমার তথ্য</b>${R('নাম', s.name)}${R('শ্রেণি', s.cls)}${R('রোল', s.roll)}${R('শিক্ষার্থী আইডি', s.sno)}${R('পিতার নাম', s.father)}${R('মাতার নাম', s.mother)}${R('অভিভাবকের মোবাইল', s.gph)}${R('আবাসিক / অনাবাসিক', s.res)}</div>
+  <div class="card"><b>🔑 পাসওয়ার্ড বদলান</b><form onsubmit="event.preventDefault();FBX.cpw(this.p.value);this.reset()"><label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="p" required minlength="8" autocomplete="new-password"></label><button class="btn">সংরক্ষণ</button></form></div>
+  <div class="card"><button class="btn" style="background:var(--r)" onclick="logout()">🚪 লগআউট</button></div>`;
+};
+
+/* ---------- লগইনের পর যাচাই: নাম + শ্রেণি + রোল + (আইডি বা অভিভাবকের মোবাইল) ---------- */
+const svK = () => 'ilmora-sv:' + (CTX && CTX.uid);
+const stuOk = () => { try { return sessionStorage.getItem(svK()) === '1' } catch (e) { return false } };
+const nrm = x => String(x || '').replace(/\s+/g, '').replace(/শ্রেণী/g, 'শ্রেণি').toLowerCase();
+const nnum = x => en(String(x || '')).replace(/[\s\-+]/g, '').replace(/^88/, '').toLowerCase();
+function stuVerifyCard(out) {
+  const s = (S.students || [])[0];
+  if (!s) return gcard('⏳ আপনার তথ্য লোড হচ্ছে', `<p class="em" style="text-align:left">ইন্টারনেট চালু আছে কিনা দেখুন। তথ্য না এলে অ্যাডমিনকে "শিক্ষার্থী পোর্টাল" পাতা থেকে আপনার তথ্য প্রকাশ করতে বলুন।</p><div class="f2"><button class="btn" onclick="FBX.connect()">আবার চেষ্টা</button></div>${out}`);
+  const cl = Array.isArray(S._cl) && S._cl.length ? `<label>শ্রেণি<select name="cls" required><option value="">— বেছে নিন —</option>${S._cl.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>` : inp('শ্রেণি', 'cls', 'required');
+  return gcard('🎓 শিক্ষার্থী যাচাই', `<p class="em" style="text-align:left">নিরাপত্তার জন্য আপনার তথ্য দিয়ে নিশ্চিত করুন।</p><form onsubmit="return stuVerify(event)">${inp('শিক্ষার্থীর নাম', 'name', 'required autocomplete="off"')}${cl}${inp('রোল নং', 'roll', 'required inputmode="numeric" autocomplete="off"')}${inp('শিক্ষার্থী আইডি নম্বর অথবা অভিভাবকের মোবাইল নম্বর', 'idph', 'required autocomplete="off"')}<button class="btn">প্রবেশ করুন</button></form>${out}`);
+}
+W.stuVerify = e => {
+  e.preventDefault(); const w = lkWait(); if (w > 0) { toast('অনেকবার ভুল হয়েছে; ' + w + ' সেকেন্ড পরে চেষ্টা করুন'); return false }
+  const d = Object.fromEntries(new FormData(e.target)), s = (S.students || [])[0] || {};
+  const idOk = (!s.sno && !s.gph) || (nnum(d.idph) && (nnum(d.idph) === nnum(s.sno) || nnum(d.idph) === nnum(s.gph)));
+  const ok = nrm(d.name) === nrm(s.name) && nrm(d.cls) === nrm(s.cls) && (!s.roll || nnum(d.roll) === nnum(s.roll)) && idOk;
+  if (!ok) { lkFail(); toast('তথ্য মেলেনি — আবার চেষ্টা করুন'); return false }
+  lkOk(); try { sessionStorage.setItem(svK(), '1') } catch (x) { } render(); return false;
+};
+
+/* ---------- অ্যাডমিন: শিক্ষার্থী পোর্টাল ম্যানেজমেন্ট ---------- */
+let PCLS = '';
+W.portalCls = v => { PCLS = v; render() };
+PG.portal = () => {
+  if (!MEM && navigator.onLine && CTX && !CTX.none && !PG._pl) { PG._pl = 1; memLoad().then(() => { PG._pl = 0; if (page === 'portal') render() }).catch(() => { PG._pl = 0 }) }
+  const p = planOf(TM && TM.plan), allowed = !CTX || CTX.sa || CTX.demo || p.portal;
+  const ms = (MEM || []).filter(m => m.role === 'student' && m.sid), by = {}; ms.forEach(m => { by[m.sid] = m });
+  const all = [...(S.students || [])].sort((a, b) => CL().indexOf(a.cls) - CL().indexOf(b.cls) || byRoll(a, b));
+  const L = all.filter(s => !PCLS || s.cls == PCLS), on = all.filter(s => by[s.id] && by[s.id].st === 'active').length;
+  return `<div class="card"><b>🎒 শিক্ষার্থী পোর্টাল</b>
+  <p class="em" style="text-align:left">প্রতিটি শিক্ষার্থীর জন্য আলাদা লগইন দিন। শিক্ষার্থী Gmail ও পাসওয়ার্ড দিয়ে ঢুকে নাম, শ্রেণি ও রোল দিয়ে যাচাই করলে শুধু নিজের ফি, বকেয়া মাস, হাজিরা, রুটিন, নোটিশ ও ফলাফল দেখতে পারবে।</p>
+  <div class="grid"><div class="st"><small>মোট শিক্ষার্থী</small><b>${bn(all.length)}</b></div><div class="st"><small>লগইন চালু</small><b>${bn(on)}</b></div><div class="st"><small>লগইন নেই</small><b>${bn(all.length - on)}</b></div></div>
+  ${allowed ? '' : '<p class="rd">শিক্ষার্থী পোর্টাল মিডিয়াম বা সুপার প্যাকেজে পাওয়া যায়।</p>'}
+  <div class="f2"><button class="btn s" onclick="portalPub()">🔄 পোর্টালে সর্বশেষ তথ্য প্রকাশ করুন</button></div>
+  <small style="color:var(--m)">ফি, হাজিরা, ফলাফল বা নোটিশ বদলালে এই বাটন চাপলে শিক্ষার্থীরা নতুন তথ্য দেখবে (অনলাইন সিঙ্কেও স্বয়ংক্রিয় হয়)।</small></div>
+  <div class="card"><label>শ্রেণি<select onchange="portalCls(this.value)"><option value="">সব শ্রেণি</option>${CL().map(c => `<option ${c == PCLS ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+  ${!MEM ? '<p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p>' : ''}
+  ${L.map(s => { const m = by[s.id]; return `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>${esc(s.name)}</b><small>${esc(s.cls)}${s.roll ? ' · রোল ' + esc(s.roll) : ''}${s.sno ? ' · আইডি ' + esc(s.sno) : ''}</small><small>${m ? (m.st === 'active' ? '✅ লগইন চালু' : '⛔ বন্ধ') + (m.em ? ' · ' + esc(m.em) : '') : '— লগইন নেই'}</small></div>
+  <div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s o" onclick="portalPrev('${jx(s.id)}')">👁 হোম</button>${m ? `<button class="btn s o" onclick="FBX.memReset('${jx(m.uid)}')">পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.memToggle('${jx(m.uid)}')">${m.st === 'active' ? 'বন্ধ করুন' : 'চালু করুন'}</button>` : `<button class="btn s" onclick="portalNew('${jx(s.id)}')">＋ লগইন তৈরি</button>`}</div></div>` }).join('') || '<p class="em">কোনো শিক্ষার্থী নেই</p>'}</div>`;
+};
+W.portalPrev = id => { const s = (S.students || []).find(x => x.id == id); if (s) mdl('হোম পেজ — ' + s.name, stuHome(portalOf(s), 1)) };
+W.portalPub = async () => { if (!navigator.onLine) return toast('ইন্টারনেট দরকার'); try { SY.ph = {}; await pubSync(); toast('পোর্টালে তথ্য প্রকাশ হয়েছে') } catch (x) { toast(msgOf(x)) } };
+W.portalNew = id => {
+  const s = (S.students || []).find(x => x.id == id); if (!s) return;
+  const pw = Array.from(crypto.getRandomValues(new Uint8Array(10)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+  mdl('লগইন তৈরি — ' + s.name, `<form onsubmit="return portalAdd(event)"><input type="hidden" name="name" value="${esc(s.name)}"><input type="hidden" name="role" value="শিক্ষার্থী"><input type="hidden" name="sid" value="${esc(s.id)}"><input type="hidden" name="st" value="সক্রিয়">
+  ${inp('শিক্ষার্থী/অভিভাবকের Gmail ঠিকানা', 'em', 'required type="email" inputmode="email"')}<label>অস্থায়ী পাসওয়ার্ড<input name="pw" value="${pw}" required minlength="8"></label><small style="color:var(--m)">প্রথম লগইনে শিক্ষার্থীকে নতুন পাসওয়ার্ড দিতে হবে।</small><button class="btn">লগইন তৈরি করুন</button></form>`);
+};
+W.portalAdd = async e => {
+  e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)); await memAdd(e);
+  if ((MEM || []).some(m => m.sid === d.sid && m.role === 'student')) { document.querySelectorAll('.md').forEach(x => x.remove()); showPw('শিক্ষার্থীর লগইন', [[d.name, d.em, d.pw]]) }
+  return false;
 };
 
 /* ---------- লগইন পাতা ---------- */
