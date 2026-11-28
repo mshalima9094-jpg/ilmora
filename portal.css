@@ -135,3 +135,68 @@ body.sxp{background:#fff!important;padding:0!important}
 .sx-nb.big{min-width:46px;height:46px;font-size:21px;box-shadow:0 4px 12px rgba(225,29,72,.4)}
 @keyframes sxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.sx-nb{animation:none}}
+
+/* ===== হোম: হেডার সারি (মেনু + মাদরাসার নাম) ===== */
+.sx-top{display:flex;align-items:center;gap:10px;margin-bottom:14px;position:relative;z-index:1}
+.sx-mb{flex:none;width:50px;height:50px;border-radius:17px;display:grid;place-items:center;color:#fff;cursor:pointer;
+background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.5);
+backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 14px rgba(0,0,0,.18);padding:0}
+.sx-mb:active{transform:scale(.93)}
+.sx-top .sx-in{flex:1;min-width:0;display:block;margin:0;text-align:center;font-size:1.14em;line-height:1.35;padding:9px 14px;overflow-wrap:anywhere}
+@media(max-width:767px){body.sx-home .top{display:none}}
+@media(min-width:768px){.sx-mb{display:none}}
+
+/* ===== গ্লাসি আইকন (iOS-ধাঁচ) ===== */
+.sx-ic,.sx-qi i{position:relative;isolation:isolate;overflow:hidden;--c1:var(--p);
+background:linear-gradient(165deg,color-mix(in srgb,var(--c1) 52%,#fff) 0%,var(--c1) 46%,color-mix(in srgb,var(--c1) 70%,#000) 100%);
+box-shadow:inset 0 1.5px 1px rgba(255,255,255,.8),inset 0 -8px 12px rgba(0,0,0,.2),0 12px 18px -6px color-mix(in srgb,var(--c1) 60%,transparent),0 2px 4px rgba(0,0,0,.14)}
+.sx-ic::before,.sx-qi i::before{content:"";position:absolute;z-index:-1;left:6%;right:6%;top:3%;height:48%;border-radius:50% 50% 46% 46%/70% 70% 30% 30%;
+background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.06))}
+.sx-qi i{width:64px;height:64px;border-radius:22px;font-size:30px;margin:0}
+.sx-ic{width:50px;height:50px;border-radius:17px;font-size:25px}
+.sx-q{gap:12px}
+.sx-qi,.sx-s{background:color-mix(in srgb,var(--c) 74%,transparent);backdrop-filter:blur(12px) saturate(1.35);-webkit-backdrop-filter:blur(12px) saturate(1.35);
+border:1px solid color-mix(in srgb,#fff 55%,var(--b));border-radius:26px;box-shadow:0 8px 22px color-mix(in srgb,var(--pd) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.7)}
+.sx-qi{padding:16px 6px 14px;gap:8px}
+.sx-qi .sx-t{display:flex;flex-direction:column;align-items:center;gap:2px;font-style:normal}
+.sx-qi .sx-t span{font-size:1.02em;font-weight:800;color:var(--t)}
+.sx-qi .sx-t small{font-size:.74em;line-height:1.3;text-align:center;padding:0 2px}
+.sx-qi.wide{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 16px}
+.sx-qi.wide .sx-t{align-items:flex-start;text-align:left}.sx-qi.wide .sx-t small{text-align:left;padding:0}
+body.sx-home main{background:radial-gradient(120% 55% at 0% 0%,color-mix(in srgb,var(--p) 16%,transparent),transparent 62%),radial-gradient(110% 50% at 100% 100%,color-mix(in srgb,var(--gold) 20%,transparent),transparent 62%)}
+
+/* ===== সেটিংস পাতা ===== */
+.sx-thg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.sx-th{border:2px solid var(--b);background:var(--c);border-radius:18px;padding:8px;display:flex;align-items:center;gap:9px;text-align:left;cursor:pointer;min-height:56px}
+.sx-th span{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:20px;box-shadow:inset 0 1px 1px rgba(255,255,255,.6)}
+.sx-th b{font-size:.88em;line-height:1.3}
+.sx-th.on{border-color:var(--p);background:var(--mint);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 25%,transparent)}
+.sx-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--mint);padding:5px;border-radius:16px}
+.sx-seg button{border:0;border-radius:12px;min-height:46px;background:none;font-weight:700;cursor:pointer;padding:4px 2px;font-size:.9em}
+.sx-seg button.on{background:var(--c);box-shadow:var(--sh);color:var(--ink)}
+.sx-pv{margin:0;line-height:1.7;font-weight:600}
+
+/* ===== প্রোফাইল: নাম ও তথ্য-চিপ মাঝামাঝি, চিপ ছোট ===== */
+.sx-pn{text-align:center}
+.sx-pn small{text-align:center}
+.sx-ch{justify-content:center;gap:5px}
+.sx-ch span{padding:1px 9px;font-size:.76em;line-height:1.6}
+
+/* ===== উপরের ৪টি তথ্য-বক্স: ছোট ও মাঝামাঝি; আইকনের নিচের ছায়া বাদ ===== */
+.sx-ic,.sx-qi i{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.8),inset 0 -7px 10px rgba(0,0,0,.2)}
+.sx-g2{gap:10px}
+.sx-s{align-items:center;justify-content:center;text-align:center;padding:10px 6px 9px;gap:1px;border-radius:22px}
+.sx-s small{text-align:center;font-size:.74em;line-height:1.3}
+.sx-s b{font-size:1.2em;line-height:1.25}
+.sx-ic{width:40px;height:40px;border-radius:14px;font-size:20px;margin:0 0 3px}
+
+/* ===== সব আইকন ও বক্স একই মাপের ভিত্তিতে — ছোট/বড় করলে সব একসাথে একই অনুপাতে বদলায় ===== */
+.sx-ic,.sx-qi i{width:46px;height:46px;border-radius:16px;font-size:23px;margin:0}
+.sx-qi{padding:12px 4px 10px;gap:5px;border-radius:22px}
+.sx-qi .sx-t span{font-size:.95em}
+.sx-qi .sx-t small{font-size:.72em}
+.sx-qi.wide{padding:10px 14px}
+.sx-s{padding:10px 6px 9px;border-radius:22px}
+.sx-s small{font-size:.72em}
+.sx-s b{font-size:1.15em}
+.sx-q,.sx-g2{gap:9px}

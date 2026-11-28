@@ -783,7 +783,7 @@ async function payOk(id, yes) {
     toast(yes ? 'পেমেন্ট অনুমোদিত — ৩০ দিন যুক্ত হয়েছে' : 'প্রত্যাখ্যাত'); await saLoad();
   } catch (e) { toast(msgOf(e)) }
 }
-const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup'].includes(n[0]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা
+const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup', 'settings'].includes(n[0]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা
 async function planSave(e) {
   e.preventDefault(); if (!saOk()) return false;
   const f = e.target, d = Object.fromEntries(new FormData(f)), id = String(d.id || '').trim().toLowerCase();

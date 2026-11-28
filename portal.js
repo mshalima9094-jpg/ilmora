@@ -2,8 +2,8 @@
    saas.js-এর পরে লোড হয় এবং শিক্ষার্থী-পাতাগুলো (SPG) নতুন করে সাজায়। স্টাইল: portal.css */
 (() => {
   if (typeof SPG === 'undefined') return;
-  const FK = 'ilmora-sfs', ST = [.9, 1, 1.12, 1.25, 1.4];
-  const gi = () => { try { const r = localStorage.getItem(FK), v = r === null ? 1 : parseInt(r, 10); return v >= 0 && v < ST.length ? v : 1 } catch (e) { return 1 } };
+  const FK = 'ilmora-sfs2', ST = [.7, .8, .9, 1, 1.12, 1.25, 1.4], DF = 3;   // DF = স্বাভাবিক (১০০%)
+  const gi = () => { try { const r = localStorage.getItem(FK), v = r === null ? DF : parseInt(r, 10); return v >= 0 && v < ST.length ? v : DF } catch (e) { return DF } };
   const pc = i => bn(Math.round(ST[i] * 100)) + '%';
   const ap = () => {
     const i = gi();
@@ -13,7 +13,7 @@
     document.querySelectorAll('[data-fs=p]').forEach(b => b.disabled = i == ST.length - 1);
   };
   window.sxFs = d => {
-    const i = d === 0 ? 1 : Math.min(ST.length - 1, Math.max(0, gi() + d));
+    const i = d === 0 ? DF : Math.min(ST.length - 1, Math.max(0, gi() + d));
     try { localStorage.setItem(FK, String(i)) } catch (e) { }
     ap();
   };
@@ -25,6 +25,7 @@
     <button type="button" data-fs="p" onclick="sxFs(1)" aria-label="লেখা বড় করুন" ${i == ST.length - 1 ? 'disabled' : ''}><span style="font-size:1.25em">অ</span>+</button>
     <button type="button" onclick="sxFs(0)" aria-label="স্বাভাবিক আকারে ফিরুন">↺</button></div></div>`;
   };
+  const MENU_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   const W = h => `<div class="sx" style="zoom:${ST[gi()]}">${bar()}${h}</div>`;
   const MS = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
   const em = (i, t) => `<div class="sx-em"><i>${i}</i><p>${t}</p></div>`;
@@ -51,18 +52,19 @@
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
-    const Q = [['routine', '⏰', 'ক্লাস রুটিন', '#0ea5e9'], ['exams', '📝', 'ফলাফল', '#8b5cf6'], ['notices', '📢', 'নোটিশ', '#f59e0b'], ['att', '📅', 'হাজিরা', '#10b981'], ['fees', '💳', 'ফি ও বেতন', '#ef4444'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6']];
-    return `<div class="sx-hero"><div class="sx-in">🕌 ${esc(S.inst || '')}</div>
+    const Q = [['routine', '⏰', 'ক্লাস রুটিন', '#0ea5e9', 'সময়সূচি দেখুন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['settings', '⚙️', 'সেটিংস', '#6366f1', 'থিম, লেখার আকার, ডার্ক মোড, পাসওয়ার্ড', 1]];
+    const MB = prev ? '<span class="sx-mb" aria-hidden="true">' + MENU_SVG + '</span>' : `<button type="button" class="sx-mb" aria-label="মেনু খুলুন" onclick="document.body.classList.toggle('nav')">${MENU_SVG}</button>`;
+    return `<div class="sx-hero"><div class="sx-top">${MB}<div class="sx-in">🕌 ${esc(S.inst || '')}</div></div>
     <div class="sx-pr"><div class="sx-av">${av(s)}</div><div class="sx-pn"><small>আসসালামু আলাইকুম · ${gr()}</small><b>${esc(s.name || '')}</b>
     <div class="sx-ch"><span>🏫 ${esc(s.cls || '—')}</span>${s.roll ? `<span>রোল ${esc(s.roll)}</span>` : ''}${s.sno ? `<span>আইডি ${esc(s.sno)}</span>` : ''}</div></div></div></div>
   <div class="sx-g2">
     ${T('att', 'sx-s', `<span class="sx-ic" style="--c1:#10b981">👥</span><small>উপস্থিতি</small><b class="${pct == null ? '' : pct >= 75 ? 'g' : 'rd'}">${pct == null ? '—' : bn(Math.round(pct)) + '%'}</b>`)}
     ${T('exams', 'sx-s', `<span class="sx-ic" style="--c1:#8b5cf6">🏆</span><small>সর্বশেষ ফলাফল</small><b>${last ? esc(last.g) : '—'}</b>`)}
-    ${T('fees', 'sx-s', `<span class="sx-ic" style="--c1:#ef4444">👛</span><small>বকেয়া ফি</small><b class="${dd.due ? 'rd' : 'g'}">${tk(dd.due)}</b>`)}
+    ${T('fees', 'sx-s', `<span class="sx-ic" style="--c1:#ef4444">💰</span><small>বকেয়া ফি</small><b class="${dd.due ? 'rd' : 'g'}">${tk(dd.due)}</b>`)}
     ${T('routine', 'sx-s', `<span class="sx-ic" style="--c1:#0ea5e9">🗓️</span><small>আজকের ক্লাস</small><b>${bn(TC.length)}টি</b>`)}
   </div>
   <h3 class="sx-h"><span>⚡ দ্রুত প্রবেশ</span></h3>
-  <div class="sx-q">${Q.map(q => T(q[0], 'sx-qi', `<i style="--c1:${q[3]}">${q[1]}</i><span>${q[2]}</span>`)).join('')}</div>
+  <div class="sx-q">${Q.map(q => T(q[0], 'sx-qi' + (q[5] ? ' wide' : ''), `<i style="--c1:${q[3]}">${q[1]}</i><em class="sx-t"><span>${q[2]}</span><small>${q[4]}</small></em>`)).join('')}</div>
   ${TC.length ? `<h3 class="sx-h"><span>⏰ আজকের ক্লাস (${td})</span>${L('routine', 'পুরো রুটিন')}</h3><div class="sx-c">${TC.map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.time || '')}</span><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div></div>`).join('')}</div>` : ''}
   <h3 class="sx-h"><span>📢 সর্বশেষ নোটিশ</span>${L('notices', 'সব দেখুন')}</h3>
   <div class="sx-c">${N.map(n => `<div class="sx-nt"><div><b>${esc(n.t)}</b><small>${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>
@@ -117,9 +119,50 @@
     const s = spP().s || {}, R = (i, l, v) => v ? `<div class="sx-rw"><span>${i} ${l}</span><b>${esc(v)}</b></div>` : '';
     return W(`<div class="sx-hero sx-sm"><div class="sx-pr"><div class="sx-av">${av(s)}</div><div class="sx-pn"><b>${esc(s.name || '')}</b><div class="sx-ch"><span>🏫 ${esc(s.cls || '—')}</span>${s.roll ? `<span>রোল ${esc(s.roll)}</span>` : ''}</div></div></div></div>
     <div class="sx-c"><h4>🪪 আমার তথ্য</h4>${R('🏫', 'শ্রেণি', s.cls)}${R('🔢', 'রোল', s.roll)}${R('🆔', 'শিক্ষার্থী আইডি', s.sno)}${R('👨', 'পিতার নাম', s.father)}${R('👩', 'মাতার নাম', s.mother)}${R('📞', 'অভিভাবকের মোবাইল', s.gph)}${R('🏠', 'আবাসিক / অনাবাসিক', s.res)}</div>
-    <div class="sx-c"><h4>🔑 পাসওয়ার্ড বদলান</h4><form onsubmit="event.preventDefault();FBX.cpw(this.p.value);this.reset()"><label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="p" required minlength="8" autocomplete="new-password"></label><button class="btn">সংরক্ষণ</button></form></div>
+    <div class="sx-c"><button type="button" class="btn" onclick="nav('settings')">⚙️ সেটিংস (থিম, ফন্ট, পাসওয়ার্ড)</button></div>
     <div class="sx-c"><button class="btn" style="background:var(--r)" onclick="logout()">🚪 লগআউট</button></div>`);
   };
+  /* ================= শিক্ষার্থীর নিজস্ব সেটিংস (থিম · মোড · লেখার আকার · পাসওয়ার্ড) =================
+     পছন্দ শুধু এই ডিভাইসে (localStorage) থাকে; মাদরাসার মূল থিম/ডেটা বদলায় না */
+  const PRK = () => 'ilmora-sp-' + ((spP().s || {}).id || '');
+  const gp = () => { try { return Object.assign({ th: null, md: 'auto' }, JSON.parse(localStorage.getItem(PRK()) || '{}')) } catch (e) { return { th: null, md: 'auto' } } };
+  const spSave = p => { try { localStorage.setItem(PRK(), JSON.stringify(p)) } catch (e) { toast('সংরক্ষণ করা যায়নি', 1) } };
+  const isStu = () => { try { return ROLE() == 'শিক্ষার্থী' } catch (e) { return false } };
+  window.sxApply = () => {
+    const d = document.documentElement, b = document.body, stu = isStu();
+    b.classList.toggle('sx-home', stu && page == 'dash');
+    if (!stu) {                       // শিক্ষার্থী নয় — আমাদের বদলানো জিনিস সরিয়ে দিই
+      if (d.dataset.sxp) { d.removeAttribute('data-theme'); delete d.dataset.sxp }
+      return;
+    }
+    const p = gp(); d.dataset.sxp = '1';
+    d.dataset.th = p.th === null ? (S.theme || '') : p.th;
+    if (p.md == 'light' || p.md == 'dark') d.setAttribute('data-theme', p.md); else d.removeAttribute('data-theme');
+  };
+  window.sxSet = (k, v) => {
+    const p = gp(); p[k] = v === '~' ? null : v; spSave(p);
+    const y = scrollY; sxApply(); render(); scrollTo(0, y);
+  };
+  { const r1 = render; render = function () { r1(); try { sxApply() } catch (e) { } } }
+  try { if (NAV.every(x => x[0] != 'settings')) NAV.push(['settings', 'সেটিংস', '⚙️']); if (!SV.includes('settings')) SV.push('settings') } catch (e) { }
+  if (!PG.settings) PG.settings = () => '';
+  SPG.settings = () => {
+    const p = gp(), cur = p.th === null ? '~' : p.th;
+    const tiles = [['~', 'মাদরাসার থিম', 'প্রতিষ্ঠানের ঠিক করা নকশা', '🏫', 'linear-gradient(135deg,var(--p),var(--pd))']].concat(THEMES.map(x => [x[0], x[1], x[2], x[3], x[4]]));
+    const seg = (k, v, l) => `<button type="button" class="${p.md == v ? 'on' : ''}" onclick="sxSet('md','${v}')" aria-pressed="${p.md == v}">${l}</button>`;
+    const h = `<div class="sx-hero sx-sm"><div class="sx-pr"><div class="sx-av">⚙️</div><div class="sx-pn"><b>সেটিংস</b><small>আপনার পোর্টাল, আপনার মতো করে সাজান। পছন্দগুলো এই ডিভাইসে সংরক্ষিত থাকে।</small></div></div></div>
+    <h3 class="sx-h"><span>🎨 থিম</span></h3>
+    <div class="sx-c"><div class="sx-thg">${tiles.map(x => `<button type="button" class="sx-th${cur == x[0] ? ' on' : ''}" onclick="sxSet('th','${x[0]}')" aria-pressed="${cur == x[0]}"><span style="background:${x[4]}">${x[3]}</span><b>${x[1]}</b></button>`).join('')}</div></div>
+    <h3 class="sx-h"><span>🌗 লাইট / ডার্ক মোড</span></h3>
+    <div class="sx-c"><div class="sx-seg">${seg('md', 'light', '☀️ লাইট')}${seg('md', 'dark', '🌙 ডার্ক')}${seg('md', 'auto', '📱 ফোন অনুযায়ী')}</div></div>
+    <h3 class="sx-h"><span>🔤 লেখার আকার</span></h3>
+    ${bar()}<div class="sx-c"><p class="sx-pv">এই লেখাটি দেখে আপনার পছন্দমতো আকার ঠিক করুন। বিসমিল্লাহির রাহমানির রাহীম ১২৩</p></div>
+    <h3 class="sx-h"><span>🔑 পাসওয়ার্ড</span></h3>
+    <div class="sx-c"><form onsubmit="event.preventDefault();FBX.cpw(this.p.value);this.reset()"><label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="p" required minlength="8" autocomplete="new-password"></label><button class="btn">পাসওয়ার্ড বদলান</button></form></div>
+    <div class="sx-c"><button type="button" class="btn" style="background:var(--r)" onclick="logout()">🚪 লগআউট</button></div>`;
+    return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}">${h}</div>`;
+  };
+
   /* ================= বিকাশে বেতন জমা (শিক্ষার্থীর দিক) ================= */
   const FPK = () => 'ilmora-fp-' + ((spP().s || {}).id || '');
   const fpL = () => { try { return JSON.parse(localStorage.getItem(FPK()) || '[]') } catch (e) { return [] } };
@@ -133,7 +176,7 @@
     const due = Math.max(0, f - sum((P.fees || []).filter(t => t.month == m)));
     if (!pm.length) return mdl('বেতন জমা — ' + mn(m), `<div class="sx">${em('📵', 'মাদরাসা এখনো অনলাইনে ফি নেওয়ার বিকাশ/নগদ/রকেট নম্বর দেয়নি। অফিসে জমা দিন বা অ্যাডমিনের সাথে যোগাযোগ করুন।')}</div>`, { nopdf: 1 });
     const wait = fpL().filter(x => x.mo == m && !(P.pays || []).some(y => y.trx == x.trx)).length;
-    mdl('💳 বেতন জমা — ' + mn(m), `<div class="sx">
+    mdl('💳 বেতন জমা — ' + mn(m), `<div class="sx" data-keep="1">
     ${wait ? `<div class="sx-c sx-now"><small>⏳ এই মাসের জন্য ${bn(wait)}টি অনুরোধ যাচাইয়ের অপেক্ষায় আছে। আবার টাকা পাঠানোর আগে ফি-পাতায় অবস্থা দেখে নিন।</small></div>` : ''}
     <div class="sx-c"><div class="sx-stp"><span>১</span> নিচের ${pm.length > 1 ? 'যেকোনো একটি' : ''} নম্বরে <b>Send Money</b> করুন</div>
     ${pm.map(x => `<div class="sx-bk" style="border-color:${x[2]};background:color-mix(in srgb,${x[2]} 10%,var(--c))"><div><small>${x[0]}</small><br><b>${esc(x[1])}</b></div><button type="button" style="background:${x[2]}" onclick="sxCopy('${esc(x[1])}')">📋 কপি</button></div>`).join('')}
@@ -164,7 +207,7 @@
   };
   const fpBlock = (P, d) => {
     const fd = d.L.find(x => x.d > 0), L = fpL(), Y = P.pays || [];
-    return `${fd ? `<button type="button" class="btn sx-pay" onclick="sxPay('${fd.m}')">💳 অনলাইনে বেতন জমা দিন</button>` : ''}
+    return `${fd ? `<button type="button" class="btn sx-pay" data-keep="1" onclick="sxPay('${fd.m}')">💳 অনলাইনে বেতন জমা দিন</button>` : ''}
     ${L.length ? `<h3 class="sx-h"><span>📨 আমার পাঠানো অনুরোধ</span></h3><div class="sx-c">${L.slice(0, 8).map(x => { const y = Y.find(z => z.trx == x.trx), st = y ? y.st : 'w'; return `<div class="sx-rw"><div><b>${mn(x.mo)} · ${tk(x.amt)}</b><small>TrxID ${esc(x.trx)}${y && y.st == 'no' && y.rs ? ' · ' + esc(y.rs) : ''}</small></div><span class="sx-tag ${st == 'ok' ? 'g' : st == 'no' ? 'r' : 'y'}">${st == 'ok' ? '✔ গৃহীত' : st == 'no' ? '✖ বাতিল' : '⏳ যাচাই বাকি'}</span></div>` }).join('')}</div>` : ''}`;
   };
   window.__fpBlock = fpBlock;
