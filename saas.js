@@ -8,6 +8,10 @@ const GMAIL_ONLY = true;                       // false করলে যেক�
 const emKey = s => String(s || '').trim().toLowerCase();
 const emOk = e => GMAIL_ONLY ? /^[a-z0-9][a-z0-9._+-]{2,63}@gmail\.com$/.test(e) : /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const EMMSG = GMAIL_ONLY ? 'সঠিক Gmail ঠিকানা দিন (যেমন name@gmail.com)' : 'সঠিক ইমেইল ঠিকানা দিন';
+const SDOM = '@stu.ilmora.app';                 // শিক্ষার্থীর লগইন: মোবাইল/Gmail থেকে তৈরি অভ্যন্তরীণ Auth ঠিকানা (কোনো মেইল যায় না)
+const stuKey = raw => { const x = String(raw || '').trim().toLowerCase(); const m = emKey(x); if (m.includes('@')) return emOk(m) ? 'g-' + m.replace('@', '_at_') : ''; const p = phKey(x); return /^01\d{9}$/.test(p) ? 'p' + p : '' };
+const stuEm = (k, v) => k + '.' + (v || 0) + SDOM;
+const isStuEm = e => String(e || '').endsWith(SDOM);
 const REGK = 'ilmora-reg';                      // নিবন্ধনের তথ্য (Gmail যাচাইয়ের পর মাদরাসা তৈরি হবে)
 const CF_URL = '';                              // Cloudflare Worker-এর ঠিকানা (README দেখুন); ফাঁকা থাকলে ফাইল স্টোরেজ বন্ধ
 const RC = { admin: 'অ্যাডমিন', accountant: 'হিসাবরক্ষক', teacher: 'শিক্ষক', student: 'শিক্ষার্থী' };
@@ -123,10 +127,11 @@ function applyCtx() {
 async function loadCtx() {
   const uid_ = CC.uid, em = CC.email;
   let ev = false;
-  try { ev = await lookupEv(await token()) } catch (e) { if (isNet(e)) throw e; ev = false }
+  if (isStuEm(em)) ev = true;                                                   // অ্যাডমিনের তৈরি শিক্ষার্থী অ্যাকাউন্ট: Gmail যাচাই লাগে না
+  else try { ev = await lookupEv(await token()) } catch (e) { if (isNet(e)) throw e; ev = false }
   if (!ev) { CTX = { uid: uid_, em, none: 1, unv: 1 }; TM = null; return }    // Gmail যাচাই না হওয়া পর্যন্ত কিছুই খোলে না
   CC.exp = 0; ccSave(); await token();                                         // যাচাইয়ের পর নতুন টোকেন (email_verified দাবিসহ)
-  const sa = await getDoc('superAdmins/' + uid_);
+  const sa = isStuEm(em) ? null : await getDoc('superAdmins/' + uid_);
   if (sa) { CTX = { uid: uid_, em, sa: 1, name: sa.name || 'সুপার এডমিন', tn: '' }; TM = null; return }
   let ut = await getDoc('utn/' + uid_);
   if (!ut || !safeId(ut.t)) {
@@ -136,7 +141,7 @@ async function loadCtx() {
   if (!ut || !safeId(ut.t)) { CTX = { uid: uid_, em, none: 1 }; TM = null; return }
   const [t, m] = await Promise.all([getDoc('tenants/' + ut.t), getDoc('tenants/' + ut.t + '/members/' + uid_)]);
   if (!t || !m || m.st !== 'active' || !RC[m.role]) { CTX = { uid: uid_, em, none: 1, off: m && m.st !== 'active' ? 1 : 0 }; TM = null; return }
-  CTX = { uid: uid_, em, tid: ut.t, role: m.role, name: m.name || '', sid: m.sid || '', mc: !!m.mc };
+  CTX = { uid: uid_, em, tid: ut.t, role: m.role, name: m.name || '', sid: m.sid || '', mc: !!m.mc, vf: !!m.vf, idn: m.em || '' };
   TM = { id: ut.t, name: t.name, st: t.status, plan: t.plan || 'none', exp: t.expiresAt || 0, own: t.ownerUid };
 }
 async function refreshTM() {
@@ -147,13 +152,14 @@ async function refreshTM() {
     const wasP = TM && TM.st !== 'active';
     TM = { id: CTX.tid, name: t.name, st: t.status, plan: t.plan || 'none', exp: t.expiresAt || 0, own: t.ownerUid };
     if (m.role !== CTX.role || m.sid !== CTX.sid) { CTX.role = m.role; CTX.sid = m.sid || '' }
-    CTX.mc = !!m.mc; CTX.name = m.name || CTX.name; ctxSave();
+    CTX.mc = !!m.mc; CTX.vf = !!m.vf; CTX.name = m.name || CTX.name; ctxSave();
     if (wasP && t.status === 'active') { applyCtx(); }
   } catch (e) { if (/PERMISSION/.test(String(e.message))) { /* সদস্যপদ বাতিল */ } }
 }
+let LASTID = '';
 async function afterAuth(pw, em) {
   await loadCtx();
-  if (pw && em && !CTX.unv) { try { const h = await hashPw(pw); const o = jp(ls.g(OFFL), {}); o[CTX.uid] = { em, h, ctx: CTX, tm: TM }; ls.s(OFFL, JSON.stringify(o)) } catch (e) { } }
+  if (pw && em && !CTX.unv) { try { const h = await hashPw(pw); const o = jp(ls.g(OFFL), {}); o[CTX.uid] = { em, id: LASTID, h, ctx: CTX, tm: TM }; ls.s(OFFL, JSON.stringify(o)) } catch (e) { } }
   SESSPW = pw || '';
   ctxSave(); applyCtx(); page = CTX.sa ? 'sa' : 'dash';
   try { history.replaceState(history.state, '', '#' + page) } catch (e) { }
@@ -165,31 +171,44 @@ async function offlineLogin(em, pw) {
   const o = jp(ls.g(OFFL), {});
   for (const k of Object.keys(o)) {
     const e = o[k];
-    if (e.em === em && await verifyPw(pw, e.h)) { CTX = e.ctx; TM = e.tm; SESSPW = ''; ctxSave(); applyCtx(); page = CTX.sa ? 'sa' : 'dash'; render(); toast('অফলাইন মোডে লগইন (ইন্টারনেট এলে সিঙ্ক হবে)'); return true }
+    if ((e.em === em || (e.id && e.id === em)) && await verifyPw(pw, e.h)) { CTX = e.ctx; TM = e.tm; SESSPW = ''; ctxSave(); applyCtx(); page = CTX.sa ? 'sa' : 'dash'; render(); toast('অফলাইন মোডে লগইন (ইন্টারনেট এলে সিঙ্ক হবে)'); return true }
   }
   return false;
 }
+async function stuSignIn(raw, pw) {         // শিক্ষার্থী: মোবাইল/Gmail -> বর্তমান সংস্করণের অভ্যন্তরীণ ঠিকানা
+  const k = stuKey(raw), bad = () => new Error('INVALID_LOGIN_CREDENTIALS');
+  if (!k) throw bad();
+  const d = await pubGet('sidx/' + encodeURIComponent(k)); if (!d) throw bad();
+  await auth('signInWithPassword', stuEm(k, +d.v || 0), pw);
+}
 async function doLogin(raw, pw) {
-  const em = emKey(raw);
-  if (!emOk(em)) { toast(EMMSG); const q = new Error('q'); q.quiet = 1; throw q }
-  if (!navigator.onLine) { if (await offlineLogin(em, pw)) return; const e = new Error('bad'); e.bad = 1; throw e }
-  try { await auth('signInWithPassword', em, pw) }
-  catch (x) { if (!isBad(x)) throw x; const e = new Error('bad'); e.bad = 1; throw e }
-  await afterAuth(pw, em);
+  const x = String(raw || '').trim(), em = emKey(x), mail = em.includes('@'), k = stuKey(x);
+  if (mail ? !emOk(em) : !k) { toast('সঠিক মোবাইল নম্বর (০১XXXXXXXXX) বা Gmail ঠিকানা দিন'); const q = new Error('q'); q.quiet = 1; throw q }
+  const idn = k || em; LASTID = idn;
+  if (!navigator.onLine) { if (await offlineLogin(mail ? em : idn, pw) || (mail && k && await offlineLogin(k, pw))) return; const e = new Error('bad'); e.bad = 1; throw e }
+  const bad = () => { const e = new Error('bad'); e.bad = 1; return e };
+  if (mail) {
+    try { await auth('signInWithPassword', em, pw) }                              // মাদরাসা অ্যাডমিন / স্টাফ / সুপার অ্যাডমিন: আসল Gmail
+    catch (y) { if (!isBad(y)) throw y; try { await stuSignIn(em, pw) } catch (z) { if (!isBad(z)) throw z; throw bad() } }   // না মিললে Gmail দিয়ে খোলা শিক্ষার্থী-লগইন
+  } else {
+    try { await stuSignIn(x, pw) } catch (y) { if (!isBad(y)) throw y; throw bad() }
+  }
+  await afterAuth(pw, CC.email);
 }
 async function login(e) {
   e.preventDefault();
   const w = lkWait(); if (w > 0) { toast('অনেকবার ভুল হয়েছে; ' + w + ' সেকেন্ড পরে চেষ্টা করুন'); return false }
   const d = Object.fromEntries(new FormData(e.target)), b = e.target.querySelector('button'); if (b) b.disabled = true;
   try { await doLogin(d.em, String(d.pw || '')); lkOk() }
-  catch (x) { if (x.bad) { lkFail(); toast('Gmail বা পাসওয়ার্ড ভুল') } else if (x.quiet) { } else toast(msgOf(x)) }
+  catch (x) { if (x.bad) { lkFail(); toast('মোবাইল/Gmail বা পাসওয়ার্ড ভুল') } else if (x.quiet) { } else toast(msgOf(x)) }
   if (b) b.disabled = false;
   return false;
 }
 async function forgot() {
   const f = document.querySelector('form input[name=em]');
   let em = emKey(f && f.value);
-  if (!emOk(em)) em = emKey(prompt('আপনার Gmail ঠিকানা দিন'));
+  if (em && !em.includes('@')) return toast('শিক্ষার্থী হলে মাদরাসার অ্যাডমিনকে বলুন — তিনি পাসওয়ার্ড রিসেট করে নতুন ওয়ান-টাইম পাসওয়ার্ড দেবেন', 1);
+  if (!emOk(em)) em = emKey(prompt('মাদরাসা অ্যাডমিনের Gmail ঠিকানা দিন (শিক্ষার্থীরা অ্যাডমিনের কাছে রিসেট চাইবে)'));
   if (!em) return;
   if (!emOk(em)) return toast(EMMSG);
   if (!navigator.onLine) return toast('ইন্টারনেট দরকার');
@@ -559,11 +578,25 @@ async function makeUser(tid, o) {      // Auth অ্যাকাউন্ট (�
   try { await fr(IDT + 'sendOobCode?key=' + CC.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: a.tok }) }) } catch (y) { }
   return { uid: a.uid, em };
 }
+async function makeStu(tid, o) {        // শিক্ষার্থীর লগইন: মোবাইল বা Gmail + ওয়ান-টাইম পাসওয়ার্ড; কোনো মেইল/SMS যায় না
+  const k = stuKey(o.id); if (!k) throw new Error('সঠিক মোবাইল নম্বর (০১XXXXXXXXX) বা Gmail দিন');
+  if (await getDoc('sidx/' + k)) throw new Error('এই মোবাইল/Gmail দিয়ে আগেই একটি শিক্ষার্থী-লগইন আছে');
+  let a = null, v = 0;
+  for (; v < 5 && !a; v++) { try { a = await rawSignUp(stuEm(k, v), o.pw) } catch (x) { if (!/EMAIL_EXISTS/.test(String(x.message))) throw x } }
+  if (!a) throw new Error('লগইন তৈরি করা যায়নি; কিছুক্ষণ পরে আবার চেষ্টা করুন');
+  v--;
+  try {
+    await createDoc('sidx/' + k, { t: tid, v });
+    await setDoc(mPath(tid, a.uid), { role: 'student', name: o.name, em: String(o.id).trim(), sk: k, st: o.st || 'active', sid: o.sid || '', mc: true, vf: false, at: now() });
+    await setDoc('utn/' + a.uid, { t: tid });
+  } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid); await delDoc('sidx/' + k) } catch (y) { } await rawDelete(a.tok); throw x }
+  return { uid: a.uid };
+}
 async function memAdd(e) {
   e.preventDefault(); if (!canAdm()) { toast('অনুমতি নেই'); return false }
   const d = Object.fromEntries(new FormData(e.target)), role = RCI[d.role], pw = String(d.pw || ''), em = emKey(d.em), b = e.target.querySelector('button.btn');
   if (!role) return toast('ভূমিকা বেছে নিন'), false;
-  if (!emOk(em)) return toast(EMMSG), false;
+  if (role === 'student' ? !stuKey(d.em) : !emOk(em)) return toast(role === 'student' ? 'সঠিক মোবাইল নম্বর (০১XXXXXXXXX) বা Gmail দিন' : EMMSG), false;
   if (role === 'student' && !d.sid) return toast('শিক্ষার্থী বেছে নিন'), false;
   if (pw.length < 8 || pwWeak(pw)) return toast(PWMSG), false;
   if (!navigator.onLine) return toast('ইউজার যোগ করতে ইন্টারনেট দরকার'), false;
@@ -571,7 +604,7 @@ async function memAdd(e) {
   if (!MEM) await memLoad().catch(() => { });
   if (role !== 'student' && !within('users')) return false;
   if (b) b.disabled = true;
-  try { await makeUser(TN, { em, name: String(d.name).trim(), role, sid: d.sid, pw, st: d.st === 'নিষ্ক্রিয়' ? 'disabled' : 'active' }); await memLoad(); SY.pubDirty = 1; toast('ইউজার যোগ হয়েছে — তার Gmail-এ যাচাইকরণ মেইল গেছে; প্রথম লগইনে পাসওয়ার্ড বদলাতে হবে'); e.target.reset(); render() }
+  try { const st = d.st === 'নিষ্ক্রিয়' ? 'disabled' : 'active'; if (role === 'student') await makeStu(TN, { id: d.em, name: String(d.name).trim(), sid: d.sid, pw, st }); else await makeUser(TN, { em, name: String(d.name).trim(), role, sid: d.sid, pw, st }); await memLoad(); SY.pubDirty = 1; toast(role === 'student' ? 'শিক্ষার্থীর লগইন তৈরি হয়েছে — মোবাইল/Gmail ও অস্থায়ী পাসওয়ার্ড তাকে জানান; প্রথম লগইনে সে নতুন পাসওয়ার্ড দেবে' : 'ইউজার যোগ হয়েছে — তার Gmail-এ যাচাইকরণ মেইল গেছে; প্রথম লগইনে পাসওয়ার্ড বদলাতে হবে'); e.target.reset(); render() }
   catch (x) { toast(msgOf(x)) }
   if (b) b.disabled = false; return false;
 }
@@ -582,8 +615,26 @@ async function memReset(uid_, tid) {      // পাসওয়ার্ড র�
   tid = tid || TN; if (!canAdm()) return toast('অনুমতি নেই');
   const l = tid === TN ? (MEM || []) : await memLoad(tid), m = l.find(x => x.uid === uid_); if (!m) return;
   if (uid_ === CTX.uid) return toast('নিজের পাসওয়ার্ড "পাসওয়ার্ড বদলান" বাটন থেকে বদলান');
-  if (!m.em) return toast('এই ইউজারের Gmail সংরক্ষিত নেই');
   if (!navigator.onLine) return toast('ইন্টারনেট দরকার');
+  if (m.sk) {                                // শিক্ষার্থী (মোবাইল/Gmail লগইন): নতুন ওয়ান-টাইম পাসওয়ার্ড তৈরি
+    if (!confirm(m.name + '-এর জন্য নতুন ওয়ান-টাইম পাসওয়ার্ড তৈরি হবে; পুরোনো পাসওয়ার্ড আর কাজ করবে না। এগিয়ে যাবেন?')) return;
+    let a = null, v = (+m.v || 0) + 1; const pw = rnd(10);
+    try {
+      for (let i = 0; i < 5 && !a; i++, v++) { try { a = await rawSignUp(stuEm(m.sk, v), pw) } catch (x) { if (!/EMAIL_EXISTS/.test(String(x.message))) throw x } }
+      if (!a) throw new Error('রিসেট করা যায়নি; আবার চেষ্টা করুন');
+      v--;
+      try {
+        await setDoc(mPath(tid, a.uid), { role: 'student', name: m.name, em: m.em, sk: m.sk, st: m.st, sid: m.sid || '', mc: true, vf: !!m.vf, at: now() });
+        await setDoc('utn/' + a.uid, { t: tid });
+        await setDoc('sidx/' + m.sk, { t: tid, v });
+      } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid) } catch (y) { } await rawDelete(a.tok); throw x }
+      try { await delDoc(mPath(tid, uid_)); await delDoc('utn/' + uid_) } catch (y) { }
+      await memLoad(tid); SY.pubDirty = 1; render();
+      showPw('পাসওয়ার্ড রিসেট — ' + m.name, [[m.name, m.em, pw]]);
+    } catch (x) { toast(msgOf(x)) }
+    return;
+  }
+  if (!m.em) return toast('এই ইউজারের Gmail সংরক্ষিত নেই');
   if (!confirm(m.name + '-এর ' + m.em + ' ঠিকানায় পাসওয়ার্ড রিসেটের লিংক পাঠানো হবে। এগিয়ে যাবেন?')) return;
   try { await oob('PASSWORD_RESET', { email: m.em }); toast('রিসেট লিংক পাঠানো হয়েছে') } catch (x) { toast(msgOf(x)) }
 }
@@ -597,7 +648,7 @@ async function memDel(u) {
   if (u === CTX.uid) return toast('নিজের অ্যাকাউন্ট মুছা যাবে না');
   if (m.role === 'admin' && (MEM || []).filter(x => x.role === 'admin' && x.st === 'active').length < 2) return toast('অন্তত একজন সক্রিয় অ্যাডমিন রাখতে হবে');
   if (!confirm(m.name + ' কে মুছে ফেলবেন?')) return;
-  try { await delDoc(mPath(TN, u)); await delDoc('utn/' + u); await memLoad(); render(); toast('ইউজার মুছে ফেলা হয়েছে') } catch (x) { toast(msgOf(x)) }
+  try { await delDoc(mPath(TN, u)); await delDoc('utn/' + u); if (m.sk) await delDoc('sidx/' + m.sk); await memLoad(); render(); toast('ইউজার মুছে ফেলা হয়েছে') } catch (x) { toast(msgOf(x)) }
 }
 function memEdit(u) {
   const m = (MEM || []).find(x => x.uid === u); if (!m || !canAdm()) return;
@@ -619,7 +670,7 @@ PG.users = () => {
   if (!MEM && navigator.onLine && CTX && !CTX.none && !PG._ml) { PG._ml = 1; memLoad().then(() => { PG._ml = 0; if (page === 'users') render() }).catch(() => { PG._ml = 0 }) }
   if (!canAdm()) return '<div class="card"><p class="em">শুধু অ্যাডমিন ইউজার ব্যবস্থাপনা করতে পারেন</p></div>';
   const L = MEM || [], nm = id => (S.students.find(s => s.id == id) || {}).name, p = planOf(TM && TM.plan);
-  return `<div class="card"><details><summary>＋ নতুন ইউজার</summary><form onsubmit="return FBX.memAdd(event)">${inp('নাম', 'name', 'required')}${inp('Gmail ঠিকানা (লগইন আইডি)', 'em', 'required type="email" inputmode="email"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label>${sel('ভূমিকা', 'role', ROLES)}<label>শিক্ষার্থী (শুধু "শিক্ষার্থী" ভূমিকার জন্য)<select name="sid"><option value="">— নেই —</option>${S.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.cls)})</option>`).join('')}</select></label>${sel('অবস্থা', 'st', ['সক্রিয়', 'নিষ্ক্রিয়'])}<button class="btn">সংরক্ষণ করুন</button></form></details>${p.maxUsers ? `<small style="color:var(--m)">প্যাকেজ সীমা: ${bn(L.length)}/${bn(p.maxUsers)} জন</small>` : ''}</div>
+  return `<div class="card"><details><summary>＋ নতুন ইউজার</summary><form onsubmit="return FBX.memAdd(event)">${inp('নাম', 'name', 'required')}${inp('মোবাইল নম্বর বা Gmail (শিক্ষার্থীর জন্য মোবাইল চলবে; বাকিদের Gmail)', 'em', 'required autocomplete="off"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label>${sel('ভূমিকা', 'role', ROLES)}<label>শিক্ষার্থী (শুধু "শিক্ষার্থী" ভূমিকার জন্য)<select name="sid"><option value="">— নেই —</option>${S.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.cls)})</option>`).join('')}</select></label>${sel('অবস্থা', 'st', ['সক্রিয়', 'নিষ্ক্রিয়'])}<button class="btn">সংরক্ষণ করুন</button></form></details>${p.maxUsers ? `<small style="color:var(--m)">প্যাকেজ সীমা: ${bn(L.length)}/${bn(p.maxUsers)} জন</small>` : ''}</div>
   <div class="card">${MEM ? '' : '<p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p>'}${L.map(u => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>${esc(u.name)}</b><small>${esc(RC[u.role] || u.role)} · ${u.st === 'active' ? 'সক্রিয়' : 'নিষ্ক্রিয়'}${u.em ? ' · ' + esc(u.em) : ''}${u.sid && nm(u.sid) ? ' · ' + esc(nm(u.sid)) : ''}${u.mc ? ' · পাসওয়ার্ড বদলানো বাকি' : ''}</small></div><div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s o" onclick="FBX.memEdit('${jx(u.uid)}')">সম্পাদনা</button><button class="btn s o" onclick="FBX.memReset('${jx(u.uid)}')">পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.memToggle('${jx(u.uid)}')">${u.st === 'active' ? 'নিষ্ক্রিয়' : 'সক্রিয়'}</button><button class="x" onclick="FBX.memDel('${jx(u.uid)}')">মুছুন</button></div></div>`).join('') || (MEM ? '<p class="em">কোনো ইউজার নেই</p>' : '')}</div>
   <div class="card"><b>ভূমিকা অনুযায়ী অনুমতি</b><div class="row"><div><b>অ্যাডমিন</b><small>সবকিছু দেখা, করা ও ইউজার ব্যবস্থাপনা</small></div></div><div class="row"><div><b>হিসাবরক্ষক</b><small>সবকিছু দেখা ও করা (ইউজার ব্যবস্থাপনা ছাড়া)</small></div></div><div class="row"><div><b>শিক্ষক</b><small>নোটিশ, রুটিন ও পরীক্ষা/রেজাল্ট তৈরি ও সম্পাদনা; বাকি সব শুধু দেখা</small></div></div><div class="row"><div><b>শিক্ষার্থী</b><small>শুধু নিজের রেজাল্ট, নোটিশ, মাসিক ফি ও প্রতিষ্ঠানের তথ্য দেখা</small></div></div><p class="em" style="text-align:left">এই অনুমতিগুলো Firebase সার্ভারের Security Rules দিয়ে প্রয়োগ হয়; ব্রাউজারের ডেটা বদলে কেউ অন্য মাদরাসা বা ভূমিকার ডেটা পাবে না।</p></div>`;
 };
@@ -968,22 +1019,30 @@ SPG.portal = () => {
 
 /* ---------- লগইনের পর যাচাই: নাম + শ্রেণি + রোল + (আইডি বা অভিভাবকের মোবাইল) ---------- */
 const svK = () => 'ilmora-sv:' + (CTX && CTX.uid);
-const stuOk = () => { try { return sessionStorage.getItem(svK()) === '1' } catch (e) { return false } };
-const nrm = x => String(x || '').replace(/\s+/g, '').replace(/শ্রেণী/g, 'শ্রেণি').toLowerCase();
+const SVM = {};   // sessionStorage বন্ধ থাকলেও (ইন-অ্যাপ ব্রাউজার/প্রাইভেট মোড) যাচাই যেন আটকে না যায়
+const stuOk = () => { if (CTX && CTX.vf) return true; try { if (sessionStorage.getItem(svK()) === '1') return true } catch (e) { } return !!SVM[svK()] };
+// বাংলা কীবোর্ডভেদে য়/ড়/ঢ়/ো-র কোড আলাদা হয় (NFC দিয়ে এক করা হয়), অদৃশ্য অক্ষর ও ফাঁকা/চিহ্ন বাদ যায়
+const nrm = x => String(x || '').normalize('NFC').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/[\s.,:;ঃ'’"“”‘()\-]/g, '').replace(/শ্রেণী/g, 'শ্রেণি').toLowerCase();
 const nnum = x => en(String(x || '')).replace(/[\s\-+]/g, '').replace(/^88/, '').toLowerCase();
+const nrol = x => nnum(x).replace(/\D/g, '').replace(/^0+(?=\d)/, '');          // রোল: ০১ = ১
+const nph = x => nnum(x).replace(/\D/g, '').slice(-10);                          // মোবাইল: +88017…/017…/17… সবই এক
+const nid = x => nnum(x).replace(/[^0-9a-z\u0980-\u09ff]/g, '');
 function stuVerifyCard(out) {
   const s = (S.students || [])[0];
   if (!s) return gcard('⏳ আপনার তথ্য লোড হচ্ছে', `<p class="em" style="text-align:left">ইন্টারনেট চালু আছে কিনা দেখুন। তথ্য না এলে অ্যাডমিনকে "শিক্ষার্থী পোর্টাল" পাতা থেকে আপনার তথ্য প্রকাশ করতে বলুন।</p><div class="f2"><button class="btn" onclick="FBX.connect()">আবার চেষ্টা</button></div>${out}`);
+  if (!s.sno || !s.roll || !s.cls) return gcard('⏳ তথ্য অসম্পূর্ণ', `<p class="em" style="text-align:left">অ্যাডমিন এখনো আপনার আইডি নম্বর, রোল বা শ্রেণি দেননি। অ্যাডমিনকে জানান।</p><div class="f2"><button class="btn" onclick="FBX.connect()">আবার চেষ্টা</button></div>${out}`);
   const cl = Array.isArray(S._cl) && S._cl.length ? `<label>শ্রেণি<select name="cls" required><option value="">— বেছে নিন —</option>${S._cl.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>` : inp('শ্রেণি', 'cls', 'required');
-  return gcard('🎓 শিক্ষার্থী যাচাই', `<p class="em" style="text-align:left">নিরাপত্তার জন্য আপনার তথ্য দিয়ে নিশ্চিত করুন।</p><form onsubmit="return stuVerify(event)">${inp('শিক্ষার্থীর নাম', 'name', 'required autocomplete="off"')}${cl}${inp('রোল নং', 'roll', 'required inputmode="numeric" autocomplete="off"')}${inp('শিক্ষার্থী আইডি নম্বর অথবা অভিভাবকের মোবাইল নম্বর', 'idph', 'required autocomplete="off"')}<button class="btn">প্রবেশ করুন</button></form>${out}`);
+  return gcard('🎓 শিক্ষার্থী যাচাই', `<p class="em" style="text-align:left">আপনার আইডি কার্ডের আইডি নম্বর, রোল নম্বর ও শ্রেণি দিন। তিনটি মিললে আপনার শিক্ষার্থী পোর্টাল চালু হবে।</p><form onsubmit="return stuVerify(event)">${inp('আইডি নম্বর', 'idno', 'required autocomplete="off"')}${inp('রোল নম্বর', 'roll', 'required inputmode="numeric" autocomplete="off"')}${cl}<button class="btn">পোর্টাল চালু করুন</button></form>${out}`);
 }
 W.stuVerify = e => {
   e.preventDefault(); const w = lkWait(); if (w > 0) { toast('অনেকবার ভুল হয়েছে; ' + w + ' সেকেন্ড পরে চেষ্টা করুন'); return false }
   const d = Object.fromEntries(new FormData(e.target)), s = (S.students || [])[0] || {};
-  const idOk = (!s.sno && !s.gph) || (nnum(d.idph) && (nnum(d.idph) === nnum(s.sno) || nnum(d.idph) === nnum(s.gph)));
-  const ok = nrm(d.name) === nrm(s.name) && nrm(d.cls) === nrm(s.cls) && (!s.roll || nnum(d.roll) === nnum(s.roll)) && idOk;
-  if (!ok) { lkFail(); toast('তথ্য মেলেনি — আবার চেষ্টা করুন'); return false }
-  lkOk(); try { sessionStorage.setItem(svK(), '1') } catch (x) { } render(); return false;
+  const ok = !!nid(d.idno) && nid(d.idno) === nid(s.sno) && !!nrol(d.roll) && nrol(d.roll) === nrol(s.roll) && nrm(d.cls) === nrm(s.cls);
+  if (!ok) { lkFail(); toast('তথ্য মেলেনি — আইডি নম্বর, রোল ও শ্রেণি অ্যাডমিনের দেওয়া তথ্যের সাথে মিলিয়ে দিন', 1); return false }
+  lkOk(); SVM[svK()] = 1; try { sessionStorage.setItem(svK(), '1') } catch (x) { }
+  CTX.vf = true; ctxSave();
+  setDoc(mPath(CTX.tid, CTX.uid), { vf: true }, ['vf']).catch(() => { CTX.vf = false; ctxSave() });     // পরের লগইনে আর যাচাই লাগবে না
+  render(); return false;
 };
 
 /* ---------- অ্যাডমিন: শিক্ষার্থী পোর্টাল ম্যানেজমেন্ট ---------- */
@@ -996,7 +1055,7 @@ PG.portal = () => {
   const all = [...(S.students || [])].sort((a, b) => CL().indexOf(a.cls) - CL().indexOf(b.cls) || byRoll(a, b));
   const L = all.filter(s => !PCLS || s.cls == PCLS), on = all.filter(s => by[s.id] && by[s.id].st === 'active').length;
   return `<div class="card"><b>🎒 শিক্ষার্থী পোর্টাল</b>
-  <p class="em" style="text-align:left">প্রতিটি শিক্ষার্থীর জন্য আলাদা লগইন দিন। শিক্ষার্থী Gmail ও পাসওয়ার্ড দিয়ে ঢুকে নাম, শ্রেণি ও রোল দিয়ে যাচাই করলে শুধু নিজের ফি, বকেয়া মাস, হাজিরা, রুটিন, নোটিশ ও ফলাফল দেখতে পারবে।</p>
+  <p class="em" style="text-align:left">প্রতিটি শিক্ষার্থীর জন্য আলাদা লগইন দিন। শিক্ষার্থী মোবাইল/Gmail ও ওয়ান-টাইম পাসওয়ার্ড দিয়ে ঢুকে নতুন পাসওয়ার্ড দেবে, তারপর আইডি নম্বর, রোল ও শ্রেণি দিয়ে যাচাই করলে শুধু নিজের ফি, বকেয়া মাস, হাজিরা, রুটিন, নোটিশ ও ফলাফল দেখতে পারবে।</p>
   <div class="grid"><div class="st"><small>মোট শিক্ষার্থী</small><b>${bn(all.length)}</b></div><div class="st"><small>লগইন চালু</small><b>${bn(on)}</b></div><div class="st"><small>লগইন নেই</small><b>${bn(all.length - on)}</b></div></div>
   ${allowed ? '' : '<p class="rd">শিক্ষার্থী পোর্টাল মিডিয়াম বা সুপার প্যাকেজে পাওয়া যায়।</p>'}
   <div class="f2"><button class="btn s" onclick="portalPub()">🔄 পোর্টালে সর্বশেষ তথ্য প্রকাশ করুন</button></div>
@@ -1012,7 +1071,7 @@ W.portalNew = id => {
   const s = (S.students || []).find(x => x.id == id); if (!s) return;
   const pw = Array.from(crypto.getRandomValues(new Uint8Array(10)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
   mdl('লগইন তৈরি — ' + s.name, `<form onsubmit="return portalAdd(event)"><input type="hidden" name="name" value="${esc(s.name)}"><input type="hidden" name="role" value="শিক্ষার্থী"><input type="hidden" name="sid" value="${esc(s.id)}"><input type="hidden" name="st" value="সক্রিয়">
-  ${inp('শিক্ষার্থী/অভিভাবকের Gmail ঠিকানা', 'em', 'required type="email" inputmode="email"')}<label>অস্থায়ী পাসওয়ার্ড<input name="pw" value="${pw}" required minlength="8"></label><small style="color:var(--m)">প্রথম লগইনে শিক্ষার্থীকে নতুন পাসওয়ার্ড দিতে হবে।</small><button class="btn">লগইন তৈরি করুন</button></form>`);
+  ${inp('শিক্ষার্থীর মোবাইল নম্বর (০১XXXXXXXXX) অথবা Gmail', 'em', 'required autocomplete="off"')}<label>ওয়ান-টাইম পাসওয়ার্ড<input name="pw" value="${pw}" required minlength="8"></label><small style="color:var(--m)">এটি ওয়ান-টাইম পাসওয়ার্ড। প্রথম লগইনে শিক্ষার্থী নিজের নতুন পাসওয়ার্ড দেবে, তারপর আইডি নম্বর, রোল ও শ্রেণি দিয়ে পোর্টাল চালু করবে।</small><button class="btn">লগইন তৈরি করুন</button></form>`);
 };
 W.portalAdd = async e => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)); await memAdd(e);
@@ -1024,7 +1083,7 @@ W.portalAdd = async e => {
 W.loginUI = function () {
   $('#ttl').textContent = 'লগইন'; $('#side').innerHTML = '';
   $('#main').innerHTML = `<div class="card" style="max-width:420px;margin:24px auto"><h3 style="margin:0 0 4px">ILMORA</h3><small style="color:var(--m)">মাদরাসা ম্যানেজমেন্ট সিস্টেম</small>
-  <form onsubmit="return login(event)" style="margin-top:10px">${inp('Gmail ঠিকানা', 'em', 'required type="email" inputmode="email" autocomplete="username"')}<label>পাসওয়ার্ড<input type="password" name="pw" required autocomplete="current-password"></label><button class="btn">লগইন</button></form>
+  <form onsubmit="return login(event)" style="margin-top:10px">${inp('মোবাইল নম্বর বা Gmail', 'em', 'required autocomplete="username" autocapitalize="off"')}<label>পাসওয়ার্ড<input type="password" name="pw" required autocomplete="current-password"></label><button class="btn">লগইন</button></form>
   <p style="text-align:center;margin:12px 0 0"><a style="cursor:pointer;color:var(--p)" onclick="FBX.regUI()">🏫 নতুন মাদরাসা নিবন্ধন</a></p>
   <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--b)"><button type="button" class="btn o" style="width:100%" onclick="demoStart()">👁 ডেমো দেখুন</button><small style="display:block;text-align:center;color:var(--m);margin-top:6px">রেজিস্ট্রেশন বা পেমেন্ট ছাড়াই অ্যাপের সব সুবিধা নিজে চালিয়ে দেখুন (নমুনা তথ্যসহ)</small></div>
   <p style="text-align:center;margin:8px 0 0"><a style="cursor:pointer;color:var(--p)" onclick="FBX.forgot()">পাসওয়ার্ড ভুলে গেছেন?</a></p></div>`;
