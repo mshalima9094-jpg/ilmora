@@ -1,12 +1,22 @@
-const C='ilmora-v60';
+const C='ilmora-v1';
 const A=['./','index.html','saas.js','ui.css','ui.js','portal.js','portal.css','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','designs/adm_seal.png','designs/adm1.png','designs/adm2.png','designs/adm3.png','designs/adm4.png','designs/adm5.png','fonts/SolaimanLipi.ttf','fonts/nf1.woff','fonts/nf2.woff','fonts/nf3.woff','fonts/nf4.woff','fonts/nf5.woff','fonts/nf6.woff','fonts/nf7.woff','fonts/nf8.woff','fonts/nf9.woff','fonts/nf10.woff','fonts/nf11.woff','fonts/nf12.woff','fonts/nf13.woff'];
+/* এই পাতাগুলো কোড (লজিক) — এগুলো সবসময় ইন্টারনেট থাকলে সরাসরি নেটওয়ার্ক থেকে আনা হবে, যাতে নতুন আপডেট দিলে কাউকে ম্যানুয়াল রিফ্রেশ/ক্যাশ ভার্সন বাড়াতে না হয়। অফলাইনে পুরনো কপি থেকে চলবে। */
+const SHELL=new Set(['./','index.html','saas.js','ui.js','portal.js','ui.css','portal.css','manifest.json']);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
-/* আগে ক্যাশ (সাথে সাথে খোলে, অফলাইনেও চলে), পেছনে নেটওয়ার্ক থেকে নতুন কপি এনে ক্যাশ হালনাগাদ */
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!='GET')return;
+self.addEventListener('fetch',e=>{
+const r=e.request,u=new URL(r.url);if(r.method!='GET')return;
 if(u.origin!=location.origin&&!/^(fonts\.|cdnjs\.cloudflare\.com$)/.test(u.hostname))return;
-const nav=r.mode=='navigate',root=u.pathname==new URL('./',location).pathname,key=nav&&root?'./':r;
-e.respondWith(caches.match(r,{ignoreSearch:nav}).then(hit=>{
-const net=fetch(r,u.origin==location.origin?{cache:'no-cache'}:undefined).then(x=>{if(x.ok||x.type=='opaque'){const k=x.clone();caches.open(C).then(c=>c.put(key,k))}return x}).catch(()=>null);
+const nav=r.mode=='navigate',root=u.pathname==new URL('./',location).pathname,name=root?'./':u.pathname.split('/').pop();
+const key=nav&&root?'./':r,isShell=nav||root||SHELL.has(name);
+if(isShell){
+/* নেটওয়ার্ক-প্রথম: অ্যাপের কোড সবসময় সর্বশেষ ভার্সন আনার চেষ্টা করে; অফলাইনে/ব্যর্থ হলে ক্যাশে ফেরত */
+e.respondWith(fetch(r,{cache:'no-store'}).then(x=>{if(x&&(x.ok||x.type=='opaque')){const k=x.clone();caches.open(C).then(c=>c.put(key,k))}return x})
+.catch(()=>caches.match(r,{ignoreSearch:nav}).then(hit=>hit||caches.match('./')||new Response('',{status:504}))));
+return;
+}
+/* স্থির ফাইল (ছবি/ফন্ট): আগে ক্যাশ (সাথে সাথে খোলে), পেছনে নেটওয়ার্ক থেকে নতুন কপি এনে ক্যাশ হালনাগাদ */
+e.respondWith(caches.match(r).then(hit=>{
+const net=fetch(r).then(x=>{if(x.ok||x.type=='opaque'){const k=x.clone();caches.open(C).then(c=>c.put(key,k))}return x}).catch(()=>null);
 if(hit){e.waitUntil(net);return hit}
-return net.then(x=>x||caches.match('./')||new Response('',{status:504}))}))});
+return net.then(x=>x||new Response('',{status:504}))}))});
