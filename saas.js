@@ -1187,5 +1187,12 @@ function demoToReg() { logout(); setTimeout(() => FBX.regUI(), 50) }
 W.demoStart = demoStart; W.demoToReg = demoToReg;
 ['memAdd', 'memEdit', 'memSave', 'memReset', 'memToggle', 'memDel', 'cpw', 'payReq', 'resync', 'wipe', 'cfPut'].forEach(k => { const o = W.FBX[k]; if (typeof o !== 'function') return; W.FBX[k] = function (...a) { if (CTX && CTX.demo) { const e = a[0]; if (e && e.preventDefault) e.preventDefault(); toast('ডেমোতে এটি বন্ধ — নিবন্ধন করলে চালু হবে'); return false } return o.apply(this, a) } });
 
+/* portal.js আলাদা <script>-এ, এই IIFE-এর বাইরে লোড হয়; নিচের জিনিসগুলো portal.js সরাসরি (বিনা FBX./window. প্রিফিক্সে) ব্যবহার করে,
+   তাই window-এ এক্সপোজ করা বাধ্যতামূলক — নইলে "X is not defined" এরর দিয়ে শিক্ষার্থী পোর্টালের ফি/পেমেন্ট ফিচার নিঃশব্দে ভেঙে পড়ে। */
+W.setDoc = setDoc; W.createDoc = createDoc; W.listDocs = listDocs; W.msgOf = msgOf;
+W.adminLike = adminLike; W.spP = spP; W.stuDue = stuDue; W.D7 = D7; W.pubSync = pubSync;
+Object.defineProperty(W, 'CTX', { get: () => CTX, set: v => CTX = v, configurable: true });
+W.SY = SY;
+
 boot();
 })();
