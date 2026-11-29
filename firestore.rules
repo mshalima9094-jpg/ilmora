@@ -196,7 +196,7 @@ service cloud.firestore {
         allow create: if writable(t) && isMember(t) && roleOf(t) == 'student' && fpOk();
         allow get: if isSA() || (isMember(t) && (isMoney(t) || (roleOf(t) == 'student' && resource.data.sid == get(mpath(t)).data.sid)));
         allow list: if isSA() || (isMoney(t) && writable(t));
-        allow update: if writable(t) && isMoney(t) && resource.data.st == 'pending'
+        allow update: if (isSA() || (writable(t) && isMoney(t))) && resource.data.st == 'pending'
           && request.resource.data.st in ['ok', 'no']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'rn', 'rs', 'dt']);
         allow delete: if isSA() || (writable(t) && isMoney(t));

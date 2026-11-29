@@ -456,17 +456,36 @@ async function push() {
 }
 
 /* শিক্ষার্থী-পোর্টাল: অ্যাডমিন/হিসাবরক্ষক নিরাপদ আলাদা কপি প্রকাশ করেন; শিক্ষার্থী শুধু নিজেরটা পড়ে */
+/* শিক্ষার্থীর নোটিফিকেশন বক্স: হাজিরার প্রবেশ/প্রস্থান, ফি গ্রহণ/বাতিল, জমার রিসিট ও নোটিশ — প্রকাশিত ডকুমেন্টের সাথে যায় */
+const portalNt = s => {
+  try {
+    const out = [], c = atCfg(), k = 's:' + s.id, td = today();
+    const fill = (tp, tm, d) => { let x = String(tp).replace(/\{নাম\}/g, s.name).replace(/\{শ্রেণি\}/g, s.cls || '').replace(/\{সময়\}/g, tm).replace(/\{তারিখ\}/g, dt(d)).replace(/\{মাদরাসা\}/g, S.inst || ''); if (d !== td) x = x.replace(/আজ\s*/, dt(d) + ' '); return x };
+    Object.keys(S.att || {}).sort().slice(-14).forEach(d => {
+      const r = atRec(d, k);
+      [['i', 'in'], ['o', 'out'], ['i2', 'in'], ['o2', 'out']].forEach(([f, a]) => {
+        if (!r[f]) return; const at = new Date(d + 'T' + r[f] + ':00').getTime(); if (isNaN(at)) return;
+        out.push({ id: 'a' + d + f, ty: 'att', ic: a == 'in' ? '🟢' : '🔴', tx: fill(a == 'in' ? c.tIn : c.tOut, t12(r[f]), d), at });
+      });
+    });
+    (window.FPAY || []).filter(x => x.sid == s.id && x.st && x.st !== 'pending' && x.dt).forEach(x => out.push({ id: 'p' + x.trx + x.st, ty: 'fee', ic: x.st == 'ok' ? '✅' : '❌', tx: x.st == 'ok' ? mn(x.mo) + ' মাসের ' + tk(x.amt) + ' ফি গৃহীত হয়েছে' + (x.rn ? ' — রিসিট নং ' + x.rn : '') : mn(x.mo) + ' মাসের ফি-র অনুরোধ বাতিল হয়েছে' + (x.rs ? ': ' + x.rs : ''), at: x.dt }));
+    (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id && !t.trxid).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 6).forEach(t => { const at = new Date((t.date || td) + 'T12:00:00').getTime(); out.push({ id: 't' + (t.id || t.no), ty: 'fee', ic: '💰', tx: tk(t.amt) + ' ফি জমা হয়েছে' + (t.month ? ' (' + mn(t.month) + ' মাস)' : '') + (t.no ? ' — রিসিট নং ' + t.no : ''), at: isNaN(at) ? 0 : at }) });
+    (S.notices || []).filter(x => x.to !== 'শিক্ষক').slice(0, 10).forEach((n, i) => { const at = new Date((n.date || td) + 'T08:00:00').getTime(); out.push({ id: 'n' + (n.id || (n.date || '') + i), ty: 'nt', ic: '📢', tx: 'নতুন নোটিশ: ' + (n.t || ''), at: isNaN(at) ? 0 : at }) });
+    return out.sort((a, b) => b.at - a.at).slice(0, 40);
+  } catch (x) { return [] }
+};
 const portalOf = s => ({
   s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0, gph: s.gph || '', father: s.father || '', mother: s.mother || '', res: s.res || '', photo: (s.photo && s.photo.length < 90000) ? s.photo : '' },
-  att: (() => { try { const days = Object.keys(S.att || {}).filter(atWork).sort(), k = 's:' + s.id, c = atCnt(k, days), base = days.length - c.v; return { u: c.u, a: c.a, v: c.v, pct: base > 0 ? Math.round(c.u / base * 100) : null, recent: days.slice(-30).reverse().map(d => [d, atStat(d, k) || 'অনুপস্থিত']) } } catch (x) { return null } })(),
+  att: (() => { try { const days = Object.keys(S.att || {}).filter(atWork).sort(), k = 's:' + s.id, c = atCnt(k, days), base = days.length - c.v; return { u: c.u, a: c.a, v: c.v, pct: base > 0 ? Math.round(c.u / base * 100) : null, ft: atFT(k) ? 1 : 0, recent: days.slice(-60).reverse().map(d => { const r = atRec(d, k); return [d, atStat(d, k) || 'অনুপস্থিত', r.i || '', r.o || '', r.i2 || '', r.o2 || ''] }) } } catch (x) { return null } })(),
+  nt: portalNt(s),
   rt: (S.routine || []).filter(r => r.cls == s.cls).map(r => ({ day: r.day, time: r.time, sub: r.sub, tc: r.tc })),
   er: (S.examRt || []).filter(r => r.cls == s.cls || r.cls == 'সকল শ্রেণি').map(r => ({ exam: r.exam, date: r.date, sub: r.sub })),
   fees: (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id),
   ...(window.FPAY ? { pays: window.FPAY.filter(x => x.sid == s.id && x.st && x.st !== 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 30).map(x => ({ trx: x.trx, st: x.st, mo: x.mo, amt: x.amt, rs: x.rs || '' })) } : {}),
-  results: (S.exams || []).filter(e => e.cls == s.cls).map(e => {
+  results: exOf(s).map(e => {
     let r = null; try { r = calc(e).find(x => x.s.id == s.id) } catch (x) { }
-    if (!r || !r.has) return { name: e.name, year: e.year || '', pub: 0 };
-    return { name: e.name, year: e.year || '', pub: 1, subs: e.subs.map((b, i) => ({ n: b.n, m: b.m, raw: String(exRaw(e, s.id, i) || '') })), tot: r.tot, full: r.full, p: r.p, g: r.g, fail: !!r.fail, pos: r.pos };
+    if (!r || !r.has) return { name: e.name + (e.cls != s.cls ? ' (' + e.cls + ')' : ''), year: e.year || '', pub: 0 };
+    return { name: e.name + (e.cls != s.cls ? ' (' + e.cls + ')' : ''), year: e.year || '', pub: 1, subs: e.subs.map((b, i) => ({ n: b.n, m: b.m, raw: String(exRaw(e, s.id, i) || '') })), tot: r.tot, full: r.full, p: r.p, g: r.g, fail: !!r.fail, pos: r.pos };
   })
 });
 const adminLike = () => CTX && (CTX.sa || ['admin', 'accountant'].includes(CTX.role));
@@ -783,7 +802,7 @@ async function payOk(id, yes) {
     toast(yes ? 'পেমেন্ট অনুমোদিত — ৩০ দিন যুক্ত হয়েছে' : 'প্রত্যাখ্যাত'); await saLoad();
   } catch (e) { toast(msgOf(e)) }
 }
-const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup', 'settings'].includes(n[0]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা
+const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup', 'settings', 'notifs'].includes(n[0]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা
 async function planSave(e) {
   e.preventDefault(); if (!saOk()) return false;
   const f = e.target, d = Object.fromEntries(new FormData(f)), id = String(d.id || '').trim().toLowerCase();
@@ -956,13 +975,13 @@ SPG.exams = () => {
 const D7 = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 const spP = () => S._pj || { s: (S.students || [])[0] || {}, fees: S.tx || [], results: S._portal || [], att: null, rt: [], er: [] };
 function stuDue(P) {
-  const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), L = []; let due = 0;
+  const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), L = []; let due = 0; const pm = {}; (P.fees || []).forEach(t => { if (t.month) pm[t.month] = (pm[t.month] || 0) + (+t.amt || 0) }); const ad = feeCarry(pm, +s.fee || 0, cm);
   for (let i = 1; i <= 12; i++) {
     const m = y + '-' + String(i).padStart(2, '0'); if (m > cm) break;
-    const pd = sum((P.fees || []).filter(t => t.month == m)), d = Math.max(0, (+s.fee || 0) - pd);
+    const pd = ad[m] || 0, d = Math.max(0, (+s.fee || 0) - pd);
     L.push({ m, pd, d }); due += d;
   }
-  return { L, due };
+  return { L, due, ad };
 }
 function stuHome(P, prev) {
   const s = P.s || {}, go = x => prev ? '' : `onclick="nav('${x}')"`, dd = stuDue(P), A = P.att;
@@ -1189,7 +1208,7 @@ W.demoStart = demoStart; W.demoToReg = demoToReg;
 
 /* portal.js আলাদা <script>-এ, এই IIFE-এর বাইরে লোড হয়; নিচের জিনিসগুলো portal.js সরাসরি (বিনা FBX./window. প্রিফিক্সে) ব্যবহার করে,
    তাই window-এ এক্সপোজ করা বাধ্যতামূলক — নইলে "X is not defined" এরর দিয়ে শিক্ষার্থী পোর্টালের ফি/পেমেন্ট ফিচার নিঃশব্দে ভেঙে পড়ে। */
-W.setDoc = setDoc; W.createDoc = createDoc; W.listDocs = listDocs; W.msgOf = msgOf;
+W.getDoc = getDoc; W.setDoc = setDoc; W.createDoc = createDoc; W.listDocs = listDocs; W.msgOf = msgOf;
 W.adminLike = adminLike; W.spP = spP; W.stuDue = stuDue; W.D7 = D7; W.pubSync = pubSync;
 Object.defineProperty(W, 'CTX', { get: () => CTX, set: v => CTX = v, configurable: true });
 W.SY = SY;

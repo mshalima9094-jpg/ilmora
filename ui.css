@@ -326,3 +326,12 @@ table th{color:var(--ink)}
 
 /* ---------- হোম হেডার: নামের লেখা হালকা বড় (বাকি ডিজাইন আগের মতোই) ---------- */
 .dh-pill b{font-size:clamp(15px,5.8vw,32px)}
+
+/* শিক্ষার্থী হাজিরা ভিউ: সকাল/বিকাল আগমন-প্রস্থান */
+.svb{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.svs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.svs em{font-style:normal;font-weight:700;min-width:62px;color:var(--m)}
+.svt{display:inline-flex;gap:4px;align-items:baseline;background:var(--bg,#f1f5f4);border-radius:10px;padding:2px 8px}
+.svt small{display:inline;color:var(--m);font-size:11px}
+.svt b{font-size:13px}
+.svr{align-items:flex-start}

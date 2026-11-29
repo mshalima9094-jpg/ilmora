@@ -25,8 +25,9 @@
     <button type="button" data-fs="p" onclick="sxFs(1)" aria-label="লেখা বড় করুন" ${i == ST.length - 1 ? 'disabled' : ''}><span style="font-size:1.25em">অ</span>+</button>
     <button type="button" onclick="sxFs(0)" aria-label="স্বাভাবিক আকারে ফিরুন">↺</button></div></div>`;
   };
+  const BELL_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
   const MENU_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-  const W = h => `<div class="sx" style="zoom:${ST[gi()]}">${bar()}${h}</div>`;
+  const W = h => `<div class="sx" style="zoom:${ST[gi()]}">${h}</div>`;
   const MS = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
   const em = (i, t) => `<div class="sx-em"><i>${i}</i><p>${t}</p></div>`;
   const num = x => parseFloat(String(x == null ? '' : x).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d.]/g, ''));
@@ -34,12 +35,12 @@
   const gr = () => { const h = new Date().getHours(); return h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 16 ? 'শুভ দুপুর' : h < 18 ? 'শুভ বিকাল' : 'শুভ সন্ধ্যা' };
   const av = s => s.photo ? `<img src="${esc(s.photo)}" alt="">` : `<span>${esc((s.name || '?').trim()[0] || '?')}</span>`;
   const mch = (P, pay) => {
-    const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0;
+    const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0, AD = stuDue(P).ad || {};
     return '<div class="sx-mc">' + MS.map((n, i) => {
-      const m = y + '-' + String(i + 1).padStart(2, '0'), pd = sum((P.fees || []).filter(t => t.month == m));
+      const m = y + '-' + String(i + 1).padStart(2, '0'), pd = AD[m] || 0;
       const c = m > cm || !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : 'r';
       const ic = c == 'g' ? '✔' : c == 'r' ? '✖' : c == 'p' ? '◐' : '·';
-      return pay && (c == 'r' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxPay('${m}')"><small>${n}</small><i>${ic}</i></button>` : `<div class="${c}"><small>${n}</small><i>${ic}</i></div>`;
+      return pay && (c == 'r' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxPay('${m}')"><small>${n}</small><i>${ic}</i></button>` : (c == 'g' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxRcpt('${m}')"><small>${n}</small><i>${ic}</i></button>` : `<div class="${c}"><small>${n}</small><i>${ic}</i></div>`;
     }).join('') + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span></div>';
   };
 
@@ -52,9 +53,10 @@
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
-    const Q = [['routine', '⏰', 'ক্লাস রুটিন', '#0ea5e9', 'সময়সূচি দেখুন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['settings', '⚙️', 'সেটিংস', '#6366f1', 'থিম, লেখার আকার, ডার্ক মোড, পাসওয়ার্ড', 1]];
+    const Q = [['routine', '⏰', 'ক্লাস রুটিন', '#0ea5e9', 'সময়সূচি দেখুন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['settings', '⚙️', 'সেটিংস', '#6366f1', 'থিম, ফন্ট, পাসওয়ার্ড, লগআউট']];
     const MB = prev ? '<span class="sx-mb" aria-hidden="true">' + MENU_SVG + '</span>' : `<button type="button" class="sx-mb" aria-label="মেনু খুলুন" onclick="document.body.classList.toggle('nav')">${MENU_SVG}</button>`;
-    return `<div class="sx-hero"><div class="sx-top">${MB}<div class="sx-in">🕌 ${esc(S.inst || '')}</div></div>
+    const un = prev ? 0 : ntUnread(), BELL = prev ? '<span class="sx-mb sx-bell" aria-hidden="true">' + BELL_SVG + '</span>' : `<button type="button" class="sx-mb sx-bell" aria-label="নোটিফিকেশন" onclick="nav('notifs')">${BELL_SVG}${un ? `<b class="sx-bd">${un > 9 ? '৯+' : bn(un)}</b>` : ''}</button>`;
+    return `<div class="sx-hero"><div class="sx-top"><div class="sx-in">🕌 ${esc(S.inst || '')}</div>${BELL}</div>
     <div class="sx-pr"><div class="sx-av">${av(s)}</div><div class="sx-pn"><small>আসসালামু আলাইকুম · ${gr()}</small><b>${esc(s.name || '')}</b>
     <div class="sx-ch"><span>🏫 ${esc(s.cls || '—')}</span>${s.roll ? `<span>রোল ${esc(s.roll)}</span>` : ''}${s.sno ? `<span>আইডি ${esc(s.sno)}</span>` : ''}</div></div></div></div>
   <div class="sx-g2">
@@ -69,8 +71,8 @@
   <h3 class="sx-h"><span>📢 সর্বশেষ নোটিশ</span>${L('notices', 'সব দেখুন')}</h3>
   <div class="sx-c">${N.map(n => `<div class="sx-nt"><div><b>${esc(n.t)}</b><small>${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>
   ${ER.length ? `<h3 class="sx-h"><span>📝 আসন্ন পরীক্ষা</span></h3><div class="sx-c">${ER.map(r => `<div class="sx-nt"><div><b>${esc(r.sub || '')}</b><small>${esc(r.exam || '')}</small></div><span class="sx-dt">${dt(r.date)}<br>${D7[new Date(r.date + 'T00:00').getDay()]}</span></div>`).join('')}</div>` : ''}
-  <h3 class="sx-h"><span>📈 একাডেমিক অগ্রগতি</span></h3>
-  <div class="sx-c"><div class="sx-pg">${ring(pct, pct != null && pct < 75 ? 'var(--r)' : 'var(--g)')}<div><b>উপস্থিতির হার</b><small>${pct == null ? 'তথ্য এখনো প্রকাশিত হয়নি' : pct >= 75 ? 'চমৎকার! এভাবেই চালিয়ে যান 🌟' : 'আরও নিয়মিত হওয়ার চেষ্টা করুন'}</small></div></div>${mch(P)}</div>`;
+  <h3 class="sx-h"><span>🧾 বেতন বিবরণী</span></h3>
+  <div class="sx-c">${mch(P)}<small style="text-align:center;margin-top:6px">✔ চিহ্নিত মাসে ট্যাপ করলে রিসিট নম্বর, টাকা ও তারিখ দেখা যাবে</small></div>`;
   };
 
   SPG.dash = () => W(spP().s && spP().s.id ? stuHome(spP()) : em('🎒', 'আপনার অ্যাকাউন্টের সাথে কোনো শিক্ষার্থী যুক্ত নেই। অ্যাডমিনের সাথে যোগাযোগ করুন।'));
@@ -94,17 +96,21 @@
     return W(`<div class="sx-c sx-fb"><div>${'<small>মোট বকেয়া (' + bn(today().slice(0, 4)) + ' সাল)</small>'}<b class="${d.due ? 'rd' : 'g'}">${tk(d.due)}</b><small>মাসিক ফি ${tk(f)}</small>${d.due ? '' : '<small class="g">সব পরিশোধিত ✔ আলহামদুলিল্লাহ</small>'}</div>${ring(pp, d.due ? 'var(--gold)' : 'var(--g)')}</div>
     ${fpBlock(P, d)}<h3 class="sx-h"><span>🗓️ মাসভিত্তিক অবস্থা</span></h3><div class="sx-c">${mch(P, 1)}<small style="text-align:center;margin-top:6px">বকেয়া/আংশিক মাসে ট্যাপ করে অনলাইনে জমা দিন</small></div>
     ${d.L.filter(x => x.d > 0).length ? `<h3 class="sx-h"><span>⚠️ বকেয়া মাস</span></h3><div class="sx-c">${d.L.filter(x => x.d > 0).map(x => `<div class="sx-rw"><div><b>${mn(x.m)}</b><small>জমা ${tk(x.pd)}</small></div><b class="rd">বাকি ${tk(x.d)}</b></div>`).join('')}</div>` : ''}
-    <h3 class="sx-h"><span>🧾 আমার ফি রিসিট</span></h3><div class="sx-c">${rc.map(t => `<div class="sx-rw"><div><b>${esc(t.cat || 'ফি')}</b><small>রিসিট নং ${esc(t.no || '')} · ${dt(t.date)}${t.month ? ' · ' + mn(t.month) : ''}</small></div><b class="g">${tk(t.amt)}</b></div>`).join('') || em('🧾', 'কোনো রিসিট নেই')}</div>`);
+    <h3 class="sx-h"><span>🧾 আমার ফি রিসিট</span></h3><div class="sx-c">${(window.__rc = rc).map((t, i) => `<div class="sx-rw"><div><b>${esc(t.cat || 'ফি')}</b><small>রিসিট নং ${esc(t.no || '')} · ${dt(t.date)}${t.month ? ' · ' + mn(t.month) : ''}</small></div><div style="text-align:right"><b class="g">${tk(t.amt)}</b><br><button type="button" class="sx-sh" data-keep="1" onclick="sxShareRc(${i})">📤 শেয়ার</button></div></div>`).join('') || em('🧾', 'কোনো রিসিট নেই')}</div>`);
   };
 
   /* ---------- হাজিরা ---------- */
+  let attSel = '';
+  window.sxAtD = v => { attSel = v || ''; render(); window.scrollTo && window.scrollTo({ top: 0, behavior: 'smooth' }) };
   SPG.att = () => {
     const A = spP().att;
     if (!A) return W(`<div class="sx-c">${em('📅', 'হাজিরার তথ্য এখনো প্রকাশিত হয়নি')}</div>`);
     const pct = A.pct == null ? null : +A.pct;
     return W(`<div class="sx-c"><div class="sx-pg">${ring(pct, pct != null && pct < 75 ? 'var(--r)' : 'var(--g)')}<div><b>উপস্থিতির হার</b><small>${pct == null ? '' : pct >= 75 ? 'চমৎকার! এভাবেই চালিয়ে যান 🌟' : 'আরও নিয়মিত হওয়ার চেষ্টা করুন'}</small></div></div></div>
     <div class="sx-g3 sx-cd"><div><small>উপস্থিত</small><b class="g">${bn(A.u)}</b><small>দিন</small></div><div><small>অনুপস্থিত</small><b class="rd">${bn(A.a)}</b><small>দিন</small></div><div><small>ছুটি</small><b>${bn(A.v)}</b><small>দিন</small></div></div>
-    <h3 class="sx-h"><span>🗓️ সাম্প্রতিক দিন</span></h3><div class="sx-c">${(A.recent || []).map(r => `<div class="sx-rw"><span>${dt(r[0])}</span><span class="sx-tag ${r[1] == 'অনুপস্থিত' ? 'r' : r[1] == 'ছুটি' ? 'y' : 'g'}">${esc(r[1])}</span></div>`).join('') || em('📅', 'কোনো তথ্য নেই')}</div>`);
+    ${(() => { const d = attSel || today(), r = (A.recent || []).find(x => x[0] == d), ft = A.ft !== 0 || (r && (r[4] || r[5])), b = (l, v, ic) => `<div><small>${ic} ${l}</small><b>${v ? t12(v) : '—'}</b></div>`;
+      return `<h3 class="sx-h"><span>⏱️ তারিখ অনুযায়ী প্রবেশ ও প্রস্থান</span></h3><div class="sx-c sx-now"><label class="sx-dl">📆 তারিখ বেছে নিন<input type="date" value="${d}" max="${today()}" onchange="sxAtD(this.value)"></label><b style="display:block;margin:8px 0 2px">${dt(d)}${r ? ` <span class="sx-tag ${r[1] == 'অনুপস্থিত' ? 'r' : r[1] == 'ছুটি' ? 'y' : 'g'}">${esc(r[1])}</span>` : ''}</b>${r ? `<div class="sx-sl">🌅 সকাল (মাদরাসায়)</div><div class="sx-io">${b('প্রবেশ', r[2], '🟢')}${b('প্রস্থান', r[3], '🔴')}</div>${ft ? `<div class="sx-sl">🌇 বিকাল (মাদরাসায়)</div><div class="sx-io">${b('প্রবেশ', r[4], '🟢')}${b('প্রস্থান', r[5], '🔴')}</div>` : ''}` : em('📅', 'এই তারিখে হাজিরার তথ্য নেই')}</div>` })()}
+    <h3 class="sx-h"><span>🗓️ সাম্প্রতিক দিন</span></h3><div class="sx-c">${(A.recent || []).map(r => { const ft = A.ft !== 0 || r[4] || r[5], c = (l, v, ic) => `<span class="sx-tm">${ic} ${l} <b>${v ? t12(v) : '—'}</b></span>`; return `<div class="sx-rw sx-dy" onclick="sxAtD('${r[0]}')"><div><b>${dt(r[0])}</b><div class="sx-tl"><i>সকাল</i>${c('প্রবেশ', r[2], '🟢')}${c('প্রস্থান', r[3], '🔴')}</div>${ft ? `<div class="sx-tl"><i>বিকাল</i>${c('প্রবেশ', r[4], '🟢')}${c('প্রস্থান', r[5], '🔴')}</div>` : ''}</div><span class="sx-tag ${r[1] == 'অনুপস্থিত' ? 'r' : r[1] == 'ছুটি' ? 'y' : 'g'}">${esc(r[1])}</span></div>` }).join('') || em('📅', 'কোনো তথ্য নেই')}</div>`);
   };
 
   /* ---------- রুটিন ---------- */
@@ -143,7 +149,7 @@
     const p = gp(); p[k] = v === '~' ? null : v; spSave(p);
     const y = scrollY; sxApply(); render(); scrollTo(0, y);
   };
-  { const r1 = render; render = function () { r1(); try { sxApply() } catch (e) { } } }
+  { const r1 = render; render = function () { r1(); try { sxApply(); if (isStu() && (page == 'dash' || page == 'fees') && window.sxFpRefresh) setTimeout(() => sxFpRefresh(), 400); if (isStu() && page == 'dash') { const L = ntL(), mx = L.length ? L[0].at : 0, kk = 'ilmora-nt-t-' + ((spP().s || {}).id || ''), un = ntUnread(); if (un && mx > (+localStorage.getItem(kk) || 0)) { localStorage.setItem(kk, String(mx)); toast('🔔 ' + bn(un) + 'টি নতুন নোটিফিকেশন') } } } catch (e) { } } }
   try { if (NAV.every(x => x[0] != 'settings')) NAV.push(['settings', 'সেটিংস', '⚙️']); if (!SV.includes('settings')) SV.push('settings') } catch (e) { }
   if (!PG.settings) PG.settings = () => '';
   SPG.settings = () => {
@@ -163,6 +169,30 @@
     return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}">${h}</div>`;
   };
 
+  /* ================= নোটিফিকেশন বক্স (শিক্ষার্থী পোর্টাল) ================= */
+  const NK = () => 'ilmora-nr-' + ((spP().s || {}).id || '');
+  const ntL = () => { const a = spP().nt; return Array.isArray(a) ? a.slice().sort((x, y) => y.at - x.at) : [] };
+  const ntSeen = () => { try { return +localStorage.getItem(NK()) || 0 } catch (e) { return 0 } };
+  const ntUnread = () => ntL().filter(x => x.at > ntSeen()).length;
+  const pad2 = n => String(n).padStart(2, '0'), dkey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) };
+  let ntF = '';
+  window.sxNtF = v => { ntF = v; const y = scrollY; render(); scrollTo(0, y) };
+  window.sxNtRead = () => { const a = ntL(); try { localStorage.setItem(NK(), String(Math.max(Date.now(), a.length ? a[0].at : 0))) } catch (e) { } const y = scrollY; render(); scrollTo(0, y) };
+  try { if (NAV.every(x => x[0] != 'notifs')) NAV.splice(1, 0, ['notifs', 'নোটিফিকেশন', '🔔']); if (!SV.includes('notifs')) SV.push('notifs') } catch (e) { }
+  if (!PG.notifs) PG.notifs = () => '';
+  SPG.notifs = () => {
+    const seen = ntSeen(), all = ntL(), L = all.filter(x => !ntF || x.ty == ntF), un = all.filter(x => x.at > seen).length;
+    const td = today(), yd = dkey(Date.now() - 864e5), lab = k => k == td ? 'আজ' : k == yd ? 'গতকাল' : dt(k);
+    const days = []; L.forEach(x => { const k = x.at ? dkey(x.at) : ''; let g = days.find(y => y.k == k); if (!g) days.push(g = { k, a: [] }); g.a.push(x) });
+    const chip = (v, l) => `<button type="button" class="${ntF == v ? 'on' : ''}" onclick="sxNtF('${v}')">${l}</button>`;
+    const h = `<div class="sx-hero sx-sm"><div class="sx-pr"><div class="sx-av">🔔</div><div class="sx-pn"><b>নোটিফিকেশন</b><small>${un ? bn(un) + 'টি নতুন' : 'সব দেখা হয়েছে'} · হাজিরা, ফি ও নোটিশের খবর এখানে জমা হয়</small></div></div></div>
+    <div class="sx-seg sx-ntf">${chip('', 'সব')}${chip('att', '🏫 হাজিরা')}${chip('fee', '💰 ফি')}${chip('nt', '📢 নোটিশ')}</div>
+    ${un ? '<button type="button" class="btn s o" data-keep="1" style="margin:6px 0" onclick="sxNtRead()">✔ সব পড়া হয়েছে</button>' : ''}
+    ${days.map(g => `<h3 class="sx-h"><span>${g.k ? lab(g.k) : 'আগের'}</span></h3><div class="sx-c">${g.a.map(x => `<div class="sx-ntr${x.at > seen ? ' un' : ''}"><span class="sx-nti">${x.ic || '🔔'}</span><div><p>${esc(x.tx)}</p>${x.ty == 'nt' ? '' : `<small>${t12(pad2(new Date(x.at).getHours()) + ':' + pad2(new Date(x.at).getMinutes()))}</small>`}</div></div>`).join('')}</div>`).join('') || `<div class="sx-c">${em('🔔', 'কোনো নোটিফিকেশন নেই')}</div>`}`;
+    setTimeout(() => { try { localStorage.setItem(NK(), String(Math.max(Date.now(), all.length ? all[0].at : 0))) } catch (e) { } }, 1500);   // পাতা খুললে পড়া ধরে নেওয়া হয়
+    return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}">${h}</div>`;
+  };
+
   /* ================= বিকাশে বেতন জমা (শিক্ষার্থীর দিক) ================= */
   const FPK = () => 'ilmora-fp-' + ((spP().s || {}).id || '');
   const fpL = () => { try { return JSON.parse(localStorage.getItem(FPK()) || '[]') } catch (e) { return [] } };
@@ -171,20 +201,27 @@
     catch (e) { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); toast('নম্বর কপি হয়েছে') } catch (x) { toast('কপি করা যায়নি — নম্বরটি চেপে ধরে কপি করুন', 1) } i.remove() }
   };
   const PMS = () => [['বিকাশ', 'bk', '#e2136e'], ['নগদ', 'ng', '#f6921e'], ['রকেট', 'rk', '#8c3494']].map(x => [x[0], String((S.info || {})[x[1]] || '').trim(), x[2]]).filter(x => x[1]);
-  window.sxPay = m => {
+  window.sxRcpt = m => {
+    const P = spP(), L = (P.fees || []).filter(t => t.month == m).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const body = L.length ? L.map(t => `<div class="sx-c"><div class="sx-rw"><div><b>রিসিট নং ${esc(t.no || '—')}</b><small>📅 আদায়ের তারিখ: ${t.date ? dt(t.date) : '—'}${t.method ? ' · ' + esc(t.method) : ''}</small>${t.note ? `<small>${esc(t.note)}</small>` : ''}</div><b class="g">${tk(t.amt)}</b></div></div>`).join('') + `<div class="sx-c"><div class="sx-rw"><span>মোট জমা</span><b class="g">${tk(sum(L))}</b></div></div>`
+      : em('🧾', 'এই মাসের ফি আগের একসাথে দেওয়া টাকা থেকে মেটানো হয়েছে');
+    mdl('🧾 ' + mn(m) + ' মাসের বেতন', `<div class="sx" data-keep="1">${body}</div>`, { nopdf: 1 });
+  };
+  window.sxPay = (m, all) => {
     const P = spP(), s = P.s || {}, pm = PMS(), f = +s.fee || 0;
-    const due = Math.max(0, f - sum((P.fees || []).filter(t => t.month == m)));
+    const dd0 = stuDue(P), due = Math.max(0, f - ((dd0.ad || {})[m] || 0)), tot = dd0.due, amt0 = all && tot ? tot : (due || f);
     if (!pm.length) return mdl('বেতন জমা — ' + mn(m), `<div class="sx">${em('📵', 'মাদরাসা এখনো অনলাইনে ফি নেওয়ার বিকাশ/নগদ/রকেট নম্বর দেয়নি। অফিসে জমা দিন বা অ্যাডমিনের সাথে যোগাযোগ করুন।')}</div>`, { nopdf: 1 });
-    const wait = fpL().filter(x => x.mo == m && !(P.pays || []).some(y => y.trx == x.trx)).length;
+    const wait = fpL().filter(x => x.mo == m && (!x.st || x.st == 'pending') && !(P.pays || []).some(y => y.trx == x.trx)).length;
     mdl('💳 বেতন জমা — ' + mn(m), `<div class="sx" data-keep="1">
     ${wait ? `<div class="sx-c sx-now"><small>⏳ এই মাসের জন্য ${bn(wait)}টি অনুরোধ যাচাইয়ের অপেক্ষায় আছে। আবার টাকা পাঠানোর আগে ফি-পাতায় অবস্থা দেখে নিন।</small></div>` : ''}
     <div class="sx-c"><div class="sx-stp"><span>১</span> নিচের ${pm.length > 1 ? 'যেকোনো একটি' : ''} নম্বরে <b>Send Money</b> করুন</div>
     ${pm.map(x => `<div class="sx-bk" style="border-color:${x[2]};background:color-mix(in srgb,${x[2]} 10%,var(--c))"><div><small>${x[0]}</small><br><b>${esc(x[1])}</b></div><button type="button" style="background:${x[2]}" onclick="sxCopy('${esc(x[1])}')">📋 কপি</button></div>`).join('')}
-    <small>পাঠাতে হবে: <b>${tk(due || f)}</b> (${mn(m)} মাসের বেতন)</small></div>
+    <small>পাঠাতে হবে: <b>${tk(amt0)}</b> ${all && tot ? '(সর্বমোট বকেয়া)' : '(' + mn(m) + ' মাসের বেতন)'}</small>
+    ${tot > (due || f) ? `<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn s o" onclick="this.closest('.md').querySelector('[name=amt]').value=${due || f}">এই মাস ${tk(due || f)}</button><button type="button" class="btn s o" onclick="this.closest('.md').querySelector('[name=amt]').value=${tot}">সর্বমোট বকেয়া ${tk(tot)}</button></div><small>বেশি টাকা দিলে অ্যাডমিন গ্রহণ করার পর পুরোনো বকেয়া মাসগুলোতে স্বয়ংক্রিয়ভাবে ভাগ হবে।</small>` : ''}</div>
     <form class="sx-c" onsubmit="return sxSend(event,'${esc(m)}')"><div class="sx-stp"><span>২</span> টাকা পাঠানোর পর তথ্য দিয়ে যাচাই করুন</div>
     <label>কোন মাধ্যমে পাঠিয়েছেন<select name="mt">${pm.map(x => `<option>${x[0]}</option>`).join('')}</select></label>
     <label>ট্রানজ্যাকশন আইডি (TrxID)<input name="trx" required pattern="[A-Za-z0-9]{6,30}" autocapitalize="characters" autocomplete="off" placeholder="যেমন: 9AB12CD34E"></label>
-    <label>টাকার পরিমাণ (৳)<input name="amt" inputmode="numeric" required value="${due || f}"></label>
+    <label>টাকার পরিমাণ (৳)<input name="amt" inputmode="numeric" required value="${amt0}"></label>
     <label>যে নম্বর থেকে পাঠিয়েছেন<input name="from" inputmode="tel" required placeholder="01XXXXXXXXX"></label>
     <button class="btn">✅ যাচাইয়ের জন্য পাঠান</button><small>অ্যাডমিন টাকা মিলিয়ে নিশ্চিত করলে আপনার ফি জমা হবে ও পোর্টালে দেখাবে।</small></form></div>`, { nopdf: 1 });
   };
@@ -205,10 +242,53 @@
     } catch (x) { b.disabled = false; toast(x && (x.http == 409 || x.fs == 'ALREADY_EXISTS') ? 'এই TrxID আগেই জমা দেওয়া হয়েছে' : msgOf(x), 1) }
     return false;
   };
+  const fpSave = L => { try { localStorage.setItem(FPK(), JSON.stringify(L.slice(0, 20))) } catch (x) { } };
+  let fpBusy = 0, fpLast = 0;
+  /* শিক্ষার্থী নিজের অনুরোধের অবস্থা সরাসরি সার্ভার থেকে দেখে (অ্যাডমিন গ্রহণ/বাতিল করলেই দেখা যায়) */
+  window.sxFpRefresh = async force => {
+    const s = spP().s; if (!s || !s.id || fpBusy || !navigator.onLine || typeof getDoc !== 'function') return;
+    if (!force && Date.now() - fpLast < 20000) return;
+    const L = fpL(), W0 = L.filter(x => !x.st || x.st == 'pending');
+    if (!W0.length) { if (force) toast('কোনো অপেক্ষমাণ অনুরোধ নেই'); return }
+    fpBusy = 1; fpLast = Date.now(); let ch = 0;
+    for (const x of W0) {
+      try {
+        const r = await getDoc('tenants/' + TN + '/fpay/tx_' + x.trx);
+        if (r && r.st && r.st != 'pending') {
+          Object.assign(x, { st: r.st, rn: r.rn || '', rs: r.rs || '', dt: r.dt || 0 }); ch++;
+          toast(r.st == 'ok' ? '✔ ' + mn(x.mo) + ' মাসের ফি গৃহীত হয়েছে' + (r.rn ? ' — রিসিট নং ' + r.rn : '') : '✖ ' + mn(x.mo) + ' মাসের অনুরোধ বাতিল হয়েছে' + (r.rs ? ': ' + r.rs : ''), r.st == 'no');
+        }
+      } catch (e) { }
+    }
+    fpBusy = 0; fpSave(L);
+    if (ch) { const y = scrollY; render(); scrollTo(0, y) } else if (force) toast('এখনো যাচাই বাকি আছে — একটু পরে আবার দেখুন');
+  };
+  document.addEventListener('visibilitychange', () => { try { if (!document.hidden && isStu() && fpL().some(x => !x.st || x.st == 'pending')) sxFpRefresh() } catch (e) { } });
+  const shareTxt = async tx => {
+    try { if (navigator.share) { await navigator.share({ text: tx }); return } } catch (e) { if (e && e.name == 'AbortError') return }
+    try { await navigator.clipboard.writeText(tx); toast('রিসিটের লেখা কপি হয়েছে — যেখানে ইচ্ছা পেস্ট করুন') } catch (e) { toast('শেয়ার করা যায়নি', 1) }
+  };
+  const rcTxt = o => ['🧾 ফি জমার রিসিট', S.inst || '', ''].concat(o.filter(x => x[1]).map(x => x[0] + ': ' + x[1])).join('\n');
+  window.sxShareFp = i => {
+    const x = fpL()[i], s = spP().s || {}; if (!x) return;
+    shareTxt(rcTxt([['নাম', s.name], ['শ্রেণি', s.cls], ['মাস', mn(x.mo)], ['টাকা', tk(x.amt)], ['মাধ্যম', x.mt || ''], ['রিসিট নং', x.rn], ['TrxID', x.trx], ['অবস্থা', 'গৃহীত ✔']]));
+  };
+  window.sxShareRc = i => {
+    const t = (window.__rc || [])[i], s = spP().s || {}; if (!t) return;
+    shareTxt(rcTxt([['নাম', s.name], ['শ্রেণি', s.cls], ['খাত', t.cat || 'ফি'], ['মাস', t.month ? mn(t.month) : ''], ['টাকা', tk(t.amt)], ['রিসিট নং', t.no], ['তারিখ', t.date ? dt(t.date) : ''], ['অবস্থা', 'জমা হয়েছে ✔']]));
+  };
   const fpBlock = (P, d) => {
     const fd = d.L.find(x => x.d > 0), L = fpL(), Y = P.pays || [];
-    return `${fd ? `<button type="button" class="btn sx-pay" data-keep="1" onclick="sxPay('${fd.m}')">💳 অনলাইনে বেতন জমা দিন</button>` : ''}
-    ${L.length ? `<h3 class="sx-h"><span>📨 আমার পাঠানো অনুরোধ</span></h3><div class="sx-c">${L.slice(0, 8).map(x => { const y = Y.find(z => z.trx == x.trx), st = y ? y.st : 'w'; return `<div class="sx-rw"><div><b>${mn(x.mo)} · ${tk(x.amt)}</b><small>TrxID ${esc(x.trx)}${y && y.st == 'no' && y.rs ? ' · ' + esc(y.rs) : ''}</small></div><span class="sx-tag ${st == 'ok' ? 'g' : st == 'no' ? 'r' : 'y'}">${st == 'ok' ? '✔ গৃহীত' : st == 'no' ? '✖ বাতিল' : '⏳ যাচাই বাকি'}</span></div>` }).join('')}</div>` : ''}`;
+    const rows = L.slice(0, 8).map((x, i) => {
+      const y = Y.find(z => z.trx == x.trx), st = x.st && x.st != 'pending' ? x.st : (y ? y.st : 'w'), rs = x.rs || (y && y.rs) || '';
+      const sub = st == 'ok' ? (x.rn ? 'রিসিট নং ' + esc(x.rn) + ' · ' : '') + 'TrxID ' + esc(x.trx)
+        : st == 'no' ? 'TrxID ' + esc(x.trx) + (rs ? ' · কারণ: ' + esc(rs) : '')
+        : 'TrxID ' + esc(x.trx) + ' · ' + dt(new Date(x.at || Date.now()).toISOString().slice(0, 10));
+      return `<div class="sx-rw"><div><b>${mn(x.mo)} · ${tk(x.amt)}</b><small>${sub}</small>${st == 'ok' ? `<button type="button" class="sx-sh" data-keep="1" onclick="sxShareFp(${i})">📤 রিসিট শেয়ার</button>` : ''}</div><span class="sx-tag ${st == 'ok' ? 'g' : st == 'no' ? 'r' : 'y'}">${st == 'ok' ? '✔ গৃহীত' : st == 'no' ? '✖ বাতিল' : '⏳ যাচাই বাকি'}</span></div>`;
+    }).join('');
+    const waiting = L.some(x => !x.st || x.st == 'pending');
+    return `${fd ? `<button type="button" class="btn sx-pay" data-keep="1" onclick="sxPay('${fd.m}',1)">💳 অনলাইনে বেতন জমা দিন</button>` : ''}
+    ${L.length ? `<h3 class="sx-h"><span>📨 আমার পাঠানো অনুরোধ</span></h3><div class="sx-c">${rows}${waiting ? `<button type="button" class="btn s o" data-keep="1" style="margin-top:8px" onclick="sxFpRefresh(1)">🔄 অবস্থা দেখুন</button><small style="text-align:center">অ্যাডমিন টাকা মিলিয়ে নিলে এখানে স্বয়ংক্রিয়ভাবে ✔ গৃহীত দেখাবে।</small>` : ''}</div>` : ''}`;
   };
   window.__fpBlock = fpBlock;
 
@@ -307,7 +387,7 @@
       const no = String(nextNo('in'));
       try { await setDoc('tenants/' + TN + '/fpay/' + r._id, { st: 'ok', rn: no, dt: Date.now() }, ['st', 'rn', 'dt']) } catch (x) { return toast(msgOf(x), 1) }
       Object.assign(r, { st: 'ok', rn: no, dt: Date.now() });
-      S.tx.push({ id: uid(), type: 'in', kind: 'fee', cat: 'শিক্ষার্থী ফি', amt: +r.amt, date: today(), no, who: s.name, note: 'অনলাইন ' + (r.mt || 'বিকাশ') + ' — TrxID ' + r.trx + ' · প্রেরক ' + r.from, method: r.mt || 'বিকাশ', fund: FU[0], sid: s.id, ftype: 'salary', month: r.mo, trxid: r.trx });
+      feePush({ id: uid(), type: 'in', kind: 'fee', cat: 'শিক্ষার্থী ফি', amt: +r.amt, date: today(), no, who: s.name, note: 'অনলাইন ' + (r.mt || 'বিকাশ') + ' — TrxID ' + r.trx + ' · প্রেরক ' + r.from, method: r.mt || 'বিকাশ', fund: FU[0], sid: s.id, ftype: 'salary', month: r.mo, trxid: r.trx });
       save(); render(); toast('গৃহীত — রিসিট নং ' + no);
       try { SY.ph = {}; await pubSync() } catch (x) { }
     };
@@ -319,4 +399,6 @@
       try { SY.ph = {}; await pubSync() } catch (x) { }
     };
   }
+  /* শিক্ষার্থীর পাশের মেনু থেকে "শিক্ষার্থী পোর্টাল" (হোমে "আমার তথ্য" আছে) ও "লগআউট" (সেটিংসে আছে) সরানো */
+  { const _R2 = window.render; if (typeof _R2 === 'function') window.render = function () { const r = _R2.apply(this, arguments); try { if (isStu()) document.querySelectorAll('#side a').forEach(a => { if (a.getAttribute('href') == '#portal' || /logout\(/.test(a.getAttribute('onclick') || '')) a.remove() }) } catch (e) { } return r }; }
 })();
