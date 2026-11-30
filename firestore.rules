@@ -152,11 +152,11 @@ service cloud.firestore {
               && d.c is string && d.i is string && d.j is string
               && d.u is int && d.d is bool
               // ছবির সীমা অ্যাপ নিজে মানে (ছবি ৫০KB, স্বাক্ষর ২৫KB, সিভি/সনদ ২০০KB ইত্যাদি); সার্ভারে এক রেকর্ডের সর্বোচ্চ আকার বাঁধা, যাতে অ্যাপ এড়িয়ে ভারি ছবি ঢোকানো না যায়
-              && d.j.size() <= 800000
+              && d.j.size() <= 950000
               && r == d.c + '~' + d.i
               // u মাইক্রো-সেকেন্ড; ভবিষ্যতের (>১ দিন) বা আগের (LWW ভাঙার) মান ঠেকানো হচ্ছে
               && d.u <= request.time.toMillis() * 1000 + 86400000000
-              && (resource == null || d.u > resource.data.u);
+              && (resource == null || d.u >= resource.data.u);
         }
         // tx ও cn.* আর্থিক রেকর্ড; শিক্ষক (isStaff কিন্তু isMoney নয়) এগুলো পড়তে পারবে না
         function isMoneyRec(d) { return d.c == 'tx' || d.c.matches('^cn\\..*'); }
@@ -199,6 +199,30 @@ service cloud.firestore {
         allow update: if (isSA() || (writable(t) && isMoney(t))) && resource.data.st == 'pending'
           && request.resource.data.st in ['ok', 'no']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'rn', 'rs', 'dt']);
+        allow delete: if isSA() || (writable(t) && isMoney(t));
+      }
+
+      // ----- লাইভ সাপোর্ট: শিক্ষার্থী ↔ ম্যানেজমেন্ট মেসেজ (ডকুমেন্ট আইডি = শিক্ষার্থীর sid) -----
+      // q = শিক্ষার্থীর মেসেজ (শুধু শিক্ষার্থী লেখে), r = অ্যাডমিন/হিসাবরক্ষকের রিপ্লাই (শুধু তারা লেখে)
+      match /smsg/{s} {
+        function smStu() { return isMember(t) && roleOf(t) == 'student' && s == get(mpath(t)).data.sid; }
+        function smCreate() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['sid', 'nm', 'cls', 'q', 'lq', 'st'])
+              && d.sid == s && d.st == 'new'
+              && d.nm is string && d.nm.size() <= 100 && d.cls is string && d.cls.size() <= 60
+              && d.q is string && d.q.size() <= 30000 && d.lq is int;
+        }
+        allow create: if writable(t) && smStu() && smCreate();
+        allow get: if isSA() || (isMember(t) && (isMoney(t) || smStu()));
+        allow list: if isSA() || (isMoney(t) && writable(t));
+        allow update: if isSA()
+          || (writable(t) && smStu() && request.resource.data.st == 'new'
+              && request.resource.data.q is string && request.resource.data.q.size() <= 30000
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['q', 'lq', 'st', 'nm', 'cls']))
+          || (writable(t) && isMoney(t) && request.resource.data.st in ['new', 'done']
+              && request.resource.data.r is string && request.resource.data.r.size() <= 30000
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r', 'lr', 'st']));
         allow delete: if isSA() || (writable(t) && isMoney(t));
       }
     }

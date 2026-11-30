@@ -34,13 +34,21 @@
   const ring = (v, c, sm) => `<div class="sx-ring${sm ? ' sm' : ''}" style="--v:${Math.max(0, Math.min(100, v || 0))};--rc:${c || 'var(--g)'}"><b>${v == null ? '—' : bn(Math.round(v)) + '%'}</b></div>`;
   const gr = () => { const h = new Date().getHours(); return h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 16 ? 'শুভ দুপুর' : h < 18 ? 'শুভ বিকাল' : 'শুভ সন্ধ্যা' };
   const av = s => s.photo ? `<img src="${esc(s.photo)}" alt="">` : `<span>${esc((s.name || '?').trim()[0] || '?')}</span>`;
+  /* অগ্রিম বেতন: আগের সব মাস পরিশোধ থাকলেই পরের মাস দেওয়া যাবে (নভেম্বর বাকি রেখে ডিসেম্বর নয়) */
+  const sxPrevPaid = (P, m) => {
+    const f = +(P.s || {}).fee || 0, ad = stuDue(P).ad || {}, y = m.slice(0, 4);
+    for (let i = 1; i <= 12; i++) { const k = y + '-' + String(i).padStart(2, '0'); if (k >= m) break; if ((ad[k] || 0) < f) return k }
+    return '';
+  };
+  window.sxPrevPaid = (P, m) => !sxPrevPaid(P, m);
   const mch = (P, pay) => {
     const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0, AD = stuDue(P).ad || {};
     return '<div class="sx-mc">' + MS.map((n, i) => {
       const m = y + '-' + String(i + 1).padStart(2, '0'), pd = AD[m] || 0;
-      const c = m > cm || !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : 'r';
-      const ic = c == 'g' ? '✔' : c == 'r' ? '✖' : c == 'p' ? '◐' : '·';
-      return pay && (c == 'r' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxPay('${m}')"><small>${n}</small><i>${ic}</i></button>` : (c == 'g' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxRcpt('${m}')"><small>${n}</small><i>${ic}</i></button>` : `<div class="${c}"><small>${n}</small><i>${ic}</i></div>`;
+      const c = !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';
+      const adv = pay && c == 'f' && f && m > cm && !sxPrevPaid(P, m);
+      const ic = c == 'g' ? '✔' : c == 'r' ? '✖' : c == 'p' ? '◐' : adv ? '＋' : '·';
+      return pay && (c == 'r' || c == 'p' || adv) ? `<button type="button" class="${c} clk" onclick="sxPay('${m}')"><small>${n}</small><i>${ic}</i></button>` : (c == 'g' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxRcpt('${m}')"><small>${n}</small><i>${ic}</i></button>` : `<div class="${c}"><small>${n}</small><i>${ic}</i></div>`;
     }).join('') + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span></div>';
   };
 
@@ -53,10 +61,10 @@
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
-    const Q = [['routine', '⏰', 'ক্লাস রুটিন', '#0ea5e9', 'সময়সূচি দেখুন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['settings', '⚙️', 'সেটিংস', '#6366f1', 'থিম, ফন্ট, পাসওয়ার্ড, লগআউট']];
+    const Q = [['routine', '⏰', 'রুটিন', '#0ea5e9', 'ক্লাস ও পরীক্ষার রুটিন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['inst', '🏫', 'প্রতিষ্ঠান তথ্য', '#0891b2', 'মাদরাসার পরিচিতি'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['support', '🎧', 'লাইভ সাপোর্ট', '#06b6d4', 'কল ও মেসেজ করুন'], ['settings', '⚙️', 'সেটিংস', '#6366f1', 'থিম, ফন্ট, পাসওয়ার্ড, লগআউট', 1]];
     const MB = prev ? '<span class="sx-mb" aria-hidden="true">' + MENU_SVG + '</span>' : `<button type="button" class="sx-mb" aria-label="মেনু খুলুন" onclick="document.body.classList.toggle('nav')">${MENU_SVG}</button>`;
     const un = prev ? 0 : ntUnread(), BELL = prev ? '<span class="sx-mb sx-bell" aria-hidden="true">' + BELL_SVG + '</span>' : `<button type="button" class="sx-mb sx-bell" aria-label="নোটিফিকেশন" onclick="nav('notifs')">${BELL_SVG}${un ? `<b class="sx-bd">${un > 9 ? '৯+' : bn(un)}</b>` : ''}</button>`;
-    return `<div class="sx-hero"><div class="sx-top"><div class="sx-in">🕌 ${esc(S.inst || '')}</div>${BELL}</div>
+    return `<div class="sx-hero"><div class="sx-top"><div class="sx-in">${esc(S.inst || '')}</div>${BELL}</div><img alt="" width="1" height="1" style="display:none" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" onload="sxFit()">
     <div class="sx-pr"><div class="sx-av">${av(s)}</div><div class="sx-pn"><small>আসসালামু আলাইকুম · ${gr()}</small><b>${esc(s.name || '')}</b>
     <div class="sx-ch"><span>🏫 ${esc(s.cls || '—')}</span>${s.roll ? `<span>রোল ${esc(s.roll)}</span>` : ''}${s.sno ? `<span>আইডি ${esc(s.sno)}</span>` : ''}</div></div></div></div>
   <div class="sx-g2">
@@ -93,7 +101,7 @@
     const P = spP(), s = P.s || {}, d = stuDue(P), f = +s.fee || 0, paid = d.L.reduce((a, x) => a + Math.min(x.pd, f), 0);
     const pp = f && d.L.length ? Math.min(100, paid / (f * d.L.length) * 100) : 100;
     const rc = [...(P.fees || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40);
-    return W(`<div class="sx-c sx-fb"><div>${'<small>মোট বকেয়া (' + bn(today().slice(0, 4)) + ' সাল)</small>'}<b class="${d.due ? 'rd' : 'g'}">${tk(d.due)}</b><small>মাসিক ফি ${tk(f)}</small>${d.due ? '' : '<small class="g">সব পরিশোধিত ✔ আলহামদুলিল্লাহ</small>'}</div>${ring(pp, d.due ? 'var(--gold)' : 'var(--g)')}</div>
+    return W(`<div class="sx-c sx-fb"><div>${'<small>মোট বকেয়া (' + by(today().slice(0, 4)) + ' সাল)</small>'}<b class="${d.due ? 'rd' : 'g'}">${tk(d.due)}</b><small>মাসিক ফি ${tk(f)}</small>${d.due ? '' : '<small class="g">সব পরিশোধিত ✔ আলহামদুলিল্লাহ</small>'}</div>${ring(pp, d.due ? 'var(--gold)' : 'var(--g)')}</div>
     ${fpBlock(P, d)}<h3 class="sx-h"><span>🗓️ মাসভিত্তিক অবস্থা</span></h3><div class="sx-c">${mch(P, 1)}<small style="text-align:center;margin-top:6px">বকেয়া/আংশিক মাসে ট্যাপ করে অনলাইনে জমা দিন</small></div>
     ${d.L.filter(x => x.d > 0).length ? `<h3 class="sx-h"><span>⚠️ বকেয়া মাস</span></h3><div class="sx-c">${d.L.filter(x => x.d > 0).map(x => `<div class="sx-rw"><div><b>${mn(x.m)}</b><small>জমা ${tk(x.pd)}</small></div><b class="rd">বাকি ${tk(x.d)}</b></div>`).join('')}</div>` : ''}
     <h3 class="sx-h"><span>🧾 আমার ফি রিসিট</span></h3><div class="sx-c">${(window.__rc = rc).map((t, i) => `<div class="sx-rw"><div><b>${esc(t.cat || 'ফি')}</b><small>রিসিট নং ${esc(t.no || '')} · ${dt(t.date)}${t.month ? ' · ' + mn(t.month) : ''}</small></div><div style="text-align:right"><b class="g">${tk(t.amt)}</b><br><button type="button" class="sx-sh" data-keep="1" onclick="sxShareRc(${i})">📤 শেয়ার</button></div></div>`).join('') || em('🧾', 'কোনো রিসিট নেই')}</div>`);
@@ -114,10 +122,18 @@
   };
 
   /* ---------- রুটিন ---------- */
+  let RTAB = 'c';
+  window.sxRt = t => { RTAB = t; render() };
   SPG.routine = () => {
-    const L = spP().rt || [], O = ['শনিবার', 'রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার'], td = D7[new Date().getDay()];
+    const P = spP(), L = P.rt || [], O = ['শনিবার', 'রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার'], td = D7[new Date().getDay()];
+    const tabs = `<div class="sx-c" style="display:flex;gap:8px"><button type="button" class="btn${RTAB == 'c' ? '' : ' o'}" data-keep="1" style="flex:1" onclick="sxRt('c')">⏰ ক্লাস রুটিন</button><button type="button" class="btn${RTAB == 'e' ? '' : ' o'}" data-keep="1" style="flex:1" onclick="sxRt('e')">📝 পরীক্ষার রুটিন</button></div>`;
+    if (RTAB == 'e') {
+      const E = (P.er || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))), names = [...new Set(E.map(r => r.exam))];
+      const body = names.map(n => `<div class="sx-c"><h4>📝 ${esc(n || 'পরীক্ষা')}</h4>${E.filter(r => r.exam == n).map(r => `<div class="sx-rw"><span class="sx-pill">${r.date ? dt(r.date) : ''}</span><div><b>${esc(r.sub || '')}</b><small>${r.date ? D7[new Date(r.date + 'T00:00:00').getDay()] : ''}${r.time ? ' · ' + esc(r.time) : ''}</small></div></div>`).join('')}</div>`).join('') || `<div class="sx-c">${em('📝', 'আপনার শ্রেণির পরীক্ষার রুটিন এখনো দেওয়া হয়নি')}</div>`;
+      return W(tabs + body);
+    }
     const days = [...new Set(L.map(r => r.day))].sort((a, b) => (a == td ? -9 : O.indexOf(a)) - (b == td ? -9 : O.indexOf(b)));
-    return W(days.map(d => `<div class="sx-c${d == td ? ' sx-now' : ''}"><h4>${esc(d)}${d == td ? ' <span class="sx-tag g">আজ</span>' : ''}</h4>${L.filter(r => r.day == d).sort((a, b) => String(a.time).localeCompare(String(b.time))).map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.time || '')}</span><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div></div>`).join('')}</div>`).join('') || `<div class="sx-c">${em('⏰', 'আপনার শ্রেণির রুটিন এখনো দেওয়া হয়নি')}</div>`);
+    return W(tabs + (days.map(d => `<div class="sx-c${d == td ? ' sx-now' : ''}"><h4>${esc(d)}${d == td ? ' <span class="sx-tag g">আজ</span>' : ''}</h4>${L.filter(r => r.day == d).sort((a, b) => String(a.time).localeCompare(String(b.time))).map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.time || '')}</span><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div></div>`).join('')}</div>`).join('') || `<div class="sx-c">${em('⏰', 'আপনার শ্রেণির ক্লাস রুটিন এখনো দেওয়া হয়নি')}</div>`));
   };
 
   /* ---------- আমার তথ্য ---------- */
@@ -209,6 +225,8 @@
   };
   window.sxPay = (m, all) => {
     const P = spP(), s = P.s || {}, pm = PMS(), f = +s.fee || 0;
+    const bl = f ? sxPrevPaid(P, m) : '';
+    if (bl) return toast('আগে ' + mn(bl) + ' মাসের বেতন পরিশোধ করুন; তারপর পরের মাসের অগ্রিম বেতন দেওয়া যাবে', 1);
     const dd0 = stuDue(P), due = Math.max(0, f - ((dd0.ad || {})[m] || 0)), tot = dd0.due, amt0 = all && tot ? tot : (due || f);
     if (!pm.length) return mdl('বেতন জমা — ' + mn(m), `<div class="sx">${em('📵', 'মাদরাসা এখনো অনলাইনে ফি নেওয়ার বিকাশ/নগদ/রকেট নম্বর দেয়নি। অফিসে জমা দিন বা অ্যাডমিনের সাথে যোগাযোগ করুন।')}</div>`, { nopdf: 1 });
     const wait = fpL().filter(x => x.mo == m && (!x.st || x.st == 'pending') && !(P.pays || []).some(y => y.trx == x.trx)).length;
@@ -287,7 +305,9 @@
       return `<div class="sx-rw"><div><b>${mn(x.mo)} · ${tk(x.amt)}</b><small>${sub}</small>${st == 'ok' ? `<button type="button" class="sx-sh" data-keep="1" onclick="sxShareFp(${i})">📤 রিসিট শেয়ার</button>` : ''}</div><span class="sx-tag ${st == 'ok' ? 'g' : st == 'no' ? 'r' : 'y'}">${st == 'ok' ? '✔ গৃহীত' : st == 'no' ? '✖ বাতিল' : '⏳ যাচাই বাকি'}</span></div>`;
     }).join('');
     const waiting = L.some(x => !x.st || x.st == 'pending');
-    return `${fd ? `<button type="button" class="btn sx-pay" data-keep="1" onclick="sxPay('${fd.m}',1)">💳 অনলাইনে বেতন জমা দিন</button>` : ''}
+    const f0 = +(P.s || {}).fee || 0, ad0 = d.ad || {}, y0 = today().slice(0, 4);
+    let nx = ''; if (!fd && f0) for (let i = 1; i <= 12; i++) { const k = y0 + '-' + String(i).padStart(2, '0'); if ((ad0[k] || 0) < f0) { nx = k; break } }
+    return `${fd ? `<button type="button" class="btn sx-pay" data-keep="1" onclick="sxPay('${fd.m}',1)">💳 অনলাইনে বেতন জমা দিন</button>` : nx ? `<button type="button" class="btn sx-pay" data-keep="1" onclick="sxPay('${nx}')">💳 অগ্রিম বেতন জমা দিন (${mn(nx)})</button>` : ''}
     ${L.length ? `<h3 class="sx-h"><span>📨 আমার পাঠানো অনুরোধ</span></h3><div class="sx-c">${rows}${waiting ? `<button type="button" class="btn s o" data-keep="1" style="margin-top:8px" onclick="sxFpRefresh(1)">🔄 অবস্থা দেখুন</button><small style="text-align:center">অ্যাডমিন টাকা মিলিয়ে নিলে এখানে স্বয়ংক্রিয়ভাবে ✔ গৃহীত দেখাবে।</small>` : ''}</div>` : ''}`;
   };
   window.__fpBlock = fpBlock;
@@ -400,5 +420,186 @@
     };
   }
   /* শিক্ষার্থীর পাশের মেনু থেকে "শিক্ষার্থী পোর্টাল" (হোমে "আমার তথ্য" আছে) ও "লগআউট" (সেটিংসে আছে) সরানো */
-  { const _R2 = window.render; if (typeof _R2 === 'function') window.render = function () { const r = _R2.apply(this, arguments); try { if (isStu()) document.querySelectorAll('#side a').forEach(a => { if (a.getAttribute('href') == '#portal' || /logout\(/.test(a.getAttribute('onclick') || '')) a.remove() }) } catch (e) { } return r }; }
+  { const _R2 = window.render; if (typeof _R2 === 'function') window.render = function () { const r = _R2.apply(this, arguments); try { document.body.classList.toggle('stu-only', !!isStu()); if (isStu()) document.querySelectorAll('#side a').forEach(a => { if (a.getAttribute('href') == '#portal' || /logout\(/.test(a.getAttribute('onclick') || '')) a.remove() }) } catch (e) { } return r }; }
+  /* মাদরাসার নাম সবসময় এক লাইনে: জায়গা কম হলে লেখা ছোট হয়ে খাপ খায় */
+  window.sxFit = () => { document.querySelectorAll('.sx-top .sx-in').forEach(e => { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize) || 20; while (e.scrollWidth > e.clientWidth + 1 && f > 10) { f -= 1; e.style.fontSize = f + 'px' } }) };
+  addEventListener('resize', () => window.sxFit && window.sxFit());
+  /* ================= লাইভ সাপোর্ট: শিক্ষার্থী ↔ মাদরাসা ম্যানেজমেন্ট =================
+     • অ্যাডমিন "সাপোর্ট" পাতায় নাম/পদবি/মোবাইল যোগ করেন (S.sup) → প্রকাশিত cfg-র সাথে শিক্ষার্থীর কাছে যায়
+     • শিক্ষার্থী নম্বরে চাপলে ফোনের ডায়াল প্যাড/এসএমএস খোলে; মেসেজ লিখলে tenants/{t}/smsg/{sid} ডকুমেন্টে জমা হয়
+     • ডকুমেন্টে q = শিক্ষার্থীর মেসেজ, r = অ্যাডমিনের রিপ্লাই (দুটো আলাদা ফিল্ড; rules-এ আলাদা অনুমতি) */
+  try {
+    const i0 = NAV.findIndex(x => x[0] == 'portal');
+    if (NAV.every(x => x[0] != 'support')) NAV.splice(i0 < 0 ? NAV.length : i0 + 1, 0, ['support', 'সাপোর্ট', '🎧']);
+    if (!SV.includes('support')) SV.push('support');
+  } catch (e) { }
+  const smOk = () => !!(TN && CTX && !CTX.demo && !CTX.none);
+  const smP = () => 'tenants/' + TN + '/smsg/';
+  const smTel = p => en(String(p || '')).replace(/[^\d+]/g, '');
+  const smJ = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.t == 'string' && +x.at > 0) : [] } catch (e) { return [] } };
+  const smTm = ms => { const d = new Date(ms); return dt(dkey(ms)) + ' · ' + t12(pad2(d.getHours()) + ':' + pad2(d.getMinutes())) };
+  const smMk = tx => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), t: tx, at: Date.now() });
+  const smBub = (x, fromStu, right) => `<div class="sm-b ${right ? 'me' : 'ad'}"><p>${esc(x.t)}</p><small>${fromStu ? 'শিক্ষার্থী' : 'মাদরাসা'} · ${smTm(x.at)}</small></div>`;
+  const smMerge = (q, r) => q.map(x => ({ x, st: 1 })).concat(r.map(x => ({ x, st: 0 }))).sort((a, b) => a.x.at - b.x.at);
+  const smRead = async path => { try { return await getDoc(path) } catch (e) { if (e && (e.http == 404 || e.fs == 'NOT_FOUND')) return null; throw e } };
+
+  /* ---------- শিক্ষার্থীর দিক ---------- */
+  let SM = null, smBusy = 0, smLast = 0;
+  const SMK = () => 'ilmora-sm-' + ((spP().s || {}).id || '');
+  const smSeen = () => { try { return +localStorage.getItem(SMK()) || 0 } catch (e) { return 0 } };
+  const smUn = () => SM ? SM.r.filter(x => x.at > smSeen()).length : 0;
+  const smStuTh = () => { if (!SM) return em('⏳', 'লোড হচ্ছে…'); const L = smMerge(SM.q, SM.r); return L.length ? L.map(o => smBub(o.x, o.st, o.st)).join('') : em('💬', 'এখনো কোনো মেসেজ নেই। নিচে লিখে পাঠান।') };
+  const smStuShow = () => { const e = document.getElementById('smTh'); if (e) { e.innerHTML = smStuTh(); e.scrollTop = e.scrollHeight } };
+  const smLoad = async force => {
+    if (!isStu() || !smOk() || smBusy || !navigator.onLine) return;
+    const sid = (spP().s || {}).id; if (!sid || !safeId(sid)) return;
+    if (!force && Date.now() - smLast < 30000) return;
+    smBusy = 1; smLast = Date.now();
+    try {
+      const d = await smRead(smP() + sid), n = d ? { q: smJ(d.q), r: smJ(d.r) } : { q: [], r: [] };
+      const ch = !SM || JSON.stringify(SM) != JSON.stringify(n); SM = n;
+      if (ch) { if (page == 'support') smStuShow(); smBadge() }
+    } catch (e) { if (page == 'support' && !SM) { const t = document.getElementById('smTh'); if (t) t.innerHTML = em('📵', esc(msgOf(e))) } }
+    smBusy = 0;
+  };
+  window.smRefresh = () => { smLoad(true); toast('হালনাগাদ হচ্ছে…') };
+  window.smSend = e => {
+    e.preventDefault();
+    const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600); if (!tx) return false;
+    if (!smOk()) { toast('ডেমো অবস্থায় মেসেজ পাঠানো যায় না', 1); return false }
+    if (!navigator.onLine) { toast('ইন্টারনেট নেই — চালু হলে আবার পাঠান', 1); return false }
+    const s = spP().s || {}; if (!s.id || !safeId(s.id)) { toast('আপনার অ্যাকাউন্টের সাথে শিক্ষার্থী যুক্ত নেই', 1); return false }
+    const b = f.querySelector('button'); b.disabled = true;
+    (async () => {
+      try {
+        const d = await smRead(smP() + s.id), q = (d ? smJ(d.q) : []).concat([smMk(tx)]).slice(-30), r = d ? smJ(d.r) : [], now0 = Date.now();
+        await setDoc(smP() + s.id, { sid: s.id, nm: String(s.name || '').slice(0, 100), cls: String(s.cls || '').slice(0, 60), q: JSON.stringify(q), lq: now0, st: 'new' }, ['sid', 'nm', 'cls', 'q', 'lq', 'st']);
+        SM = { q, r }; f.m.value = ''; toast('মেসেজ পাঠানো হয়েছে — মাদরাসা উত্তর দিলে এখানে দেখতে পাবেন'); smStuShow();
+      } catch (x) { toast(msgOf(x) + (/PERMISSION/i.test(String(x && (x.fs || x.message))) ? ' — Firestore rules আপডেট করেছেন কি?' : ''), 1) }
+      b.disabled = false;
+    })();
+    return false;
+  };
+  SPG.support = () => {
+    const C = (Array.isArray(S.sup) ? S.sup : []).filter(c => c && c.ph);
+    smLoad(true);
+    setTimeout(() => { try { if (page == 'support' && SM && SM.r.length) { localStorage.setItem(SMK(), String(Math.max(...SM.r.map(x => x.at)))); smBadge() } } catch (e) { } }, 1800);
+    const h = `<div class="sx-hero sx-sm"><div class="sx-pr"><div class="sx-av">🎧</div><div class="sx-pn"><b>লাইভ সাপোর্ট</b><small>যেকোনো বিষয় জানতে সরাসরি কল করুন অথবা মেসেজ পাঠান</small></div></div></div>
+    <h3 class="sx-h"><span>📞 সরাসরি যোগাযোগ</span></h3>
+    <div class="sx-c">${C.length ? C.map(c => { const t = smTel(c.ph); return `<div class="sm-ct"><a class="sm-who" href="tel:${t}"><b>${esc(c.n)}</b>${c.d ? `<small>${esc(c.d)}</small>` : ''}<span class="sm-ph">${esc(c.ph)}</span></a><div class="sm-ac"><a class="sm-call" href="tel:${t}" aria-label="${esc(c.n)}-কে কল করুন">📞<span>কল</span></a><a class="sm-sms" href="sms:${t}" aria-label="${esc(c.n)}-কে এসএমএস করুন">✉️<span>এসএমএস</span></a></div></div>` }).join('') + '<small class="sm-hint">নম্বরে চাপলে ফোনের ডায়াল প্যাড খুলবে</small>' : em('📵', 'মাদরাসা এখনো কোনো নম্বর যোগ করেনি। নিচে মেসেজ লিখে জানান।')}</div>
+    <h3 class="sx-h"><span>💬 মেসেজ পাঠান</span><button type="button" class="sx-ln" onclick="smRefresh()">🔄 হালনাগাদ</button></h3>
+    <div class="sx-c"><div id="smTh" class="sm-th">${smStuTh()}</div>
+    <form onsubmit="return smSend(event)" class="sm-f"><textarea name="m" rows="3" maxlength="600" required placeholder="আপনার প্রশ্ন বা বিষয় লিখুন…"></textarea><button class="btn">📨 মেসেজ পাঠান</button></form>
+    <small class="sm-hint">মাদরাসার ম্যানেজমেন্ট আপনার মেসেজ দেখে এখানেই উত্তর দেবে। জরুরি হলে উপরের নম্বরে কল করুন।</small></div>`;
+    return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}">${h}</div>`;
+  };
+
+  /* ---------- অ্যাডমিনের দিক ---------- */
+  let AM, amBusy = 0, amLast = 0, amN = -1;
+  const amOk = () => { try { return adminLike() && smOk() } catch (e) { return false } };
+  const amUn = d => d.st == 'new' ? Math.max(1, smJ(d.q).filter(x => x.at > (+d.lr || 0)).length) : 0;
+  const amPend = () => (AM || []).reduce((n, d) => n + amUn(d), 0);
+  const amLoad = async force => {
+    if (amBusy || !amOk() || !navigator.onLine || (!force && Date.now() - amLast < 20000)) return;
+    amBusy = 1; amLast = Date.now(); const had = AM !== undefined, n0 = amPend();
+    try { AM = (await listDocs('tenants/' + TN + '/smsg')).map(x => Object.assign(x, { sid: x.sid || x._id })); window.AMERR = '' } catch (e) { window.AMERR = msgOf(e) }
+    amBusy = 0;
+    if (had && amPend() > n0) toast('🔔 নতুন সাপোর্ট মেসেজ এসেছে');
+    if (page == 'support' && !document.querySelector('#main textarea:focus') && ![...document.querySelectorAll('#main textarea')].some(t => t.value)) render(); else smBadge();
+  };
+  window.amRefresh = () => { window.AMERR = ''; amLoad(true) };
+  window.supAdd = e => {
+    e.preventDefault(); const f = e.target, n = String(f.n.value || '').trim().slice(0, 60), d = String(f.d.value || '').trim().slice(0, 60), ph = en(String(f.ph.value || '')).trim().slice(0, 20);
+    if (!n) { toast('নাম লিখুন', 1); return false }
+    if (!/^\+?\d{6,15}$/.test(smTel(ph))) { toast('মোবাইল নম্বর সঠিক নয় (যেমন 01712345678)', 1); return false }
+    S.sup = Array.isArray(S.sup) ? S.sup : []; if (S.sup.length >= 20) { toast('সর্বোচ্চ ২০টি নম্বর যোগ করা যায়', 1); return false }
+    S.sup.push({ id: uid(), n, d, ph }); save(); render(); toast('নম্বর যোগ হয়েছে — শিক্ষার্থীরা এখন দেখতে পাবে'); return false;
+  };
+  window.supEd = id => {
+    const c = (S.sup || []).find(x => x.id == id); if (!c) return;
+    mdl('✎ সাপোর্ট নম্বর সম্পাদনা', `<form onsubmit="return supSave(event,'${jx(id)}')">${inp('নাম', 'n', `required maxlength="60" value="${esc(c.n)}"`)}${inp('পদবি / পরিচয়', 'd', `maxlength="60" value="${esc(c.d || '')}"`)}${inp('মোবাইল নম্বর', 'ph', `required inputmode="tel" value="${esc(c.ph)}"`)}<button class="btn">সংরক্ষণ করুন</button></form>`, { nopdf: 1 });
+  };
+  window.supSave = (e, id) => {
+    e.preventDefault(); const f = e.target, c = (S.sup || []).find(x => x.id == id); if (!c) return false;
+    const n = String(f.n.value || '').trim().slice(0, 60), ph = en(String(f.ph.value || '')).trim().slice(0, 20);
+    if (!n) { toast('নাম লিখুন', 1); return false }
+    if (!/^\+?\d{6,15}$/.test(smTel(ph))) { toast('মোবাইল নম্বর সঠিক নয়', 1); return false }
+    c.n = n; c.d = String(f.d.value || '').trim().slice(0, 60); c.ph = ph; save();
+    document.querySelectorAll('.md').forEach(x => x.remove()); render(); toast('সংরক্ষিত'); return false;
+  };
+  window.amReply = (e, sid) => {
+    e.preventDefault(); const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600); if (!tx) return false;
+    if (!navigator.onLine) { toast('ইন্টারনেট নেই', 1); return false }
+    const b = f.querySelector('button'); b.disabled = true;
+    (async () => {
+      try {
+        const cur = await smRead(smP() + sid), r = (cur ? smJ(cur.r) : []).concat([smMk(tx)]).slice(-30), more = cur && (+cur.lq || 0) > (+((AM || []).find(x => x._id == sid) || {}).lq || 0);
+        await setDoc(smP() + sid, { r: JSON.stringify(r), lr: Date.now(), st: more ? 'new' : 'done' }, ['r', 'lr', 'st']);
+        toast('রিপ্লাই পাঠানো হয়েছে'); document.querySelectorAll('.md').forEach(x => x.remove()); amLast = 0; AM = (AM || []).filter(x => x._id != sid); await amLoad(true); if (page == 'support') render();
+      } catch (x) { toast(msgOf(x), 1) }
+      b.disabled = false;
+    })();
+    return false;
+  };
+  window.amDel = async (sid, b) => {
+    if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'নিশ্চিত?'; setTimeout(() => { b.dataset.s = ''; b.textContent = '🗑 মুছুন' }, 3000); return }
+    try { await delDoc(smP() + sid); AM = (AM || []).filter(x => x._id != sid); render(); toast('কথোপকথন মুছে ফেলা হয়েছে') } catch (x) { toast(msgOf(x), 1) }
+  };
+  PG.support = () => {
+    const C = Array.isArray(S.sup) ? S.sup : [];
+    const num = `<div class="card"><b>📞 সাপোর্ট নম্বর</b><p class="em" style="text-align:left">এখানে যোগ করা শিক্ষক/দায়িত্বশীলের নাম ও মোবাইল নম্বর শিক্ষার্থীদের "লাইভ সাপোর্ট" পাতায় নিজে থেকে দেখাবে। নম্বরে চাপলে তাদের ফোনের ডায়াল প্যাড খুলবে।</p>
+    <details ${C.length ? '' : 'open'}><summary>＋ নতুন নম্বর যোগ করুন</summary><form onsubmit="return supAdd(event)">${inp('নাম', 'n', 'required maxlength="60" placeholder="যেমন: মুফতি আলমগীর হোসেন"')}${inp('পদবি / পরিচয় (ঐচ্ছিক)', 'd', 'maxlength="60" placeholder="যেমন: মোহতামিম"')}${inp('মোবাইল নম্বর', 'ph', 'required inputmode="tel" placeholder="01XXXXXXXXX"')}<button class="btn">যোগ করুন</button></form></details>
+    ${C.map(c => `<div class="row"><div><b>${esc(c.n)}</b>${c.d ? `<small>${esc(c.d)}</small>` : ''}<small>📱 ${esc(c.ph)}</small></div><span><button class="btn s o" onclick="supEd('${jx(c.id)}')">✎</button> <button class="x" onclick="del('sup','${jx(c.id)}',this)">মুছুন</button></span></div>`).join('') || '<p class="em">এখনো কোনো নম্বর যোগ করা হয়নি</p>'}</div>`;
+    let msg;
+    if (!amOk()) msg = `<div class="card"><b>💬 শিক্ষার্থীদের মেসেজ</b><p class="em">মেসেজ দেখতে ইন্টারনেট ও অনলাইন লগইন দরকার।</p></div>`;
+    else if (AM === undefined) { if (!window.AMERR) amLoad(true); msg = `<div class="card"><b>💬 শিক্ষার্থীদের মেসেজ</b><p class="em">${window.AMERR ? esc(window.AMERR) + ' — Firestore rules আপডেট করেছেন কি?' : 'লোড হচ্ছে…'}</p></div>` }
+    else {
+      const L = AM.slice().sort((a, b) => (a.st == 'new' ? 0 : 1) - (b.st == 'new' ? 0 : 1) || (+b.lq || 0) - (+a.lq || 0));
+      msg = `<div class="card"><div class="row"><b>💬 শিক্ষার্থীদের মেসেজ (${bn(amPend())}টি নতুন)</b><button class="btn s o" onclick="amRefresh()" aria-label="হালনাগাদ">🔄</button></div>${window.AMERR ? `<p class="em">${esc(window.AMERR)}</p>` : ''}
+      ${L.map(d => { const th = smMerge(smJ(d.q), smJ(d.r)), sid = String(d._id); return `<details class="sm-ad" ${d.st == 'new' ? 'open' : ''}><summary><b>${esc(d.nm || 'শিক্ষার্থী')}</b> <small>${esc(d.cls || '')}</small> ${d.st == 'new' ? '<span class="rd">● নতুন</span>' : '<span class="g">✔ উত্তর দেওয়া হয়েছে</span>'}</summary>
+        <div class="sm-th">${th.map(o => smBub(o.x, o.st, !o.st)).join('')}</div>
+        <form onsubmit="return amReply(event,'${jx(sid)}')" class="sm-f"><textarea name="m" rows="2" maxlength="600" required placeholder="রিপ্লাই লিখুন…"></textarea><button class="btn s">↩ রিপ্লাই পাঠান</button></form>
+        <button class="x" onclick="amDel('${jx(sid)}',this)">🗑 মুছুন</button></details>` }).join('') || '<p class="em">এখনো কোনো মেসেজ আসেনি</p>'}</div>`;
+    }
+    return num + msg;
+  };
+
+
+  /* ---------- 🔔 নোটিফিকেশন বার: শিক্ষার্থীর সাপোর্ট মেসেজের তালিকা ও দ্রুত রিপ্লাই ---------- */
+  window.amPanel = async () => {
+    document.querySelectorAll('.md').forEach(x => x.remove());
+    if (!amOk()) return mdl('🔔 নোটিফিকেশন', `<p class="em">সাপোর্ট মেসেজ দেখতে ইন্টারনেট ও অনলাইন লগইন দরকার।</p>`, { nopdf: 1 });
+    await amLoad(true);
+    const L = (AM || []).filter(d => d.st == 'new').sort((a, b) => (+b.lq || 0) - (+a.lq || 0));
+    const body = L.length ? L.map(d => { const q = smJ(d.q), last = q[q.length - 1], n = amUn(d); return `<button type="button" class="sm-it" onclick="amOpen('${jx(String(d._id))}')"><span class="sm-av">${esc((d.nm || '?').trim()[0] || '?')}</span><span class="sm-tx"><b>${esc(d.nm || 'শিক্ষার্থী')} <small>${esc(d.cls || '')}</small></b><small>${esc(last ? last.t.slice(0, 70) : '')}</small><small>${last ? smTm(last.at) : ''}</small></span><b class="sm-nb sm-ik">${n > 9 ? '৯+' : bn(n)}</b></button>` }).join('')
+      : '<p class="em">🎉 কোনো নতুন সাপোর্ট মেসেজ নেই</p>';
+    mdl('🔔 নোটিফিকেশন — সাপোর্ট মেসেজ', `<div class="sm-pl">${body}</div><button class="btn s o" style="margin-top:10px" onclick="document.querySelectorAll('.md').forEach(x=>x.remove());nav('support')">🎧 সাপোর্ট পাতায় যান</button>`, { nopdf: 1 });
+  };
+  window.amOpen = sid => {
+    const d = (AM || []).find(x => String(x._id) == sid); if (!d) return amPanel();
+    document.querySelectorAll('.md').forEach(x => x.remove());
+    const th = smMerge(smJ(d.q), smJ(d.r));
+    mdl('💬 ' + (d.nm || 'শিক্ষার্থী') + (d.cls ? ' · ' + d.cls : ''), `<div class="sm-th">${th.map(o => smBub(o.x, o.st, !o.st)).join('')}</div>
+      <form onsubmit="return amReply(event,'${jx(sid)}')" class="sm-f"><textarea name="m" rows="3" maxlength="600" required placeholder="রিপ্লাই লিখুন…"></textarea><button class="btn">↩ রিপ্লাই পাঠান</button></form>
+      <button class="btn s o" style="margin-top:8px" onclick="amPanel()">← নোটিফিকেশন তালিকা</button>`, { nopdf: 1 });
+    setTimeout(() => { const e = document.querySelector('.md .sm-th'); if (e) e.scrollTop = e.scrollHeight }, 50);
+  };
+
+  /* ---------- লাল বৃত্ত (নতুন মেসেজ/রিপ্লাই) ও শিক্ষার্থীর শিরোনাম ---------- */
+  const smBadge = () => {
+    document.querySelectorAll('.sm-nb:not(.sm-ik)').forEach(e => e.remove());
+    try { const bl = document.querySelector('.top .bell'); if (bl && !isStu() && adminLike()) { bl.onclick = () => amPanel(); bl.setAttribute('aria-label', 'নোটিফিকেশন'); bl.classList.remove('dot') } } catch (e) { }
+    let n = 0; try { n = isStu() ? smUn() : (amOk() ? amPend() : 0) } catch (e) { }
+    if (!n) return;
+    const b = `<b class="sm-nb" aria-label="${n}টি নতুন">${n > 9 ? '৯+' : bn(n)}</b>`;
+    if (isStu()) { const t = document.querySelector('.sx-q button[onclick="nav(\'support\')"]'); if (t) t.insertAdjacentHTML('beforeend', b.replace('sm-nb', 'sm-nb sm-tb')) }
+    const a = document.querySelector('#side a[href="#support"]'); if (a) a.insertAdjacentHTML('beforeend', b);
+    const bl = document.querySelector('.top .bell'); if (bl && !isStu() && adminLike()) bl.insertAdjacentHTML('beforeend', b.replace('sm-nb', 'sm-nb sm-bb'));
+  };
+  { const _R4 = window.render; if (typeof _R4 === 'function') window.render = function () { const r = _R4.apply(this, arguments); try {
+    if (isStu()) { if (page == 'support') { const t = document.getElementById('ttl'); if (t) t.textContent = 'লাইভ সাপোর্ট'; const a = document.querySelector('#side a[href="#support"]'); if (a && a.lastChild) a.lastChild.textContent = 'লাইভ সাপোর্ট' } else if (smOk()) smLoad() }
+    else if (amOk() && page != 'support') amLoad();
+    const a = document.querySelector('#side a[href="#support"]'); if (a && isStu() && a.lastChild) a.lastChild.textContent = 'লাইভ সাপোর্ট';
+    smBadge() } catch (e) { } return r } }
+  setInterval(() => { if (document.hidden) return; if (isStu() && smOk()) smLoad(page == 'support'); else if (amOk()) amLoad(page == 'support') }, 45000);
 })();

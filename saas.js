@@ -479,7 +479,7 @@ const portalOf = s => ({
   att: (() => { try { const days = Object.keys(S.att || {}).filter(atWork).sort(), k = 's:' + s.id, c = atCnt(k, days), base = days.length - c.v; return { u: c.u, a: c.a, v: c.v, pct: base > 0 ? Math.round(c.u / base * 100) : null, ft: atFT(k) ? 1 : 0, recent: days.slice(-60).reverse().map(d => { const r = atRec(d, k); return [d, atStat(d, k) || 'অনুপস্থিত', r.i || '', r.o || '', r.i2 || '', r.o2 || ''] }) } } catch (x) { return null } })(),
   nt: portalNt(s),
   rt: (S.routine || []).filter(r => r.cls == s.cls).map(r => ({ day: r.day, time: r.time, sub: r.sub, tc: r.tc })),
-  er: (S.examRt || []).filter(r => r.cls == s.cls || r.cls == 'সকল শ্রেণি').map(r => ({ exam: r.exam, date: r.date, sub: r.sub })),
+  er: (S.examRt || []).filter(r => r.cls == s.cls || r.cls == 'সকল শ্রেণি').map(r => ({ exam: r.exam, date: r.date, sub: r.sub, time: r.time || '' })),
   fees: (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id),
   ...(window.FPAY ? { pays: window.FPAY.filter(x => x.sid == s.id && x.st && x.st !== 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 30).map(x => ({ trx: x.trx, st: x.st, mo: x.mo, amt: x.amt, rs: x.rs || '' })) } : {}),
   results: exOf(s).map(e => {
@@ -493,7 +493,7 @@ async function pubSync() {
   if (!adminLike() || isExp() || !TN) return;
   const docs = {};
   docs.notices = JSON.stringify((S.notices || []).filter(x => x.to !== 'শিক্ষক').slice(0, 60));
-  docs.cfg = JSON.stringify({ inst: S.inst, info: S.info || {}, theme: S.theme || '', cl: (typeof CL === 'function' ? CL() : []) });
+  docs.cfg = JSON.stringify({ inst: S.inst, info: S.info || {}, theme: S.theme || '', cl: (typeof CL === 'function' ? CL() : []), sup: (Array.isArray(S.sup) ? S.sup : []).slice(0, 20).map(c => ({ id: String(c.id), n: String(c.n || '').slice(0, 60), d: String(c.d || '').slice(0, 60), ph: String(c.ph || '').slice(0, 20) })) });
   const ms = MEM || await memLoad().catch(() => null) || [];
   for (const m of ms) { if (m.role !== 'student' || !m.sid || m.st !== 'active') continue; const s = (S.students || []).find(x => x.id == m.sid); if (s && safeId(m.sid)) docs['p_' + m.sid] = JSON.stringify(portalOf(s)) }
   for (const [id, j] of Object.entries(docs)) {
@@ -506,7 +506,7 @@ async function stuPull() {
   const b = 'tenants/' + TN + '/pub/';
   const [n, c, p] = await Promise.all([getDoc(b + 'notices'), getDoc(b + 'cfg'), CTX.sid && safeId(CTX.sid) ? getDoc(b + 'p_' + CTX.sid) : null]);
   const cj = c ? safeParse(c.j) || {} : {}, pj = p ? safeParse(p.j) : null, nj = n ? safeParse(n.j) : [];
-  S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _cl: Array.isArray(cj.cl) ? cj.cl : null });
+  S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _cl: Array.isArray(cj.cl) ? cj.cl : null, sup: Array.isArray(cj.sup) ? cj.sup : [] });
   if (!ls.s(K, JSON.stringify(S))) toast('সংরক্ষণ ব্যর্থ (স্টোরেজ পূর্ণ?) — তথ্য এই সেশনেই শুধু দেখা যাচ্ছে', 1);
   render();
 }
@@ -532,7 +532,7 @@ async function sync(mode) {
     SY.fail++; SY.err = msgOf(e);
     if (/PERMISSION_DENIED/.test(String(e.message))) refreshTM();
     if (/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_GRANT/.test(String(e.message))) { CC.rt = ''; ccSave(); SY.err = 'reauth' }
-  } finally { SY.busy = 0; netUI(); if (SY.again) { SY.again = 0; setTimeout(() => sync('push'), 800) } }
+  } finally { SY.busy = 0; netUI(); if (CTX && CTX.role === 'student' && !CTX.sa) stuLd(0); if (SY.again) { SY.again = 0; setTimeout(() => sync('push'), 800) } }
 }
 async function connect() {
   if (!CTX || CTX.none) return;
@@ -995,7 +995,7 @@ function stuHome(P, prev) {
   <div class="sp-ban">🕌 ${esc(S.inst)}</div>
   <div class="sp-pro"><div class="sp-ph">${s.photo ? `<img src="${s.photo}" alt="">` : `<span>${esc((s.name || '?').trim()[0] || '?')}</span>`}</div>
     <div class="sp-pi"><small>আসসালামু আলাইকুম</small><b>${esc(s.name || '')}</b><small>শ্রেণি: ${esc(s.cls || '—')}${s.roll ? ' &nbsp;|&nbsp; রোল: ' + esc(s.roll) : ''}</small></div>
-    <div class="sp-yr">🎓<b>শিক্ষার্থী</b><b>${bn(today().slice(0, 4))}</b></div></div>
+    <div class="sp-yr">🎓<b>শিক্ষার্থী</b><b>${by(today().slice(0, 4))}</b></div></div>
   <div class="sp-st">
     <div ${go('att')}><i>👥</i><small>উপস্থিতি</small><b class="g">${pct == null ? '—' : bn(pct) + '%'}</b></div>
     <div ${go('exams')}><i>🏆</i><small>সর্বশেষ ফলাফল</small><b>${last ? esc(last.g) : '—'}</b></div>
@@ -1014,7 +1014,7 @@ SPG.dash = () => spP().s && spP().s.id ? stuHome(spP()) : '<div class="card"><p 
 SPG.fees = () => {
   const P = spP(), s = P.s || {}, d = stuDue(P), rc = [...(P.fees || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40);
   return `<div class="card"><b>${esc(s.name || '')} — মাসিক ফি ${tk(s.fee || 0)}</b>
-  <div class="row"><span>মোট বকেয়া (${bn(today().slice(0, 4))} সাল)</span><b class="${d.due ? 'rd' : 'g'}">${tk(d.due)}</b></div></div>
+  <div class="row"><span>মোট বকেয়া (${by(today().slice(0, 4))} সাল)</span><b class="${d.due ? 'rd' : 'g'}">${tk(d.due)}</b></div></div>
   <div class="card"><b>মাসভিত্তিক অবস্থা</b>${d.L.map(x => `<div class="row"><span>${mn(x.m)}</span><span>${tk(x.pd)} / ${tk(s.fee || 0)}</span>${x.d <= 0 ? '<b class="g">জমা</b>' : x.pd > 0 ? '<b>আংশিক — বাকি ' + tk(x.d) + '</b>' : '<b class="rd">বকেয়া</b>'}</div>`).join('') || '<p class="em">তথ্য নেই</p>'}</div>
   <div class="card"><b>আমার ফি রিসিট</b>${rc.map(t => `<div class="row"><div><b>${esc(t.cat || 'ফি')}</b><small>রিসিট নং ${esc(t.no || '')} · ${dt(t.date)}${t.month ? ' · ' + mn(t.month) : ''}</small></div><b class="g">${tk(t.amt)}</b></div>`).join('') || '<p class="em">কোনো রিসিট নেই</p>'}</div>`;
 };
@@ -1125,8 +1125,20 @@ function boot() {
   if (o && o.CTX) { CTX = o.CTX; TM = o.TM || null } else { CTX = null; CC = { key: CC.key, pid: CC.pid }; ccSave() }
   if (!ls.g(OFFL) && CTX && !CC.rt && !CTX.none) { /* অফলাইন যাচাই তথ্য নেই; অনলাইনে আবার লগইন লাগবে */ }
   applyCtx(); if (CTX && CTX.sa && !TN) page = 'sa';
+  /* শিক্ষার্থী: পুরোনো (ক্যাশ করা) তথ্য ঝলক দিয়ে না দেখিয়ে সর্বশেষ তথ্য আসা পর্যন্ত লোডিং দেখানো (সর্বোচ্চ ৭ সেকেন্ড) */
+  const stuW = CTX && !CTX.none && CTX.role === 'student' && !CTX.sa && navigator.onLine && CC.rt;
   W.__BOOT();
+  if (stuW) { stuLd(1); setTimeout(() => stuLd(0), 7000) }
   if (CTX && !CTX.none) setTimeout(connect, 300);
+}
+function stuLd(on) {
+  let e = document.getElementById('stuld');
+  if (!on) { if (e) e.remove(); return }
+  if (e) return;
+  e = document.createElement('div'); e.id = 'stuld';
+  e.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:var(--bg,#fff);color:var(--ink,#111);font-weight:700;text-align:center';
+  e.innerHTML = '<div><div style="font-size:2.4em">🕌</div><div style="margin-top:8px">সর্বশেষ তথ্য লোড হচ্ছে…</div></div>';
+  document.body.appendChild(e);
 }
 
 /* ---------- Cloudflare R2 ফাইল স্টোরেজ (ঐচ্ছিক; cloudflare-worker/ ফোল্ডার দেখুন) ---------- */
@@ -1208,7 +1220,7 @@ W.demoStart = demoStart; W.demoToReg = demoToReg;
 
 /* portal.js আলাদা <script>-এ, এই IIFE-এর বাইরে লোড হয়; নিচের জিনিসগুলো portal.js সরাসরি (বিনা FBX./window. প্রিফিক্সে) ব্যবহার করে,
    তাই window-এ এক্সপোজ করা বাধ্যতামূলক — নইলে "X is not defined" এরর দিয়ে শিক্ষার্থী পোর্টালের ফি/পেমেন্ট ফিচার নিঃশব্দে ভেঙে পড়ে। */
-W.getDoc = getDoc; W.setDoc = setDoc; W.createDoc = createDoc; W.listDocs = listDocs; W.msgOf = msgOf;
+W.getDoc = getDoc; W.setDoc = setDoc; W.createDoc = createDoc; W.listDocs = listDocs; W.msgOf = msgOf; W.delDoc = delDoc; W.safeId = safeId;
 W.adminLike = adminLike; W.spP = spP; W.stuDue = stuDue; W.D7 = D7; W.pubSync = pubSync;
 Object.defineProperty(W, 'CTX', { get: () => CTX, set: v => CTX = v, configurable: true });
 W.SY = SY;
