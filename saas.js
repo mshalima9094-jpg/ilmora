@@ -16,12 +16,12 @@ const REGK = 'ilmora-reg';                      // নিবন্ধনের �
 const CF_URL = '';                              // Cloudflare Worker-এর ঠিকানা (README দেখুন); ফাঁকা থাকলে ফাইল স্টোরেজ বন্ধ
 const RC = { admin: 'অ্যাডমিন', accountant: 'হিসাবরক্ষক', teacher: 'শিক্ষক', student: 'শিক্ষার্থী' };
 const RCI = { 'অ্যাডমিন': 'admin', 'হিসাবরক্ষক': 'accountant', 'শিক্ষক': 'teacher', 'শিক্ষার্থী': 'student' };
-const RECC = ['students', 'teachers', 'tx', 'notices', 'exams', 'hifz', 'leaves', 'smsq', 'routine', 'examRt'];
+const RECC = ['students', 'teachers', 'tx', 'notices', 'exams', 'hifz', 'leaves', 'smsq', 'routine', 'examRt', 'homework'];
 const CNK = ['prod', 'sales', 'buys', 'exp', 'cust', 'led', 'cash', 'ret'];
 const MONEYC = ['tx'].concat(CNK.map(k => 'cn.' + k));   // আর্থিক রেকর্ড: firestore.rules-এর isMoney(t) সীমার সাথে মিলিয়ে রাখা
 const MAPK = ['att', 'tatt', 'tattT'];
 const LOCALK = ['fs'];                          // ডিভাইসভিত্তিক সেটিং: সিঙ্ক হয় না
-const UNS = ['notices', 'leaves', 'smsq'];      // নতুনটি আগে দেখানো হয় (unshift)
+const UNS = ['notices', 'leaves', 'smsq', 'homework'];      // নতুনটি আগে দেখানো হয় (unshift)
 const CKEY = 'ilmora-ctx2', OFFL = 'ilmora-offl', MIGK = 'ilmora-mig';
 const DAY = 864e8;                              // ১ দিন, মাইক্রোসেকেন্ডে
 
@@ -384,6 +384,7 @@ function onSave() {
   if (!CTX || !TN || CTX.none || CTX.demo || CTX.role === 'student') return;
   scan(); ls.s(syK('pn'), JSON.stringify(SY.pn)); SY.pubDirty = 1;
   clearTimeout(SY.t); SY.t = setTimeout(() => sync('push'), 4000); netUI();
+  clearTimeout(SY.tp); SY.tp = setTimeout(() => { if (SY.pubDirty && navigator.onLine && !SY.busy && adminLike() && !isExp()) pubSync().catch(() => { }) }, 3500);
 }
 
 /* রিমোট থেকে আনা */
@@ -478,15 +479,12 @@ const portalOf = s => ({
   s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0, gph: s.gph || '', father: s.father || '', mother: s.mother || '', res: s.res || '', photo: (s.photo && s.photo.length < 90000) ? s.photo : '' },
   att: (() => { try { const days = Object.keys(S.att || {}).filter(atWork).sort(), k = 's:' + s.id, c = atCnt(k, days), base = days.length - c.v; return { u: c.u, a: c.a, v: c.v, pct: base > 0 ? Math.round(c.u / base * 100) : null, ft: atFT(k) ? 1 : 0, recent: days.slice(-60).reverse().map(d => { const r = atRec(d, k); return [d, atStat(d, k) || 'অনুপস্থিত', r.i || '', r.o || '', r.i2 || '', r.o2 || ''] }) } } catch (x) { return null } })(),
   nt: portalNt(s),
+  hw: (S.homework || []).filter(h => h.cls == s.cls || h.cls == 'সকল শ্রেণি').sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40).map(h => ({ id: h.id, sub: h.sub, t: h.t, b: h.b || '', due: h.due || '', date: h.date || '' })),
   rt: (S.routine || []).filter(r => r.cls == s.cls).map(r => ({ day: r.day, time: r.time, sub: r.sub, tc: r.tc })),
   er: (S.examRt || []).filter(r => r.cls == s.cls || r.cls == 'সকল শ্রেণি').map(r => ({ exam: r.exam, date: r.date, sub: r.sub, time: r.time || '' })),
   fees: (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id),
   ...(window.FPAY ? { pays: window.FPAY.filter(x => x.sid == s.id && x.st && x.st !== 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 30).map(x => ({ trx: x.trx, st: x.st, mo: x.mo, amt: x.amt, rs: x.rs || '' })) } : {}),
-  results: exOf(s).map(e => {
-    let r = null; try { r = calc(e).find(x => x.s.id == s.id) } catch (x) { }
-    if (!r || !r.has) return { name: e.name + (e.cls != s.cls ? ' (' + e.cls + ')' : ''), year: e.year || '', pub: 0 };
-    return { name: e.name + (e.cls != s.cls ? ' (' + e.cls + ')' : ''), year: e.year || '', pub: 1, subs: e.subs.map((b, i) => ({ n: b.n, m: b.m, raw: String(exRaw(e, s.id, i) || '') })), tot: r.tot, full: r.full, p: r.p, g: r.g, fail: !!r.fail, pos: r.pos };
-  })
+  results: exOf(s).filter(e => e.sp && e.sp.d && e.sp.d[s.id]).map(e => { const r = e.sp.d[s.id]; return { name: e.name + (e.cls != s.cls ? ' (' + e.cls + ')' : ''), year: e.year || '', pub: 1, subs: r.subs, tot: r.tot, full: r.full, p: r.p, g: r.g, fail: !!r.fail, pos: r.pos } })
 });
 const adminLike = () => CTX && (CTX.sa || ['admin', 'accountant'].includes(CTX.role));
 async function pubSync() {
@@ -508,7 +506,8 @@ async function stuPull() {
   const cj = c ? safeParse(c.j) || {} : {}, pj = p ? safeParse(p.j) : null, nj = n ? safeParse(n.j) : [];
   S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _cl: Array.isArray(cj.cl) ? cj.cl : null, sup: Array.isArray(cj.sup) ? cj.sup : [] });
   if (!ls.s(K, JSON.stringify(S))) toast('সংরক্ষণ ব্যর্থ (স্টোরেজ পূর্ণ?) — তথ্য এই সেশনেই শুধু দেখা যাচ্ছে', 1);
-  render();
+  const ta = document.querySelector('.sm-f textarea');
+  if (page === 'support' && ta && (ta.value || document.activeElement === ta)) { /* মেসেজ লেখার সময় পাতা রিফ্রেশ করে লেখা মুছব না */ } else render();
 }
 
 /* সিঙ্কের মূল ফাংশন */
@@ -538,12 +537,13 @@ async function connect() {
   if (!CTX || CTX.none) return;
   if (!navigator.onLine) return netUI();
   if (!CC.rt) { SY.err = 'reauth'; netUI(); return CTX.sa && !TN ? 0 : 0 }
-  if (!CTX.sa) await refreshTM();
-  plansLoad();
+  const isS = CTX.role === 'student' && !CTX.sa;
+  const rp = !CTX.sa ? refreshTM() : null;          // শিক্ষার্থীর ক্ষেত্রে যাচাই ও তথ্য আনা একসাথে চলে (দ্রুত লোড)
+  if (!isS) { await rp; plansLoad() }
   if (CTX.sa && !TN) { await saLoad(); return }
-  render();
+  if (!isS) render();
   if (TM && TM.st !== 'active' && !CTX.sa) return;
-  await sync('connect');
+  if (isS) await Promise.all([rp, sync('connect')]); else await sync('connect');
   if (CTX && (CTX.sa || CTX.role === 'admin')) memLoad().then(() => { if (page === 'users') render() }).catch(() => { });
 }
 setInterval(() => {
@@ -802,7 +802,7 @@ async function payOk(id, yes) {
     toast(yes ? 'পেমেন্ট অনুমোদিত — ৩০ দিন যুক্ত হয়েছে' : 'প্রত্যাখ্যাত'); await saLoad();
   } catch (e) { toast(msgOf(e)) }
 }
-const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup', 'settings', 'notifs'].includes(n[0]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা
+const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup', 'settings', 'notifs', 'homework'].includes(n[0]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা
 async function planSave(e) {
   e.preventDefault(); if (!saOk()) return false;
   const f = e.target, d = Object.fromEntries(new FormData(f)), id = String(d.id || '').trim().toLowerCase();
@@ -1065,24 +1065,88 @@ W.stuVerify = e => {
 };
 
 /* ---------- অ্যাডমিন: শিক্ষার্থী পোর্টাল ম্যানেজমেন্ট ---------- */
-let PCLS = '';
-W.portalCls = v => { PCLS = v; render() };
+let PCLS = '', PTAB = 'stu', HWC = '';
+W.portalCls = v => { PCLS = v; render(); scrollTo(0, 0) };
+W.portalTab = t => { PTAB = t; render(); scrollTo(0, 0) };
+W.hwCls = v => { HWC = v; render(); scrollTo(0, 0) };
+const hwList = () => S.homework || (S.homework = []);
+const hwIcon = c => c == 'সকল শ্রেণি' ? '🏫' : '📘';
+W.hwAdd = async e => {
+  e.preventDefault();
+  if (!adminLike() || !canW('portal')) { toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই'); return false }
+  const d = Object.fromEntries(new FormData(e.target)), sub = String(d.sub || '').trim().slice(0, 60), t = String(d.t || '').trim().slice(0, 120);
+  if (!HWC) { toast('আগে শ্রেণি বেছে নিন', 1); return false }
+  if (!sub || !t) { toast('বিষয় ও শিরোনাম দিন', 1); return false }
+  hwList().unshift({ id: uid(), cls: HWC, sub, t, b: String(d.b || '').trim().slice(0, 1500), due: String(d.due || ''), date: today() });
+  save(); render(); toast('হোমওয়ার্ক যোগ হয়েছে');
+  try { SY.ph = {}; await pubSync() } catch (x) { }
+  return false;
+};
+W.hwDel = async id => {
+  if (!adminLike() || !canW('portal')) return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই');
+  if (!confirm('এই হোমওয়ার্কটি মুছে ফেলবেন?')) return;
+  S.homework = hwList().filter(x => x.id != id); save(); render(); toast('মুছে ফেলা হয়েছে');
+  try { SY.ph = {}; await pubSync() } catch (x) { }
+};
+const ptStu = (all, by) => {
+  const cnt = c => all.filter(s => s.cls == c).length, onc = c => all.filter(s => s.cls == c && by[s.id] && by[s.id].st === 'active').length;
+  if (!PCLS) return `<div class="card"><b>🎒 শ্রেণি বেছে নিন</b><small style="color:var(--m);display:block;margin:4px 0 10px">যে শ্রেণির শিক্ষার্থীদের আইডি ও লগইন দেখতে চান, সেই শ্রেণিতে চাপুন।</small>
+  <div class="pt-g">${CL().map(c => `<button type="button" class="pt-c${cnt(c) ? '' : ' off'}" onclick="portalCls('${jx(c)}')"><i>🎒</i><b>${esc(c)}</b><small>${bn(cnt(c))} জন</small><em>লগইন ${bn(onc(c))}</em></button>`).join('')}</div></div>`;
+  const L = all.filter(s => s.cls == PCLS);
+  return `<div class="card"><div class="row"><b>🎒 ${esc(PCLS)} <small style="font-weight:400;color:var(--m)">· ${bn(L.length)} জন · লগইন চালু ${bn(onc(PCLS))}</small></b><button class="btn s o" onclick="portalCls('')">← সব শ্রেণি</button></div>
+  <div class="pt-sw">${CL().map(c => `<button type="button" class="${c == PCLS ? 'on' : ''}" onclick="portalCls('${jx(c)}')">${esc(c)}</button>`).join('')}</div>
+  ${!MEM ? '<p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p>' : ''}
+  ${L.map((s, i) => { const m = by[s.id]; return `<div class="row pt-st" style="flex-wrap:wrap"><span class="pt-n">${bn(i + 1)}</span><div style="flex:1;min-width:150px"><b>${esc(s.name)}</b><small>${s.roll ? 'রোল ' + esc(s.roll) : ''}${s.sno ? ' · আইডি ' + esc(s.sno) : ''}</small><small>${m ? (m.st === 'active' ? '✅ লগইন চালু' : '⛔ বন্ধ') + (m.em ? ' · ' + esc(m.em) : '') : '— লগইন নেই'}</small></div>
+  <div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s o" onclick="portalPrev('${jx(s.id)}')">👁 হোম</button>${m ? `<button class="btn s o" onclick="FBX.memReset('${jx(m.uid)}')">পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.memToggle('${jx(m.uid)}')">${m.st === 'active' ? 'বন্ধ করুন' : 'চালু করুন'}</button>` : `<button class="btn s" onclick="portalNew('${jx(s.id)}')">＋ লগইন তৈরি</button>`}</div></div>` }).join('') || '<p class="em">এই শ্রেণিতে কোনো শিক্ষার্থী নেই</p>'}</div>`;
+};
+const ptHw = () => {
+  const H = hwList(), cnt = c => H.filter(h => h.cls == c).length;
+  if (!HWC) return `<div class="card"><b>📚 হোমওয়ার্ক ব্যবস্থাপনা</b><small style="color:var(--m);display:block;margin:4px 0 10px">যে শ্রেণির হোমওয়ার্ক দিতে বা দেখতে চান, সেই শ্রেণিতে চাপুন। শিক্ষার্থীরা নিজেদের পোর্টালে শুধু নিজ শ্রেণির হোমওয়ার্ক দেখবে।</small>
+  <div class="pt-g">${['সকল শ্রেণি'].concat(CL()).map(c => `<button type="button" class="pt-c" onclick="hwCls('${jx(c)}')"><i>${hwIcon(c)}</i><b>${esc(c)}</b><small>${cnt(c) ? bn(cnt(c)) + 'টি হোমওয়ার্ক' : 'কিছু নেই'}</small></button>`).join('')}</div></div>`;
+  const L = H.filter(h => h.cls == HWC).sort((a, b) => (b.date || '').localeCompare(a.date || '')), subs = [...new Set((S.routine || []).filter(r => r.cls == HWC && r.sub).map(r => r.sub))], td = today();
+  return `<div class="card"><div class="row"><b>${hwIcon(HWC)} ${esc(HWC)} — হোমওয়ার্ক</b><button class="btn s o" onclick="hwCls('')">← অন্য শ্রেণি</button></div>
+  <form onsubmit="return hwAdd(event)"><datalist id="hwSubs">${subs.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+  <label>বিষয়<input name="sub" list="hwSubs" required maxlength="60" placeholder="যেমন: বাংলা, গণিত"></label>
+  <label>শিরোনাম<input name="t" required maxlength="120" placeholder="যেমন: ৫ নম্বর পৃষ্ঠার প্রশ্নগুলো লিখে আনবে"></label>
+  <label>বিবরণ (ঐচ্ছিক)<textarea name="b" rows="3" maxlength="1500"></textarea></label>
+  <label>জমা দেওয়ার তারিখ (ঐচ্ছিক)<input type="date" name="due" min="${td}"></label>
+  <button class="btn">＋ হোমওয়ার্ক সাবমিট করুন</button></form></div>
+  <div class="card"><b>📋 দেওয়া হোমওয়ার্ক (${bn(L.length)}টি)</b>
+  ${L.map(h => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(h.sub)} — ${esc(h.t)}</b>${h.b ? `<small style="white-space:pre-wrap">${esc(h.b)}</small>` : ''}<small>দেওয়া হয়েছে ${dt(h.date)}${h.due ? ' · জমা ' + dt(h.due) + (h.due < td ? ' (মেয়াদ শেষ)' : '') : ''}</small></div><div class="r"><button class="btn s o" onclick="hwDel('${jx(h.id)}')">🗑 মুছুন</button></div></div>`).join('') || '<p class="em">এই শ্রেণির জন্য এখনো কোনো হোমওয়ার্ক দেওয়া হয়নি</p>'}</div>`;
+};
 PG.portal = () => {
   if (!MEM && navigator.onLine && CTX && !CTX.none && !PG._pl) { PG._pl = 1; memLoad().then(() => { PG._pl = 0; if (page === 'portal') render() }).catch(() => { PG._pl = 0 }) }
   const p = planOf(TM && TM.plan), allowed = !CTX || CTX.sa || CTX.demo || p.portal;
   const ms = (MEM || []).filter(m => m.role === 'student' && m.sid), by = {}; ms.forEach(m => { by[m.sid] = m });
   const all = [...(S.students || [])].sort((a, b) => CL().indexOf(a.cls) - CL().indexOf(b.cls) || byRoll(a, b));
-  const L = all.filter(s => !PCLS || s.cls == PCLS), on = all.filter(s => by[s.id] && by[s.id].st === 'active').length;
-  return `<div class="card"><b>🎒 শিক্ষার্থী পোর্টাল</b>
-  <p class="em" style="text-align:left">প্রতিটি শিক্ষার্থীর জন্য আলাদা লগইন দিন। শিক্ষার্থী মোবাইল/Gmail ও ওয়ান-টাইম পাসওয়ার্ড দিয়ে ঢুকে নতুন পাসওয়ার্ড দেবে, তারপর আইডি নম্বর, রোল ও শ্রেণি দিয়ে যাচাই করলে শুধু নিজের ফি, বকেয়া মাস, হাজিরা, রুটিন, নোটিশ ও ফলাফল দেখতে পারবে।</p>
-  <div class="grid"><div class="st"><small>মোট শিক্ষার্থী</small><b>${bn(all.length)}</b></div><div class="st"><small>লগইন চালু</small><b>${bn(on)}</b></div><div class="st"><small>লগইন নেই</small><b>${bn(all.length - on)}</b></div></div>
-  ${allowed ? '' : '<p class="rd">শিক্ষার্থী পোর্টাল মিডিয়াম বা সুপার প্যাকেজে পাওয়া যায়।</p>'}
-  <div class="f2"><button class="btn s" onclick="portalPub()">🔄 পোর্টালে সর্বশেষ তথ্য প্রকাশ করুন</button></div>
-  <small style="color:var(--m)">ফি, হাজিরা, ফলাফল বা নোটিশ বদলালে এই বাটন চাপলে শিক্ষার্থীরা নতুন তথ্য দেখবে (অনলাইন সিঙ্কেও স্বয়ংক্রিয় হয়)।</small></div>
-  <div class="card"><label>শ্রেণি<select onchange="portalCls(this.value)"><option value="">সব শ্রেণি</option>${CL().map(c => `<option ${c == PCLS ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-  ${!MEM ? '<p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p>' : ''}
-  ${L.map(s => { const m = by[s.id]; return `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>${esc(s.name)}</b><small>${esc(s.cls)}${s.roll ? ' · রোল ' + esc(s.roll) : ''}${s.sno ? ' · আইডি ' + esc(s.sno) : ''}</small><small>${m ? (m.st === 'active' ? '✅ লগইন চালু' : '⛔ বন্ধ') + (m.em ? ' · ' + esc(m.em) : '') : '— লগইন নেই'}</small></div>
-  <div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s o" onclick="portalPrev('${jx(s.id)}')">👁 হোম</button>${m ? `<button class="btn s o" onclick="FBX.memReset('${jx(m.uid)}')">পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.memToggle('${jx(m.uid)}')">${m.st === 'active' ? 'বন্ধ করুন' : 'চালু করুন'}</button>` : `<button class="btn s" onclick="portalNew('${jx(s.id)}')">＋ লগইন তৈরি</button>`}</div></div>` }).join('') || '<p class="em">কোনো শিক্ষার্থী নেই</p>'}</div>`;
+  const on = all.filter(s => by[s.id] && by[s.id].st === 'active').length, pn = typeof window.__fpPend === 'function' ? window.__fpPend() : 0;
+  const T = [['stu', '🎒', 'শিক্ষার্থী'], ['fee', '💰', 'ফি জমা'], ['hw', '📚', 'হোমওয়ার্ক'], ['set', '⚙️', 'সেটিং']];
+  if (!T.some(t => t[0] === PTAB)) PTAB = 'stu';
+  const body = PTAB === 'stu' ? ptStu(all, by) : PTAB === 'fee' ? (typeof window.__fpCard === 'function' ? window.__fpCard() : '') : PTAB === 'hw' ? ptHw() :
+    `${typeof window.__numCard === 'function' ? window.__numCard() : ''}<div class="card"><b>🔄 পোর্টালে তথ্য প্রকাশ</b><p class="em" style="text-align:left">ফি, হাজিরা, রুটিন, নোটিশ, হোমওয়ার্ক ও শিক্ষার্থীর তথ্য বদলালে কয়েক সেকেন্ডের মধ্যে নিজে থেকেই শিক্ষার্থীদের পোর্টালে চলে যায়। <b>পরীক্ষার ফলাফল স্বয়ংক্রিয় নয়</b> — ফলাফল পাতা থেকে "শিক্ষার্থী পোর্টালে প্রকাশ করুন" চাপলে তবেই প্রকাশ হয়।</p><button class="btn s o" onclick="portalPub()">🔄 এখনই সিঙ্ক করুন (জরুরি হলে)</button></div>
+    <div class="card"><b>ℹ️ লগইন কীভাবে কাজ করে</b><p class="em" style="text-align:left">প্রতিটি শিক্ষার্থীর জন্য আলাদা লগইন দিন। শিক্ষার্থী মোবাইল/Gmail ও ওয়ান-টাইম পাসওয়ার্ড দিয়ে ঢুকে নতুন পাসওয়ার্ড দেবে, তারপর আইডি নম্বর, রোল ও শ্রেণি দিয়ে যাচাই করলে শুধু নিজের ফি, বকেয়া মাস, হাজিরা, রুটিন, নোটিশ, হোমওয়ার্ক ও ফলাফল দেখতে পারবে।</p></div>`;
+  return `<div class="card pt-top"><b>🎓 শিক্ষার্থী পোর্টাল</b>
+  <div class="pt-stats"><div><small>মোট শিক্ষার্থী</small><b>${bn(all.length)}</b></div><div><small>লগইন চালু</small><b>${bn(on)}</b></div><div><small>লগইন নেই</small><b>${bn(all.length - on)}</b></div><div><small>ফি অনুরোধ</small><b class="${pn ? 'rd' : ''}">${bn(pn)}</b></div></div>
+  ${allowed ? '' : '<p class="rd">শিক্ষার্থী পোর্টাল মিডিয়াম বা সুপার প্যাকেজে পাওয়া যায়।</p>'}</div>
+  <div class="pt-tabs" role="tablist">${T.map(t => `<button type="button" role="tab" class="${t[0] === PTAB ? 'on' : ''}" onclick="portalTab('${t[0]}')"><i>${t[1]}</i><span>${t[2]}</span>${t[0] === 'fee' && pn ? `<b class="pt-bd">${bn(pn)}</b>` : ''}</button>`).join('')}</div>
+  ${body}`;
+};
+W.exPubCard = e => {
+  if (!e || !adminLike() || (CTX && CTX.demo)) return '';
+  const sp = e.sp, n = sp && sp.d ? Object.keys(sp.d).length : 0;
+  return `<div class="card"><b>🎓 শিক্ষার্থী পোর্টালে ফলাফল</b><small style="display:block;color:var(--m);margin:4px 0 8px">${sp ? '✔ প্রকাশিত — ' + dt(sp.at) + ' (' + bn(n) + ' জন)। এরপর নম্বর বদলালে "হালনাগাদ প্রকাশ করুন" না চাপা পর্যন্ত শিক্ষার্থীরা আগেরটাই দেখবে।' : 'এখনো প্রকাশ হয়নি — শিক্ষার্থীরা এই ফলাফল দেখতে পাচ্ছে না। নম্বর তোলা শেষ হলে নিচের বাটন চাপুন।'}</small><button class="btn s" onclick="exSp('${jx(e.id)}')">${sp ? '🔄 হালনাগাদ প্রকাশ করুন' : '🎓 শিক্ষার্থী পোর্টালে প্রকাশ করুন'}</button>${sp ? ` <button class="btn s o" onclick="exSp('${jx(e.id)}',1)">প্রকাশ বন্ধ করুন</button>` : ''}</div>`;
+};
+W.exSp = async (id, off) => {
+  const e = (S.exams || []).find(x => x.id == id); if (!e) return;
+  if (!adminLike() || !canW('exams')) return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই');
+  if (off) { if (!confirm('প্রকাশ বন্ধ করলে শিক্ষার্থীরা এই ফলাফল আর দেখবে না। চালিয়ে যাবেন?')) return; delete e.sp }
+  else {
+    const d = {}; calc(e).forEach(r => { if (!r.has) return; d[r.s.id] = { subs: e.subs.map((b, i) => ({ n: b.n, m: b.m, raw: String(exRaw(e, r.s.id, i) || '') })), tot: r.tot, full: r.full, p: r.p, g: r.g, fail: !!r.fail, pos: r.pos } });
+    if (!Object.keys(d).length) return toast('এখনো কোনো নম্বর তোলা হয়নি', 1);
+    e.sp = { at: Date.now(), d };
+  }
+  save(); render(); toast(off ? 'প্রকাশ বন্ধ হয়েছে' : 'শিক্ষার্থী পোর্টালে ফলাফল প্রকাশ হয়েছে');
+  try { SY.ph = {}; await pubSync() } catch (x) { }
 };
 W.portalPrev = id => { const s = (S.students || []).find(x => x.id == id); if (s) mdl('হোম পেজ — ' + s.name, stuHome(portalOf(s), 1)) };
 W.portalPub = async () => { if (!navigator.onLine) return toast('ইন্টারনেট দরকার'); try { SY.ph = {}; await pubSync(); toast('পোর্টালে তথ্য প্রকাশ হয়েছে') } catch (x) { toast(msgOf(x)) } };
@@ -1128,8 +1192,8 @@ function boot() {
   /* শিক্ষার্থী: পুরোনো (ক্যাশ করা) তথ্য ঝলক দিয়ে না দেখিয়ে সর্বশেষ তথ্য আসা পর্যন্ত লোডিং দেখানো (সর্বোচ্চ ৭ সেকেন্ড) */
   const stuW = CTX && !CTX.none && CTX.role === 'student' && !CTX.sa && navigator.onLine && CC.rt;
   W.__BOOT();
-  if (stuW) { stuLd(1); setTimeout(() => stuLd(0), 7000) }
-  if (CTX && !CTX.none) setTimeout(connect, 300);
+  if (stuW) { stuLd(1); setTimeout(() => stuLd(0), 5000) }
+  if (CTX && !CTX.none) setTimeout(connect, stuW ? 0 : 300);
 }
 function stuLd(on) {
   let e = document.getElementById('stuld');
@@ -1224,6 +1288,11 @@ W.getDoc = getDoc; W.setDoc = setDoc; W.createDoc = createDoc; W.listDocs = list
 W.adminLike = adminLike; W.spP = spP; W.stuDue = stuDue; W.D7 = D7; W.pubSync = pubSync;
 Object.defineProperty(W, 'CTX', { get: () => CTX, set: v => CTX = v, configurable: true });
 W.SY = SY;
+
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.t === 'upd' && !W.__updShown) { W.__updShown = 1; toast('🆕 অ্যাপের নতুন আপডেট এসেছে — অ্যাপ বন্ধ করে আবার খুললে চালু হবে') } }) } catch (e) { }
+/* স্বয়ংক্রিয় প্রকাশ: আটকে থাকলে প্রতি মিনিটে ও নেট ফিরলে আবার চেষ্টা (ফলাফল বাদে সবকিছু) */
+const autoPub = () => { if (!document.hidden && SY.pubDirty && navigator.onLine && !SY.busy && TN && CTX && !CTX.demo && adminLike() && !isExp()) pubSync().catch(() => { }) };
+setInterval(autoPub, 60000); addEventListener('online', () => setTimeout(autoPub, 1500));
 
 boot();
 })();

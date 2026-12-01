@@ -58,10 +58,11 @@
     const R = (P.results || []).filter(r => r.pub), last = R[R.length - 1];
     const td = D7[new Date().getDay()], TC = (P.rt || []).filter(r => r.day == td).sort((a, b) => String(a.time).localeCompare(String(b.time)));
     const N = (S.notices || []).filter(x => x.to != 'শিক্ষক').slice(0, 3);
+    const HW = (P.hw || []).filter(h => !h.due || h.due >= today()).slice(0, 3);
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
-    const Q = [['routine', '⏰', 'রুটিন', '#0ea5e9', 'ক্লাস ও পরীক্ষার রুটিন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['inst', '🏫', 'প্রতিষ্ঠান তথ্য', '#0891b2', 'মাদরাসার পরিচিতি'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['support', '🎧', 'লাইভ সাপোর্ট', '#06b6d4', 'কল ও মেসেজ করুন'], ['settings', '⚙️', 'সেটিংস', '#6366f1', 'থিম, ফন্ট, পাসওয়ার্ড, লগআউট', 1]];
+    const Q = [['routine', '⏰', 'রুটিন', '#0ea5e9', 'ক্লাস ও পরীক্ষার রুটিন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['homework', '📚', 'হোমওয়ার্ক', '#f97316', 'বাড়ির কাজ'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['inst', '🏫', 'প্রতিষ্ঠান তথ্য', '#0891b2', 'মাদরাসার পরিচিতি'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['support', '🎧', 'লাইভ সাপোর্ট', '#06b6d4', 'কল ও মেসেজ করুন']];
     const MB = prev ? '<span class="sx-mb" aria-hidden="true">' + MENU_SVG + '</span>' : `<button type="button" class="sx-mb" aria-label="মেনু খুলুন" onclick="document.body.classList.toggle('nav')">${MENU_SVG}</button>`;
     const un = prev ? 0 : ntUnread(), BELL = prev ? '<span class="sx-mb sx-bell" aria-hidden="true">' + BELL_SVG + '</span>' : `<button type="button" class="sx-mb sx-bell" aria-label="নোটিফিকেশন" onclick="nav('notifs')">${BELL_SVG}${un ? `<b class="sx-bd">${un > 9 ? '৯+' : bn(un)}</b>` : ''}</button>`;
     return `<div class="sx-hero"><div class="sx-top"><div class="sx-in">${esc(S.inst || '')}</div>${BELL}</div><img alt="" width="1" height="1" style="display:none" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" onload="sxFit()">
@@ -69,13 +70,14 @@
     <div class="sx-ch"><span>🏫 ${esc(s.cls || '—')}</span>${s.roll ? `<span>রোল ${esc(s.roll)}</span>` : ''}${s.sno ? `<span>আইডি ${esc(s.sno)}</span>` : ''}</div></div></div></div>
   <div class="sx-g2">
     ${T('att', 'sx-s', `<span class="sx-ic" style="--c1:#10b981">👥</span><small>উপস্থিতি</small><b class="${pct == null ? '' : pct >= 75 ? 'g' : 'rd'}">${pct == null ? '—' : bn(Math.round(pct)) + '%'}</b>`)}
-    ${T('exams', 'sx-s', `<span class="sx-ic" style="--c1:#8b5cf6">🏆</span><small>সর্বশেষ ফলাফল</small><b>${last ? esc(last.g) : '—'}</b>`)}
+    ${T('exams', 'sx-s', `<span class="sx-ic" style="--c1:#8b5cf6">🏆</span><small>সর্বশেষ ফলাফল</small><b class="sx-sv">${last ? esc(last.g) : '—'}</b>`)}
     ${T('fees', 'sx-s', `<span class="sx-ic" style="--c1:#ef4444">💰</span><small>বকেয়া ফি</small><b class="${dd.due ? 'rd' : 'g'}">${tk(dd.due)}</b>`)}
     ${T('routine', 'sx-s', `<span class="sx-ic" style="--c1:#0ea5e9">🗓️</span><small>আজকের ক্লাস</small><b>${bn(TC.length)}টি</b>`)}
   </div>
   <h3 class="sx-h"><span>⚡ দ্রুত প্রবেশ</span></h3>
-  <div class="sx-q">${Q.map(q => T(q[0], 'sx-qi' + (q[5] ? ' wide' : ''), `<i style="--c1:${q[3]}">${q[1]}</i><em class="sx-t"><span>${q[2]}</span><small>${q[4]}</small></em>`)).join('')}</div>
+  <div class="sx-q">${Q.map(q => T(q[0], 'sx-qi', `<i style="--c1:${q[3]}">${q[1]}</i><em class="sx-t"><span>${q[2]}</span><small>${q[4]}</small></em>`)).join('')}${T('settings', 'sx-qi wide sx-set', `<i style="--c1:#6366f1">⚙️</i><em class="sx-t"><span>সেটিংস</span><small>থিম, ফন্ট, পাসওয়ার্ড, লগআউট</small></em>`)}</div>
   ${TC.length ? `<h3 class="sx-h"><span>⏰ আজকের ক্লাস (${td})</span>${L('routine', 'পুরো রুটিন')}</h3><div class="sx-c">${TC.map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.time || '')}</span><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div></div>`).join('')}</div>` : ''}
+  ${HW.length ? `<h3 class="sx-h"><span>📚 হোমওয়ার্ক</span>${L('homework', 'সব দেখুন')}</h3><div class="sx-c">${HW.map(h => `<div class="sx-nt"><div><b>${esc(h.sub)} — ${esc(h.t)}</b></div><span class="sx-dt">${h.due ? dt(h.due) : ''}</span></div>`).join('')}</div>` : ''}
   <h3 class="sx-h"><span>📢 সর্বশেষ নোটিশ</span>${L('notices', 'সব দেখুন')}</h3>
   <div class="sx-c">${N.map(n => `<div class="sx-nt"><div><b>${esc(n.t)}</b><small>${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>
   ${ER.length ? `<h3 class="sx-h"><span>📝 আসন্ন পরীক্ষা</span></h3><div class="sx-c">${ER.map(r => `<div class="sx-nt"><div><b>${esc(r.sub || '')}</b><small>${esc(r.exam || '')}</small></div><span class="sx-dt">${dt(r.date)}<br>${D7[new Date(r.date + 'T00:00').getDay()]}</span></div>`).join('')}</div>` : ''}
@@ -165,7 +167,7 @@
     const p = gp(); p[k] = v === '~' ? null : v; spSave(p);
     const y = scrollY; sxApply(); render(); scrollTo(0, y);
   };
-  { const r1 = render; render = function () { r1(); try { sxApply(); if (isStu() && (page == 'dash' || page == 'fees') && window.sxFpRefresh) setTimeout(() => sxFpRefresh(), 400); if (isStu() && page == 'dash') { const L = ntL(), mx = L.length ? L[0].at : 0, kk = 'ilmora-nt-t-' + ((spP().s || {}).id || ''), un = ntUnread(); if (un && mx > (+localStorage.getItem(kk) || 0)) { localStorage.setItem(kk, String(mx)); toast('🔔 ' + bn(un) + 'টি নতুন নোটিফিকেশন') } } } catch (e) { } } }
+  { const r1 = render; render = function () { r1(); try { sxApply(); if (isStu() && page == 'dash') { const q = document.querySelector('.sx-q'); if (q && !q.querySelector('.sx-set')) q.insertAdjacentHTML('beforeend', '<button type="button" class="sx-qi wide sx-set" onclick="nav(\'settings\')">'+`<i style="--c1:#6366f1">⚙️</i><em class="sx-t"><span>সেটিংস</span><small>থিম, ফন্ট, পাসওয়ার্ড, লগআউট</small></em>`+'</button>') } if (isStu() && (page == 'dash' || page == 'fees') && window.sxFpRefresh) setTimeout(() => sxFpRefresh(), 400); if (isStu() && page == 'dash') { const L = ntL(), mx = L.length ? L[0].at : 0, kk = 'ilmora-nt-t-' + ((spP().s || {}).id || ''), un = ntUnread(); if (un && mx > (+localStorage.getItem(kk) || 0)) { localStorage.setItem(kk, String(mx)); toast('🔔 ' + bn(un) + 'টি নতুন নোটিফিকেশন') } } } catch (e) { } } }
   try { if (NAV.every(x => x[0] != 'settings')) NAV.push(['settings', 'সেটিংস', '⚙️']); if (!SV.includes('settings')) SV.push('settings') } catch (e) { }
   if (!PG.settings) PG.settings = () => '';
   SPG.settings = () => {
@@ -196,6 +198,13 @@
   window.sxNtRead = () => { const a = ntL(); try { localStorage.setItem(NK(), String(Math.max(Date.now(), a.length ? a[0].at : 0))) } catch (e) { } const y = scrollY; render(); scrollTo(0, y) };
   try { if (NAV.every(x => x[0] != 'notifs')) NAV.splice(1, 0, ['notifs', 'নোটিফিকেশন', '🔔']); if (!SV.includes('notifs')) SV.push('notifs') } catch (e) { }
   if (!PG.notifs) PG.notifs = () => '';
+  try { if (NAV.every(x => x[0] != 'homework')) NAV.splice(2, 0, ['homework', 'হোমওয়ার্ক', '📚']); if (!SV.includes('homework')) SV.push('homework') } catch (e) { }
+  if (!PG.homework) PG.homework = () => '';
+  SPG.homework = () => {
+    const H = [...(spP().hw || [])], td = today(), card = h => `<div class="sx-c sx-hw"><div class="sx-hh"><span class="sx-pill">${esc(h.sub)}</span>${h.due ? `<span class="sx-tag ${h.due == td ? 'y' : 'g'}">জমা: ${dt(h.due)}</span>` : ''}</div><b>${esc(h.t)}</b>${h.b ? `<p>${esc(h.b).replace(/\n/g, '<br>')}</p>` : ''}<small>দেওয়া হয়েছে ${dt(h.date)}</small></div>`;
+    const cur = H.filter(h => !h.due || h.due >= td).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')), old = H.filter(h => h.due && h.due < td).sort((a, b) => b.due.localeCompare(a.due)).slice(0, 15);
+    return W(`<h3 class="sx-h"><span>📚 চলমান হোমওয়ার্ক</span></h3>${cur.map(card).join('') || `<div class="sx-c">${em('🎉', 'এখন কোনো হোমওয়ার্ক নেই')}</div>`}${old.length ? `<h3 class="sx-h"><span>🗂️ আগের হোমওয়ার্ক</span></h3>${old.map(card).join('')}` : ''}`);
+  };
   SPG.notifs = () => {
     const seen = ntSeen(), all = ntL(), L = all.filter(x => !ntF || x.ty == ntF), un = all.filter(x => x.at > seen).length;
     const td = today(), yd = dkey(Date.now() - 864e5), lab = k => k == td ? 'আজ' : k == yd ? 'গতকাল' : dt(k);
@@ -365,15 +374,32 @@
     setInterval(poll, 180000); addEventListener('online', poll); document.addEventListener('visibilitychange', poll); setTimeout(poll, 4000);
     const _ps = window.pubSync;
     if (typeof _ps === 'function') window.pubSync = async function () { if (window.FPAY === undefined) await loadFp(1); return _ps.apply(this, arguments) };
+    let FPF = 'pend', FPQ = '', FPN = 30;
+    window.fpFilt = v => { FPF = v; FPN = 30; render() };
+    window.fpQ = v => { FPQ = String(v || '').trim(); FPN = 30; render() };
+    window.fpMore = () => { FPN += 30; render() };
+    const mk = m => m == 'নগদ' ? 'ng' : m == 'রকেট' ? 'rk' : 'bk';
     const fpCard = () => {
       if (!ok()) return '';
       if (window.FPAY === undefined) { loadFp(); return `<div class="card"><b>💰 ফি জমার অনুরোধ</b><p class="em">${window.FPERR ? esc(window.FPERR) + ' — Firestore rules আপডেট করেছেন কি?' : 'লোড হচ্ছে… (ইন্টারনেট দরকার)'}</p></div>` }
-      const A = window.FPAY, W0 = A.filter(x => x.st == 'pending').sort((a, b) => b.at - a.at), H = A.filter(x => x.st != 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 5);
-      const T = r => `${esc(r.nm)} · ${esc(r.cls)}`;
-      return `<div class="card"><div class="row"><b>💰 ফি জমার অনুরোধ (${bn(W0.length)}টি অপেক্ষায়)</b><button class="btn s o" onclick="last0();FPAY=undefined;render()">🔄</button></div>
+      const A = window.FPAY, q = FPQ.toLowerCase(), C = { pend: A.filter(x => x.st == 'pending').length, ok: A.filter(x => x.st == 'ok').length, no: A.filter(x => x.st == 'no').length, all: A.length };
+      let L = A.filter(x => FPF == 'all' || (FPF == 'pend' ? x.st == 'pending' : x.st == FPF));
+      if (q) L = L.filter(x => (String(x.nm || '') + ' ' + (x.trx || '') + ' ' + (x.from || '') + ' ' + (x.cls || '')).toLowerCase().includes(q));
+      L.sort((a, b) => FPF == 'pend' ? (b.at || 0) - (a.at || 0) : (b.dt || b.at || 0) - (a.dt || a.at || 0));
+      const shown = L.slice(0, FPN), tk0 = r => FPF == 'pend' || r.st == 'pending' ? r.at : (r.dt || r.at), G = [];
+      shown.forEach(r => { const k = dkey(tk0(r) || 0); let g = G[G.length - 1]; if (!g || g.k != k) { g = { k, a: [] }; G.push(g) } g.a.push(r) });
+      const row = r => `<div class="pt-fp ${r.st}"><div class="pt-fh"><b>${esc(r.nm)}</b><span class="pt-m ${mk(r.mt)}">${esc(r.mt || 'বিকাশ')}</span></div>
+        <small>${esc(r.cls)} · ${mn(r.mo)}</small>
+        <div class="pt-fa"><b>${tk(r.amt)}</b><span>TrxID: <b>${esc(r.trx)}</b></span></div>
+        <small>প্রেরক ${esc(r.from)} · ${new Date(r.at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}</small>
+        ${r.st == 'pending' ? `<div class="pt-fb"><button class="btn s" onclick="fpOk('${jx(r.id)}')">✔ গ্রহণ</button><button class="btn s o" onclick="fpNo('${jx(r.id)}')">✖ বাতিল</button></div>` : r.st == 'ok' ? `<div class="g pt-fr">✔ গৃহীত — রিসিট ${esc(r.rn || '')}</div>` : `<div class="rd pt-fr">✖ বাতিল${r.rs ? ' — ' + esc(r.rs) : ''}</div>`}</div>`;
+      const F = [['pend', 'অপেক্ষায়'], ['ok', 'গৃহীত'], ['no', 'বাতিল'], ['all', 'সব']];
+      return `<div class="card"><div class="row"><b>💰 ফি জমার অনুরোধ</b><button class="btn s o" onclick="last0();FPAY=undefined;render()">🔄</button></div>
       <small style="color:var(--m)">শিক্ষার্থীর পাঠানো TrxID ও টাকা সংশ্লিষ্ট অ্যাপে (বিকাশ/নগদ/রকেট) মিলিয়ে তারপর "গ্রহণ" চাপুন — রিসিট নিজে তৈরি হবে ও শিক্ষার্থীর পোর্টালে দেখাবে।</small>
-      ${W0.map(r => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:190px"><b>${T(r)}</b><small>${mn(r.mo)} · <b>${tk(r.amt)}</b></small><small>${esc(r.mt || 'বিকাশ')} · TrxID: <b>${esc(r.trx)}</b> · প্রেরক ${esc(r.from)}</small><small>${new Date(r.at).toLocaleString('bn-BD')}</small></div><div class="r" style="gap:6px"><button class="btn s" onclick="fpOk('${jx(r.id)}')">✔ গ্রহণ</button><button class="btn s o" onclick="fpNo('${jx(r.id)}')">✖ বাতিল</button></div></div>`).join('') || '<p class="em">কোনো নতুন অনুরোধ নেই</p>'}
-      ${H.length ? `<small style="color:var(--m);display:block;margin-top:8px">সর্বশেষ নিষ্পত্তি:</small>${H.map(r => `<div class="row"><div><b>${T(r)}</b><small>${mn(r.mo)} · ${tk(r.amt)} · ${esc(r.trx)}</small></div><b class="${r.st == 'ok' ? 'g' : 'rd'}">${r.st == 'ok' ? '✔ রিসিট ' + esc(r.rn || '') : '✖ বাতিল'}</b></div>`).join('')}` : ''}</div>`;
+      <div class="pt-fl">${F.map(f => `<button type="button" class="${f[0] == FPF ? 'on' : ''}" onclick="fpFilt('${f[0]}')">${f[1]} <b>${bn(C[f[0]])}</b></button>`).join('')}</div>
+      <input type="search" class="pt-sq" placeholder="🔍 নাম বা TrxID দিয়ে খুঁজুন" value="${esc(FPQ)}" onchange="fpQ(this.value)">
+      ${G.map(g => `<div class="pt-dh">${new Date(g.k + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>${g.a.map(row).join('')}`).join('') || `<p class="em">${FPF == 'pend' ? 'কোনো নতুন অনুরোধ নেই' : 'কিছু পাওয়া যায়নি'}</p>`}
+      ${L.length > shown.length ? `<button class="btn s o" style="width:100%;margin-top:8px" onclick="fpMore()">আরও দেখুন (${bn(L.length - shown.length)}টি বাকি)</button>` : ''}</div>`;
     };
     window.last0 = () => { last = 0 };
     /* অনলাইন ফি নেওয়ার নম্বর (বিকাশ/নগদ/রকেট): অ্যাডমিন যেকোনো সময় বদলাতে পারেন; খালি রাখলে ওই মাধ্যম শিক্ষার্থীর কাছে দেখাবে না */
@@ -393,11 +419,11 @@
     };
     const numCard = () => {
       const v = S.info || {};
-      return `<div class="card"><details><summary><b>⚙️ অনলাইন ফি নেওয়ার নম্বর (বিকাশ · নগদ · রকেট)</b></summary>
+      return `<div class="card"><details open><summary><b>⚙️ অনলাইন ফি নেওয়ার নম্বর (বিকাশ · নগদ · রকেট)</b></summary>
       <p class="em" style="text-align:left">এই নম্বরগুলোতে শিক্ষার্থীরা Send Money করে ফি জমা দেবে। যেকোনো সময় বদলাতে পারবেন। যে মাধ্যম দিতে চান না সেটা ফাঁকা রাখুন।</p>
       <form onsubmit="return fpNumSave(event)">${inp('বিকাশ নম্বর', 'bk', `inputmode="tel" placeholder="01XXXXXXXXX" value="${esc(v.bk || '')}"`)}${inp('নগদ নম্বর', 'ng', `inputmode="tel" placeholder="01XXXXXXXXX" value="${esc(v.ng || '')}"`)}${inp('রকেট নম্বর', 'rk', `inputmode="tel" placeholder="01XXXXXXXXX-X" value="${esc(v.rk || '')}"`)}<button class="btn">সংরক্ষণ করুন</button></form></details></div>`;
     };
-    const _pp = PG.portal; PG.portal = () => fpCard() + (ok() ? numCard() : '') + _pp();
+    window.__fpCard = fpCard; window.__numCard = () => ok() ? numCard() : ''; window.__fpPend = () => ok() && window.FPAY ? pend() : 0;
     window.fpOk = async id => {
       const r = (window.FPAY || []).find(x => x.id == id); if (!r || r.st != 'pending') return;
       if (!canW('fees')) return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই');
@@ -463,33 +489,44 @@
     smBusy = 0;
   };
   window.smRefresh = () => { smLoad(true); toast('হালনাগাদ হচ্ছে…') };
+  let smSending = 0;
   window.smSend = e => {
     e.preventDefault();
+    if (smSending) return false;
     const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600); if (!tx) return false;
     if (!smOk()) { toast('ডেমো অবস্থায় মেসেজ পাঠানো যায় না', 1); return false }
     if (!navigator.onLine) { toast('ইন্টারনেট নেই — চালু হলে আবার পাঠান', 1); return false }
     const s = spP().s || {}; if (!s.id || !safeId(s.id)) { toast('আপনার অ্যাকাউন্টের সাথে শিক্ষার্থী যুক্ত নেই', 1); return false }
-    const b = f.querySelector('button'); b.disabled = true;
+    const b = f.querySelector('button'), lb = b.textContent, m = smMk(tx), base = SM && Date.now() - smLast < 120000 ? SM : null;
+    smSending = 1; b.disabled = true; b.textContent = '⏳ পাঠানো হচ্ছে…';
+    /* সাথে সাথে বাবল দেখানো ও বক্স খালি করা — যেন ট্যাপ কাজ করেছে বোঝা যায় */
+    SM = { q: ((SM ? SM.q : [])).concat([m]).slice(-30), r: SM ? SM.r : [] }; f.m.value = ''; smStuShow();
     (async () => {
       try {
-        const d = await smRead(smP() + s.id), q = (d ? smJ(d.q) : []).concat([smMk(tx)]).slice(-30), r = d ? smJ(d.r) : [], now0 = Date.now();
-        await setDoc(smP() + s.id, { sid: s.id, nm: String(s.name || '').slice(0, 100), cls: String(s.cls || '').slice(0, 60), q: JSON.stringify(q), lq: now0, st: 'new' }, ['sid', 'nm', 'cls', 'q', 'lq', 'st']);
-        SM = { q, r }; f.m.value = ''; toast('মেসেজ পাঠানো হয়েছে — মাদরাসা উত্তর দিলে এখানে দেখতে পাবেন'); smStuShow();
-      } catch (x) { toast(msgOf(x) + (/PERMISSION/i.test(String(x && (x.fs || x.message))) ? ' — Firestore rules আপডেট করেছেন কি?' : ''), 1) }
-      b.disabled = false;
+        let q, r;
+        if (base) { q = base.q.concat([m]).slice(-30); r = base.r }
+        else { const d = await smRead(smP() + s.id); q = (d ? smJ(d.q) : []).concat([m]).slice(-30); r = d ? smJ(d.r) : [] }
+        await setDoc(smP() + s.id, { sid: s.id, nm: String(s.name || '').slice(0, 100), cls: String(s.cls || '').slice(0, 60), q: JSON.stringify(q), lq: Date.now(), st: 'new' }, ['sid', 'nm', 'cls', 'q', 'lq', 'st']);
+        SM = { q, r }; smLast = Date.now(); smStuShow(); toast('মেসেজ পাঠানো হয়েছে — মাদরাসা উত্তর দিলে এখানে দেখতে পাবেন');
+      } catch (x) {
+        if (SM) SM = { q: SM.q.filter(y => y.id != m.id), r: SM.r }; smStuShow();
+        const t = document.querySelector('.sm-f textarea'); if (t && !t.value) t.value = tx;
+        toast(msgOf(x) + (/PERMISSION/i.test(String(x && (x.fs || x.message))) ? ' — Firestore rules আপডেট করেছেন কি?' : ''), 1);
+      }
+      smSending = 0; const b2 = document.querySelector('.sm-f button') || b; b2.disabled = false; b2.textContent = lb;
     })();
     return false;
   };
   SPG.support = () => {
     const C = (Array.isArray(S.sup) ? S.sup : []).filter(c => c && c.ph);
-    smLoad(true);
+    smLoad(Date.now() - smLast > 8000);
     setTimeout(() => { try { if (page == 'support' && SM && SM.r.length) { localStorage.setItem(SMK(), String(Math.max(...SM.r.map(x => x.at)))); smBadge() } } catch (e) { } }, 1800);
     const h = `<div class="sx-hero sx-sm"><div class="sx-pr"><div class="sx-av">🎧</div><div class="sx-pn"><b>লাইভ সাপোর্ট</b><small>যেকোনো বিষয় জানতে সরাসরি কল করুন অথবা মেসেজ পাঠান</small></div></div></div>
     <h3 class="sx-h"><span>📞 সরাসরি যোগাযোগ</span></h3>
     <div class="sx-c">${C.length ? C.map(c => { const t = smTel(c.ph); return `<div class="sm-ct"><a class="sm-who" href="tel:${t}"><b>${esc(c.n)}</b>${c.d ? `<small>${esc(c.d)}</small>` : ''}<span class="sm-ph">${esc(c.ph)}</span></a><div class="sm-ac"><a class="sm-call" href="tel:${t}" aria-label="${esc(c.n)}-কে কল করুন">📞<span>কল</span></a><a class="sm-sms" href="sms:${t}" aria-label="${esc(c.n)}-কে এসএমএস করুন">✉️<span>এসএমএস</span></a></div></div>` }).join('') + '<small class="sm-hint">নম্বরে চাপলে ফোনের ডায়াল প্যাড খুলবে</small>' : em('📵', 'মাদরাসা এখনো কোনো নম্বর যোগ করেনি। নিচে মেসেজ লিখে জানান।')}</div>
     <h3 class="sx-h"><span>💬 মেসেজ পাঠান</span><button type="button" class="sx-ln" onclick="smRefresh()">🔄 হালনাগাদ</button></h3>
     <div class="sx-c"><div id="smTh" class="sm-th">${smStuTh()}</div>
-    <form onsubmit="return smSend(event)" class="sm-f"><textarea name="m" rows="3" maxlength="600" required placeholder="আপনার প্রশ্ন বা বিষয় লিখুন…"></textarea><button class="btn">📨 মেসেজ পাঠান</button></form>
+    <form onsubmit="return smSend(event)" class="sm-f"><textarea name="m" rows="3" maxlength="600" required placeholder="আপনার প্রশ্ন বা বিষয় লিখুন…"></textarea><button class="btn" onmousedown="event.preventDefault()">📨 মেসেজ পাঠান</button></form>
     <small class="sm-hint">মাদরাসার ম্যানেজমেন্ট আপনার মেসেজ দেখে এখানেই উত্তর দেবে। জরুরি হলে উপরের নম্বরে কল করুন।</small></div>`;
     return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}">${h}</div>`;
   };
@@ -530,14 +567,14 @@
   window.amReply = (e, sid) => {
     e.preventDefault(); const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600); if (!tx) return false;
     if (!navigator.onLine) { toast('ইন্টারনেট নেই', 1); return false }
-    const b = f.querySelector('button'); b.disabled = true;
+    const b = f.querySelector('button'), lb0 = b.textContent; b.disabled = true; b.textContent = '⏳ পাঠানো হচ্ছে…';
     (async () => {
       try {
         const cur = await smRead(smP() + sid), r = (cur ? smJ(cur.r) : []).concat([smMk(tx)]).slice(-30), more = cur && (+cur.lq || 0) > (+((AM || []).find(x => x._id == sid) || {}).lq || 0);
         await setDoc(smP() + sid, { r: JSON.stringify(r), lr: Date.now(), st: more ? 'new' : 'done' }, ['r', 'lr', 'st']);
         toast('রিপ্লাই পাঠানো হয়েছে'); document.querySelectorAll('.md').forEach(x => x.remove()); amLast = 0; AM = (AM || []).filter(x => x._id != sid); await amLoad(true); if (page == 'support') render();
       } catch (x) { toast(msgOf(x), 1) }
-      b.disabled = false;
+      b.disabled = false; b.textContent = lb0;
     })();
     return false;
   };
@@ -602,4 +639,10 @@
     const a = document.querySelector('#side a[href="#support"]'); if (a && isStu() && a.lastChild) a.lastChild.textContent = 'লাইভ সাপোর্ট';
     smBadge() } catch (e) { } return r } }
   setInterval(() => { if (document.hidden) return; if (isStu() && smOk()) smLoad(page == 'support'); else if (amOk()) amLoad(page == 'support') }, 45000);
+  /* রেন্ডার হলেও (সিঙ্ক/পোলিং) সাপোর্টে লেখা মেসেজ ও কার্সর যেন না হারায় */
+  { const _R5 = window.render; if (typeof _R5 === 'function') window.render = function () {
+    let d = null; try { const t = document.querySelector('.sm-f textarea'); if (t && page == 'support' && (t.value || document.activeElement === t)) d = { v: t.value, f: document.activeElement === t, s: t.selectionStart, e: t.selectionEnd } } catch (e) { }
+    const r = _R5.apply(this, arguments);
+    try { if (d) { const t = document.querySelector('.sm-f textarea'); if (t) { t.value = d.v; if (d.f) { t.focus(); t.setSelectionRange(d.s, d.e) } } } } catch (e) { }
+    return r } }
 })();

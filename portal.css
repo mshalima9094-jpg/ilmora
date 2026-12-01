@@ -333,3 +333,70 @@ body.stu-only .top .bell{display:none}
 .ix-eh{display:flex;justify-content:space-between;align-items:center}
 .ix-eh span{display:flex;gap:6px}
 .ix-add{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+
+/* ===== v-final: হোম পাতা — স্বচ্ছ আইকন, লেখার ফাঁক, বেতন বিবরণীর চিহ্ন ===== */
+/* আইকন: সাদা গ্লসি আভা ও উপরের ঝলক বাদ; চার কোণা পরিষ্কার */
+.sx-ic::before,.sx-qi i::before{display:none!important;content:none!important}
+.sx-ic,.sx-qi i{overflow:visible!important;isolation:auto;
+  background:linear-gradient(160deg,var(--c1),color-mix(in srgb,var(--c1) 82%,#000))!important;
+  box-shadow:0 2px 6px color-mix(in srgb,var(--c1) 40%,transparent)!important;
+  border:0!important}
+/* আইকনের নিচের লেখা আরও নিচে */
+.sx-s{gap:6px!important;padding:12px 6px 11px!important}
+.sx-s .sx-ic{margin:0 0 6px!important}
+.sx-qi{gap:9px!important}
+.sx-qi.wide{gap:14px!important}
+.sx-qi .sx-t{gap:3px!important}
+/* মানগুলো (১৭%, ফলাফল, বকেয়া, ক্লাস) কম হাইলাইট */
+.sx-s b{font-size:1em!important;font-weight:700!important;line-height:1.3!important}
+.sx-s b.sx-sv{font-size:.82em!important;font-weight:600!important}
+/* বেতন বিবরণী: মাসের নামের নিচে চিহ্ন (index.html-এর গ্লোবাল .r ফ্লেক্স-রো বাতিল) */
+.sx-mc>div,.sx-mc>button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;flex-wrap:nowrap!important;text-align:center!important;gap:2px}
+.sx-mc small,.sx-mc i{display:block!important;text-align:center}
+
+/* ===== অ্যাডমিন: শিক্ষার্থী পোর্টাল হাব (ট্যাব, শ্রেণি-টাইল, ফি অনুরোধ, হোমওয়ার্ক) ===== */
+.pt-top>b{font-size:1.1em}
+.pt-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.pt-stats>div{background:color-mix(in srgb,var(--p) 8%,var(--c));border:1px solid var(--b);border-radius:14px;padding:8px 4px;text-align:center}
+.pt-stats small{display:block;font-size:.72em;color:var(--m)}
+.pt-stats b{font-size:1.25em}
+.pt-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:0 0 4px;position:sticky;top:0;z-index:5;background:var(--bg,transparent);scrollbar-width:none}
+.pt-tabs::-webkit-scrollbar{display:none}
+.pt-tabs button{flex:1 0 auto;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border:1px solid var(--b);border-radius:14px;background:var(--c);color:var(--t);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.pt-tabs button i{font-style:normal}
+.pt-tabs button.on{background:var(--p);border-color:var(--p);color:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--p) 35%,transparent)}
+.pt-bd{min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#e11d48;color:#fff;font-size:.75em;display:inline-grid;place-items:center}
+.pt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:360px){.pt-g{grid-template-columns:repeat(2,1fr)}}
+.pt-c{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 4px 10px;border:1px solid var(--b);border-radius:18px;background:var(--c);color:var(--t);font:inherit;cursor:pointer;box-shadow:var(--sh);transition:transform .15s}
+.pt-c:active{transform:scale(.96)}
+.pt-c i{font-style:normal;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;font-size:22px;background:linear-gradient(160deg,var(--p),var(--pd));margin-bottom:3px}
+.pt-c b{font-size:.95em;text-align:center;line-height:1.3}
+.pt-c small{font-size:.74em;color:var(--m)}
+.pt-c em{font-style:normal;font-size:.72em;color:var(--g);font-weight:700}
+.pt-c.off{opacity:.55}
+.pt-sw{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+.pt-sw::-webkit-scrollbar{display:none}
+.pt-sw button{flex:none;padding:6px 12px;border:1px solid var(--b);border-radius:99px;background:var(--c);color:var(--t);font:inherit;font-size:.88em;cursor:pointer}
+.pt-sw button.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
+.pt-st{align-items:center;gap:10px}
+.pt-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--p) 12%,var(--c));font-size:.8em;font-weight:700}
+.pt-fl{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.pt-fl button{padding:6px 12px;border:1px solid var(--b);border-radius:99px;background:var(--c);color:var(--t);font:inherit;font-size:.88em;cursor:pointer}
+.pt-fl button.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
+.pt-sq{width:100%;box-sizing:border-box;margin-bottom:4px}
+.pt-dh{margin:12px 0 6px;font-size:.82em;font-weight:700;color:var(--m);padding-bottom:4px;border-bottom:1px dashed var(--b)}
+.pt-fp{border:1px solid var(--b);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--c);display:flex;flex-direction:column;gap:3px}
+.pt-fp.pending{border-color:color-mix(in srgb,var(--gold) 70%,var(--b));background:color-mix(in srgb,var(--gold) 8%,var(--c))}
+.pt-fp small{color:var(--m)}
+.pt-fh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pt-m{flex:none;font-size:.75em;font-weight:800;color:#fff;padding:2px 10px;border-radius:99px}
+.pt-m.bk{background:#e2136e}.pt-m.ng{background:#f26522}.pt-m.rk{background:#8c3494}
+.pt-fa{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pt-fa>b{font-size:1.15em}
+.pt-fb{display:flex;gap:8px;margin-top:6px}
+.pt-fr{font-weight:700;margin-top:2px}
+/* শিক্ষার্থীর হোমওয়ার্ক */
+.sx-hw{margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.sx-hh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sx-hw p{margin:0;line-height:1.7;color:var(--t)}
