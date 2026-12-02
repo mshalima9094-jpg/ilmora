@@ -67,27 +67,12 @@
   };
   const rcZoom = I => (+((I || S.info || {}).rcFs) || 100) / 100;
   const rcAl = I => (I || S.info || {}).rcAlign || 'left';
-  window.rcptHtml = (L, s) => {
-    s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I);
-    const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid, dept = s.dept || s.div || '';
-    const lab = (i, r) => i == 0 || i == 1 ? (r.d.length ? r.d.join(', ') + ' ' : '') + RCL[i] : i == 2 ? (r.d.length ? 'পরীক্ষার ফি — ' + r.d.join(', ') : RCL[2]) : i == 6 ? (r.d.length ? 'বিবিধ — ' + r.d.join(', ') : 'বিবিধ') : RCL[i];
-    return `<div class="rc" style="zoom:${rcZoom(I)}"><div class="rc-in"><div class="rc-hd">${I.logo ? `<img src="${esc(I.logo)}" alt="">` : ''}<div>${I.ar ? `<div class="rc-ar" dir="rtl">${esc(I.ar)}</div>` : ''}<h1>${esc(S.inst || '')}</h1>${I.addr ? `<p>${esc(I.addr)}</p>` : ''}${I.ph ? `<p>মোবা: ${esc(I.ph)}</p>` : ''}</div></div>
-    <div class="rc-pill"><span>বেতন আদায়ের রশিদ</span></div>
-    <div class="rc-mt"><div>রিসিট নং: <b>${esc(String(t0.no || '—'))}</b></div><div>তারিখ: <b>${t0.date ? dt(t0.date) : '—'}</b></div></div>
-    <div class="rc-f" style="text-align:${al}"><div><i>নাম :</i><b>${esc(s.name || t0.who || '')}</b></div>${dept ? `<div style="max-width:42%"><i>বিভাগ :</i><b>${esc(dept)}</b></div>` : ''}</div>
-    <div class="rc-f" style="text-align:${al}"><div><i>দাখেলা/রোল নং :</i><b>${esc([s.sno, s.roll].filter(Boolean).join(' / '))}</b></div><div style="max-width:42%"><i>শ্রেণী :</i><b>${esc(s.cls || '')}</b></div></div>
-    <table class="rc-t"><thead><tr><th>ক্র: নং</th><th>বিবরণ</th><th>টাকা</th></tr></thead><tbody>${R.map((r, i) => `<tr><td>${bn(String(i + 1).padStart(2, '0'))}</td><td class="${r.u ? '' : 'rc-e'}" style="text-align:${al}"><span class="rc-star">★</span>${esc(lab(i, r))}</td><td>${r.u ? tk(r.a) : ''}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="2" style="text-align:left">সর্বমোট টাকার পরিমাণ:</td><td>${tk(tot)}</td></tr><tr><td colspan="3" style="text-align:left;font-weight:600">কথায় : ${takaW(tot)} টাকা মাত্র।</td></tr></tfoot></table>
-    <div class="rc-nt">বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।</div>
-    <div class="rc-sg"><div>মুহতামিমের স্বাক্ষর</div><div>আদায়কারীর স্বাক্ষর</div></div>
-    ${meth || trx ? `<p class="rc-ft">${meth ? 'পরিশোধের মাধ্যম: ' + esc(meth) : ''}${trx ? ' · TrxID: ' + esc(trx) : ''}</p>` : ''}</div></div>`;
-  };
   const rcShareOrPdf = async (html, title, fn) => {
-    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = html; document.body.appendChild(d); d.querySelectorAll('.dr').forEach(x => x.style.setProperty('--z', '1'));
+    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = html; document.body.appendChild(d); d.querySelectorAll('.dz').forEach(x => x.style.setProperty('--z', '1'));
     try {
       if (navigator.share && navigator.canShare && window.h2c) {
         try {
-          const el = d.querySelector('.rc,.dr') || d;
+          const el = d.querySelector('.rc,.dz') || d;
           const c = await h2c(el, { scale: 3, backgroundColor: '#fff' });
           const bl = await new Promise(r => c.toBlob(r, 'image/png'));
           if (bl) {
@@ -115,121 +100,269 @@
   window.sxRcT = n => { const P = spP(), y = today().slice(0, 4), t = (P.fees || []).find(x => (x.ftype || 'salary') != 'salary' && x.tm == n && String(x.tfy) == y); if (t) sxRcNo(t.no, t.date) };
 
   /* ================= প্রাপ্তি রশিদ (দান / যাকাত / সদকা / ফিতরা ইত্যাদি) ================= */
-  const DON_ST = ['আন-নূর সবুজ (ডিফল্ট)', 'ইসলামিক সোনালি', 'নীল সমুদ্র', 'গোলাপি ফুলেল', 'সূর্যোদয় ব্রাশ', 'আধুনিক জ্যামিতিক'];
+  const DON_ST = ['ডিফল্ট (বর্তমান)', 'গোল্ডেন ক্রিম', 'আধুনিক নীল', 'ইসলামিক সবুজ', 'মিনিমাল'];
   const rcDs = I => { const n = +((I || S.info || {}).rcDon); return n >= 1 && n <= DON_ST.length ? n : 1 };
-  const DON_SAMPLE = () => ({ id: 'sample', no: '১০১', date: today(), who: 'নমুনা দাতা', addr: 'নমুনা ঠিকানা, ঢাকা', amt: 5000, cat: 'দান', note: 'মাসিক অনুদান', method: 'বিকাশ' });
+  const DON_SAMPLE = () => ({ id: 'sample', no: '১০১', date: today(), who: 'নমুনা দাতা', addr: 'নমুনা ঠিকানা, ঢাকা', amt: 5000, cat: 'দান', note: '', method: 'বিকাশ' });
   window.donRcptPicker = () => `<div class="rc-pk" role="group" aria-label="রিসিপ্টের ডিজাইন">${DON_ST.map((x, i) => `<button type="button" class="${rcDs() == i + 1 ? 'on' : ''}" data-n="${i + 1}" onclick="donRcptStyle(${i + 1})">${bn(i + 1)}. ${x}</button>`).join('')}</div>`;
   window.donRcptStyle = n => {
     S.info = S.info || {}; S.info.rcDon = n; try { save() } catch (e) { }
     document.querySelectorAll('.rc-pk button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
     document.querySelectorAll('.rcw[data-don]').forEach(el => { const t = el.dataset.don === 'sample' ? DON_SAMPLE() : window.__donT; if (t) el.innerHTML = donRcptHtml(t) });
+    try { rcEdRefresh('don') } catch (e) { }
   };
   /* ---- গ্রাফিক্স সহায়ক (SVG) ---- */
   const lf = (x, y, r, s, a, b) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C8-16 34-16 46 0 34 16 8 16 0 0Z" fill="${a}"/><path d="M0 0C8-16 34-16 46 0 20-6 8-5 0 0Z" fill="${b}" opacity=".6"/><path d="M3 0H43" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/></g>`;
-  const rose = (x, y, r, a, b, c) => { let p = ''; for (let i = 0; i < 8; i++) p += `<ellipse cx="0" cy="${-r * .52}" rx="${r * .36}" ry="${r * .58}" transform="rotate(${i * 45})" fill="${i % 2 ? a : b}" opacity=".92"/>`; return `<g transform="translate(${x} ${y})">${p}<circle r="${r * .3}" fill="${c}"/><circle r="${r * .14}" fill="#fff" opacity=".55"/></g>` };
   const st8 = (x, y, r, f, o) => `<g transform="translate(${x} ${y})" fill="${f}" opacity="${o}"><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}"/><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" transform="rotate(45)"/></g>`;
   const lg = (id, a, b, v) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const stars = (c, o, y0, y1) => { let s = ''; for (let x = 30; x < 720; x += 60) for (const y of [y0, y1]) s += st8(x + (y == y1 ? 30 : 0), y, 8, c, o); return s };
   const ART = {
-    1: () => `<defs>${lg('a1p', '#fffbe3', '#fff0b8', 1)}${lg('a1g', '#7fbc2a', '#c9e37e')}${lg('a1n', '#e2f2ae', '#bcdb68', 1)}${lg('a1b', '#bde24f', '#93c52c', 1)}${lg('a1r', '#e2673a', '#8f2411')}</defs>
-<rect width="720" height="335" fill="url(#a1p)"/>
-<rect x="0" y="27" width="124" height="69" fill="url(#a1g)"/>
-<path d="M52 12L64 12L57 114L45 114Z" fill="#fff" opacity=".72"/><path d="M73 20L84 20L76 120L65 120Z" fill="#6fb52a" opacity=".85"/><path d="M95 16L102 16L97 102L90 102Z" fill="#fff" opacity=".6"/><path d="M18 30L31 30L27 100L14 100Z" fill="#5fa51f" opacity=".55"/><path d="M104 26L109 26L106 108L101 108Z" fill="#fff" opacity=".5"/>
-<rect x="124" y="27" width="55" height="69" fill="#fff"/>
-<rect x="179" y="27" width="257" height="69" fill="url(#a1n)"/>
-<rect x="436" y="27" width="284" height="69" fill="#fff"/>
-<rect x="459" y="40" width="3.6" height="46" rx="1.8" fill="#9ccb2d"/>
-<path d="M726 26C690 36 660 52 628 80" stroke="#6b4a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-${lf(716, 34, -168, 1.05, '#8cc63f', '#4f9a1e')}${lf(702, 54, -146, 1, '#b5dd55', '#5fa724')}${lf(676, 62, -176, .95, '#6dae2a', '#3d8a1b')}${lf(656, 72, -128, .85, '#a6d44a', '#4c9c20')}${lf(692, 16, -100, .85, '#7cbd32', '#3c8c1c')}${lf(640, 84, -160, .75, '#c3e36a', '#6aae2b')}${lf(714, 80, -118, .7, '#98cf3c', '#4a9a1f')}${lf(690, 2, -70, .7, '#b9e05a', '#5ba522')}
-<path d="M722 126C650 128 586 168 606 232 622 282 690 288 722 262" fill="none" stroke="url(#a1r)" stroke-width="15" stroke-linecap="round"/>
-<path d="M722 142C660 146 606 178 622 230 636 270 690 274 722 252" fill="none" stroke="#f2b184" stroke-width="5" stroke-linecap="round"/>
-<path d="M722 176C690 168 652 190 660 222 666 244 700 244 722 232" fill="none" stroke="#c4421f" stroke-width="9" stroke-linecap="round"/>
-<path d="M590 335C604 296 660 292 722 304V335Z" fill="#b13a1c"/><path d="M606 326C650 304 690 322 722 314" stroke="#f3d9a6" stroke-width="5" fill="none" stroke-linecap="round"/>
-<path d="M640 312l26-9 24 7-24 9z" fill="#fff6d8" opacity=".95"/><path d="M640 312l26 8 24-10" stroke="#8a5a2b" stroke-width="1.4" fill="none"/>
-${lf(2, 334, -62, .95, '#9bd04a', '#3f8f2a')}${lf(20, 336, -40, .8, '#7fbc2a', '#2f7d1f')}${lf(0, 296, -70, .7, '#b5dd55', '#4c9c20')}
-<ellipse cx="325" cy="145" rx="84" ry="5" fill="#5a6a1a" opacity=".16"/><rect x="249" y="105" width="152" height="34" fill="url(#a1b)"/><rect x="249" y="105" width="152" height="3" fill="#fff" opacity=".35"/>`,
-    2: () => { let s = ''; for (let x = 36; x < 720; x += 64) for (const y of [26, 74]) s += st8(x + (y > 40 ? 32 : 0), y, 11, '#f6d675', .13); return `<defs>${lg('a2p', '#fffcf0', '#f8efd2', 1)}${lg('a2h', '#06382a', '#14845c')}${lg('a2g', '#f8dc82', '#c4912a')}</defs>
-<rect width="720" height="335" fill="url(#a2p)"/><rect width="720" height="100" fill="url(#a2h)"/>${s}
-<path d="M640 100V64L646 54 652 64V100M706 100V64L712 54 718 64V100M658 100C658 72 674 62 682 44 690 62 706 72 706 100Z" fill="#f2d06b"/><path d="M682 18a9 9 0 1 0 7 14 7 7 0 1 1-7-14Z" fill="#f2d06b"/>
-<rect y="100" width="720" height="4" fill="url(#a2g)"/><rect y="107" width="720" height="1.4" fill="#d4a72c"/>
-<circle cx="58" cy="50" r="40" fill="url(#a2g)"/><circle cx="58" cy="50" r="36" fill="#fff"/>
-<rect x="6" y="114" width="708" height="215" rx="12" fill="none" stroke="url(#a2g)" stroke-width="1.8"/><rect x="11" y="119" width="698" height="205" rx="9" fill="none" stroke="#d4a72c" stroke-width=".7" stroke-dasharray="3 3"/>
-<g fill="none" stroke="#c4912a" stroke-width="1.4"><circle cx="672" cy="232" r="52" opacity=".4"/><circle cx="672" cy="232" r="38" opacity=".35"/></g>${st8(672, 232, 26, '#d4a72c', .22)}${st8(672, 232, 13, '#0b6b4a', .2)}
-${st8(24, 308, 8, '#c4912a', .8)}${st8(696, 130, 8, '#c4912a', .8)}${st8(24, 130, 6, '#c4912a', .7)}
-<path d="M0 335V324C120 314 240 332 360 324 480 316 600 332 720 322V335Z" fill="url(#a2h)"/><path d="M0 335V330C150 322 270 336 400 329 540 322 640 334 720 328V335Z" fill="url(#a2g)" opacity=".9"/>
-<path d="M243 122L257 106H393L407 122 393 138H257Z" fill="url(#a2g)"/><path d="M251 122L260 111H390L399 122 390 133H260Z" fill="none" stroke="#06382a" stroke-width="1" opacity=".5"/>` },
-    3: () => `<defs>${lg('a3p', '#f4fcff', '#e0f3fc', 1)}${lg('a3h', '#0d5fa6', '#3cb6e8')}${lg('a3b', '#1e88c9', '#6fd0f0')}</defs>
-<rect width="720" height="335" fill="url(#a3p)"/>
-<path d="M0 0H720V106C650 120 590 112 530 104 450 94 390 114 310 112 230 110 170 96 100 104 56 108 22 114 0 110Z" fill="#7fd0f0" opacity=".6"/>
-<path d="M0 0H720V92C640 108 580 100 520 94 440 86 380 104 300 102 220 100 160 88 90 96 50 100 20 104 0 100Z" fill="url(#a3h)"/>
-<path d="M0 60C100 40 180 76 300 58 420 40 520 74 720 50V0H0Z" fill="#fff" opacity=".08"/>
-<circle cx="55" cy="47" r="39" fill="#fff"/><circle cx="55" cy="47" r="39" fill="none" stroke="#7fd0f0" stroke-width="3"/>
-${[[640, 30, 9], [668, 56, 5], [690, 24, 6], [706, 66, 11], [612, 66, 4], [560, 20, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".35"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .25}" fill="#fff" opacity=".8"/>`).join('')}
-<path d="M0 335V312C60 296 120 322 190 312 270 300 330 326 400 316 480 304 540 328 620 314 670 306 700 312 720 306V335Z" fill="#7fd0f0" opacity=".6"/>
-<path d="M0 335V322C80 308 150 332 230 322 320 310 380 334 470 324 560 314 640 332 720 318V335Z" fill="url(#a3b)"/>
-<path d="M640 252C660 232 690 232 708 252 690 272 660 272 640 252ZM708 252L724 236V268Z" fill="#2aa5d8" opacity=".55"/><circle cx="660" cy="248" r="2.6" fill="#fff"/>
-<path d="M600 290C614 276 636 276 648 290 636 304 614 304 600 290ZM648 290L660 280V300Z" fill="#0d5fa6" opacity=".4"/>
-${[[690, 200, 7], [706, 178, 4], [676, 170, 5], [604, 232, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#3cb6e8" stroke-width="1.6" opacity=".7"/>`).join('')}
-<path d="M240 122L254 106H396L410 122 396 138H254Z" fill="#0f4c81"/><path d="M240 122L254 106H396L410 122 396 138H254Z" fill="none" stroke="#7fd0f0" stroke-width="1.4" transform="translate(0 0)"/>`,
-    4: () => `<defs>${lg('a4p', '#fff9f7', '#ffe9ee', 1)}${lg('a4h', '#f6bccb', '#fde3ea')}</defs>
-<rect width="720" height="335" fill="url(#a4p)"/>
-<path d="M0 16C120 4 240 30 360 16 480 2 600 28 720 12V98C600 110 480 90 360 100 240 112 120 90 0 102Z" fill="url(#a4h)"/>
-<path d="M0 30C120 20 240 44 360 30 480 18 600 40 720 26" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none"/>
-<circle cx="91" cy="50" r="35" fill="#fff"/><circle cx="91" cy="50" r="35" fill="none" stroke="#d1708f" stroke-width="2"/>
-${lf(30, 8, 70, .9, '#6dae2a', '#3d8a1b')}${lf(44, 40, 30, .9, '#8cc63f', '#4f9a1e')}${lf(6, 66, 10, .8, '#5fa51f', '#2f7d1f')}${rose(14, 28, 26, '#d6336c', '#a61e4d', '#ffd43b')}${rose(44, 10, 17, '#f783ac', '#d6336c', '#fff3bf')}
-${lf(700, 30, -150, 1, '#6dae2a', '#3d8a1b')}${lf(640, 20, -30, .9, '#8cc63f', '#4f9a1e')}${rose(674, 36, 26, '#d6336c', '#a61e4d', '#ffd43b')}${rose(710, 74, 20, '#f783ac', '#d6336c', '#fff3bf')}${rose(636, 70, 15, '#ffa8c5', '#e64980', '#fff3bf')}
-<path d="M720 190C680 200 640 236 640 290" stroke="#5f8f2a" stroke-width="3" fill="none"/><path d="M590 335C620 300 670 296 720 250" stroke="#5f8f2a" stroke-width="2.6" fill="none"/>
-${lf(700, 205, 160, 1.1, '#6dae2a', '#3d8a1b')}${lf(650, 250, 120, 1, '#8cc63f', '#4f9a1e')}${lf(668, 300, -150, 1, '#6dae2a', '#3d8a1b')}${lf(604, 320, -40, .9, '#8cc63f', '#4f9a1e')}${rose(690, 262, 33, '#d6336c', '#a61e4d', '#ffd43b')}${rose(634, 300, 24, '#f783ac', '#d6336c', '#fff3bf')}${rose(706, 208, 18, '#ffa8c5', '#e64980', '#fff3bf')}
-${lf(0, 296, -50, .9, '#8cc63f', '#4f9a1e')}${lf(18, 335, -70, .9, '#6dae2a', '#3d8a1b')}${rose(12, 318, 24, '#f783ac', '#d6336c', '#fff3bf')}
-<path d="M236 106H414L400 122 414 138H236L250 122Z" fill="#8c1d40"/><path d="M236 106H414L400 122 414 138H236L250 122Z" fill="none" stroke="#f3a6bd" stroke-width="1.2" transform="translate(0 0)" opacity=".7"/>`,
-    5: () => { let r = ''; for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7, c = Math.cos(a), s = Math.sin(a); r += `<path d="M${(668 + c * 32).toFixed(1)} ${(48 + s * 32).toFixed(1)}L${(668 + c * 45).toFixed(1)} ${(48 + s * 45).toFixed(1)}" stroke="#ff8f00" stroke-width="3.4" stroke-linecap="round"/>` } return `<defs>${lg('a5p', '#fffaf0', '#fff1dc', 1)}${lg('a5h', '#ff9f1c', '#ffd166')}${lg('a5s', '#ffe082', '#ffb300', 1)}${lg('a5r', '#e8590c', '#9c2b05')}</defs>
-<rect width="720" height="335" fill="url(#a5p)"/>
-<path d="M0 12C60 2 140 22 220 8 320-6 420 18 520 6 600-2 660 10 720 4V92C650 106 560 84 470 98 360 114 250 88 140 100 80 108 30 96 0 102Z" fill="url(#a5h)"/>
-<path d="M0 40C110 28 200 52 330 38 450 26 560 50 720 34" stroke="#fff" stroke-opacity=".4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M0 70C100 62 220 82 340 68 460 56 580 78 720 64" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M20 88C120 82 200 96 300 88" stroke="#c2410c" stroke-opacity=".25" stroke-width="2" fill="none"/>
-<path d="M0 0H60C48 30 20 50 0 54Z" fill="#e8590c" opacity=".75"/>
-${r}<circle cx="668" cy="48" r="27" fill="url(#a5s)"/><circle cx="668" cy="48" r="27" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
-<circle cx="54" cy="50" r="35" fill="#fff"/><circle cx="54" cy="50" r="35" fill="none" stroke="#e8590c" stroke-width="3"/>
-<path d="M0 270C30 262 56 282 50 306 46 326 20 332 0 335Z" fill="#ffb347" opacity=".5"/><path d="M0 296C20 290 34 304 30 322 28 332 14 335 0 335Z" fill="#e8590c" opacity=".55"/><circle cx="22" cy="300" r="10" fill="#ffd166" opacity=".8"/>
-<path d="M722 150C650 150 588 190 608 250 624 296 690 296 722 272" fill="none" stroke="url(#a5r)" stroke-width="17" stroke-linecap="round"/><path d="M722 168C666 170 622 200 634 244 646 276 690 278 722 258" fill="none" stroke="#ffb347" stroke-width="7" stroke-linecap="round"/><path d="M722 196C690 192 668 208 674 230" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
-<path d="M580 335C600 312 650 312 720 318V335Z" fill="#c2410c" opacity=".85"/>
-<path d="M244 118C246 108 262 104 290 106 320 103 360 104 392 105 404 107 408 114 404 124 408 134 398 140 380 138 340 142 300 139 262 140 248 140 240 130 244 118Z" fill="url(#a5r)"/><path d="M256 112C300 108 340 110 392 110" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" fill="none"/>` },
-    6: () => `<defs>${lg('a6p', '#fbfaff', '#f0edff', 1)}${lg('a6v', '#4c2fb5', '#8e6cf0')}${lg('a6t', '#0d9488', '#2dd4bf')}</defs>
-<rect width="720" height="335" fill="url(#a6p)"/>
-<path d="M0 0H76L44 102H0Z" fill="url(#a6v)"/><path d="M76 0H96L64 102H44Z" fill="url(#a6t)"/><path d="M96 0H104L72 102H64Z" fill="#fbbf24"/>
-<path d="M720 0H626L654 102H720Z" fill="url(#a6v)"/><path d="M626 0H606L634 102H654Z" fill="url(#a6t)"/><path d="M606 0H598L626 102H634Z" fill="#fbbf24"/>
-<path d="M0 100H720" stroke="#8e6cf0" stroke-width="1.4" stroke-opacity=".35"/>
-<circle cx="128" cy="50" r="35" fill="#fff"/><circle cx="128" cy="50" r="35" fill="none" stroke="#8e6cf0" stroke-width="2.6"/>
-${Array.from({ length: 20 }, (_, i) => `<circle cx="${620 + (i % 5) * 18}" cy="${130 + Math.floor(i / 5) * 18}" r="3" fill="#2dd4bf" opacity="${(.7 - Math.floor(i / 5) * .12).toFixed(2)}"/>`).join('')}
-<path d="M720 335V206L630 335Z" fill="url(#a6v)" opacity=".92"/><path d="M720 335V262L668 335Z" fill="url(#a6t)"/><path d="M720 335V300L698 335Z" fill="#fbbf24"/>
-<path d="M0 335V268L66 335Z" fill="url(#a6t)" opacity=".9"/><path d="M0 335V298L36 335Z" fill="url(#a6v)"/>
-<path d="M0 218L18 242 0 266Z" fill="#fbbf24" opacity=".8"/>
-<path d="M246 106H406L394 138H234Z" fill="url(#a6v)"/><path d="M406 106L416 106 404 138H394Z" fill="url(#a6t)"/>` };
-  const DON_W = { 1: 246, 2: 356, 3: 346, 4: 322, 5: 332, 6: 272 };
-  const DON_EM = { 1: '#2f8f2a', 2: '#0b6b4a', 3: '#1e88c9', 4: '#a61e4d', 5: '#d9480f', 6: '#5b3cc4' };
-  const emblem = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="100%" height="100%"><circle cx="30" cy="30" r="27" fill="none" stroke="${c}" stroke-width="3"/><circle cx="30" cy="19" r="5.2" fill="${c}"/><path d="M12 36C20 30 26 31 30 35 34 31 40 30 48 36V45C40 40 34 41 30 45 26 41 20 40 12 45Z" fill="${c}"/></svg>`;
-  const b2 = x => String(x == null ? '' : x).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-  window.donRcptHtml = (t, sn) => {
-    t = t || {}; const I = S.info || {}, al = rcAl(I), amt = +t.amt || 0, n = sn || rcDs(I), z = rcZoom(I), W = DON_W[n];
-    const nm = String(S.inst || ''), en = String(I.en || ''), nl = Math.max([...nm].length, 1), el = Math.max([...en].length, 1);
-    const fs = Math.max(18, Math.min(36, Math.round(W / (nl * .62)))), fe = Math.max(11, Math.min(21, Math.round(W / (el * .62))));
-    const D = String(t.date || ''), dg = D.length >= 10 ? [D[8], D[9], D[5], D[6], D[2], D[3]].map(x => b2(x)) : ['', '', '', '', '', ''];
-    const pur = String(t.cat || '') + (t.note ? ' — ' + t.note : ''), pf = pur.length > 52 ? 11.5 : pur.length > 34 ? 13.5 : 16.5;
-    const amS = tk(amt), af = amS.length > 11 ? 13 : amS.length > 8 ? 15 : 17;
-    const bx = a => a.map(x => `<span>${x}</span>`).join('');
-    return `<div class="dr d${n}" style="--z:${z}"><svg class="dr-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 335" width="720" height="335">${ART[n]()}</svg>
-<div class="dr-lg">${I.logo ? `<img src="${esc(I.logo)}" alt="">` : emblem(DON_EM[n])}</div>
-<div class="dr-nm">${I.ar ? `<div class="ar" dir="rtl">${esc(I.ar)}</div>` : ''}<h1 style="font-size:${fs}px">${esc(nm)}</h1>${en ? `<div class="en" style="font-size:${fe}px">${esc(en)}</div>` : ''}</div>
-<div class="dr-ad">${I.addr ? `<div>${esc(I.addr)}</div>` : ''}${I.ph ? `<div>মোবাইল : ${esc(b2(I.ph))}</div>` : ''}</div>
-<div class="dr-ti">প্রাপ্তি রশিদ</div>
-<div class="dr-no"><i>নং :</i><b>${esc(b2(t.no || ''))}</b></div>
-<div class="dr-dt"><i>তারিখ :</i><em>${bx(dg.slice(0, 2))}</em><em>${bx(dg.slice(2, 4))}</em><em>${bx(dg.slice(4))}</em></div>
-<div class="dr-r" style="top:138px"><i>নাম/Name :</i><b style="text-align:${al}">${esc(t.who || '')}</b></div>
-<div class="dr-r" style="top:174px"><i>ঠিকানা/Address :</i><b style="text-align:${al}">${esc(t.addr || '')}</b></div>
-<div class="dr-r dr-tk" style="top:208px"><i>টাকা/Taka :</i><span class="dr-amt" style="font-size:${af}px">${amS}</span><i>বাবদ/Purpose :</i><b style="text-align:${al};font-size:${pf}px">${esc(pur)}</b></div>
-<div class="dr-r" style="top:250px"><i>কথায়/In Words :</i><b style="text-align:${al}">${takaW(amt)} টাকা মাত্র</b></div>
-<div class="dr-sg" style="left:140px;width:250px"><i>গ্রহণকারী/Receiver :</i><span></span></div>
-<div class="dr-sg" style="left:405px;width:174px"><i>আদায়কারী/Collector :</i><span></span></div>
-${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : ''}</div>`;
+    /* ১ — ডিফল্ট: ফুলেল ঢেউখেলানো নীল */
+    1: () => `<defs>${lg('a1b', '#ffffff', '#d3eafa', 1)}${lg('a1r', '#0b4a8f', '#1d6fc4')}${lg('a1s', '#1e88e5', '#5bc0f8')}</defs>
+<rect width="720" height="330" fill="url(#a1b)"/>
+<g opacity=".18" fill="none" stroke="#5b8fc9" stroke-width="1.4"><circle cx="704" cy="215" r="62"/><circle cx="704" cy="215" r="44"/><circle cx="668" cy="150" r="30"/></g>${st8(704, 215, 28, '#8fb3d9', .2)}${st8(16, 252, 22, '#a6cdee', .28)}
+<rect x="92" y="48" width="420" height="42" rx="8" fill="#fff" opacity=".93"/>
+${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9cc8f2')}${lf(18, 28, -62, 1, '#6aa6e6', '#2d6fc0')}${lf(30, 84, -8, .9, '#e08fb6', '#f5c4d9')}${lf(44, 12, -108, .85, '#e8a1c1', '#c8527f')}${lf(10, 96, 20, .8, '#e8a1c1', '#c8527f')}
+<path d="M0 106H720" stroke="#6fb3d9" stroke-width="1.3"/>
+<rect x="24" y="280" width="640" height="34" rx="17" fill="#bfe3fa"/>
+<rect y="316" width="360" height="14" fill="url(#a1r)"/><rect x="360" y="316" width="360" height="14" fill="url(#a1s)"/>
+<path d="M527 20a6.5 6.5 0 0 1 6.5 6.5c0 5-6.5 11-6.5 11s-6.5-6-6.5-11A6.5 6.5 0 0 1 527 20z" fill="#8a96a3"/><circle cx="527" cy="26.5" r="2.3" fill="#fff"/>`,
+    /* ২ — গোল্ডেন ক্রিম */
+    2: () => `<defs>${lg('a2b', '#fff8e3', '#f6e0a4', 1)}${lg('a2g', '#f2d27a', '#b98a22')}</defs>
+<rect width="720" height="330" fill="url(#a2b)"/>${st8(636, 196, 42, '#c4912a', .1)}${st8(636, 196, 22, '#c4912a', .1)}
+<rect x="6" y="6" width="708" height="318" rx="12" fill="none" stroke="url(#a2g)" stroke-width="2.2"/>
+<rect x="12" y="12" width="696" height="306" rx="9" fill="none" stroke="#d4a72c" stroke-width=".8" stroke-dasharray="3 3"/>
+<rect x="30" y="106" width="660" height="1.8" fill="url(#a2g)"/><rect x="30" y="278" width="660" height="1.8" fill="url(#a2g)"/>`,
+    /* ৩ — আধুনিক নীল */
+    3: () => `<defs>${lg('a3h', '#0a2a63', '#2166c9')}${lg('a3b', '#fafcff', '#e8f1fc', 1)}</defs>
+<rect width="720" height="330" fill="url(#a3b)"/>
+<rect width="720" height="98" fill="url(#a3h)"/><circle cx="650" cy="14" r="92" fill="#fff" opacity=".06"/><circle cx="96" cy="104" r="70" fill="#fff" opacity=".05"/>
+<rect y="98" width="720" height="3" fill="#38bdf8"/>
+<rect y="276" width="720" height="42" fill="#e1edfb"/><rect y="276" width="720" height="1.8" fill="#38bdf8"/>
+<rect y="318" width="720" height="12" fill="#0a2a63"/>`,
+    /* ৪ — ইসলামিক সবুজ */
+    4: () => `<defs>${lg('a4h', '#08502f', '#14854f')}</defs>
+<rect width="720" height="330" fill="#e9f6ee"/><rect width="720" height="100" fill="url(#a4h)"/>${stars('#f2d06b', .13, 24, 72)}
+<rect y="100" width="720" height="3" fill="#e0b84a"/>
+<rect x="20" y="112" width="680" height="156" rx="10" fill="#f4fbf7" stroke="#cfe6da"/>
+<rect y="276" width="720" height="42" fill="#d3eadb"/><rect y="318" width="720" height="12" fill="#08502f"/>`,
+    /* ৫ — মিনিমাল */
+    5: () => `<rect width="720" height="330" fill="#fff"/>
+<rect width="720" height="9" fill="#8b1a2b"/><rect y="321" width="720" height="9" fill="#8b1a2b"/>
+<rect x="10" y="14" width="700" height="300" fill="none" stroke="#555" stroke-width="1.2"/>
+<path d="M10 106H710M10 276H710" stroke="#555" stroke-width="1.2"/>`
   };
+  const DON_EM = { 2: '#c4912a', 3: '#ffffff', 4: '#f2d06b', 5: '#8b1a2b' };
+  const emblem = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="100%" height="100%"><g fill="none" stroke="${c}" stroke-width="3.2" stroke-linejoin="round"><rect x="13" y="13" width="34" height="34"/><rect x="13" y="13" width="34" height="34" transform="rotate(45 30 30)"/></g><circle cx="30" cy="30" r="8" fill="none" stroke="${c}" stroke-width="2.6"/></svg>`;
+  const b2 = x => String(x == null ? '' : x).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const DON_NOTE = 'বিঃদ্রঃ অনুদান দেয়ার পর রিসিট বুঝে নেওয়ার অনুরোধ রইল।';
+  /* ================= রিসিট ডিজাইন ইঞ্জিন — প্রতিটি লেখা/ছবি সরানো, ছোট-বড়, ফন্ট বদলানো যায় ================= */
+  const FFS = [['', 'ডিফল্ট ফন্ট', ''], ['sl', 'সোলায়মান লিপি', "'SolaimanLipi',sans-serif"], ['ns', 'নোটো সান্স বাংলা', "'Noto Sans Bengali',sans-serif"], ['nr', 'নোটো সেরিফ বাংলা', "'Noto Serif Bengali','SolaimanLipi',serif"]].concat(Array.from({ length: 13 }, (_, i) => ['nf' + (i + 1), 'নামের ফন্ট ' + bn(i + 1), "'NF" + (i + 1) + "','SolaimanLipi',sans-serif"]));
+  const FF = {}; FFS.forEach(f => { FF[f[0]] = f[2] });
+  const FSM = {};
+  const LS = tid => { S.info = S.info || {}; const R = S.info.rcL = S.info.rcL || {}; const L = R[tid] = R[tid] || {}; L.ov = L.ov || {}; L.cu = L.cu || []; L.img = L.img || {}; return L };
+  const setP = (tid, id, k, v) => { const L = LS(tid), c = L.cu.find(x => x.id == id); if (c) c[k] = v; else (L.ov[id] = L.ov[id] || {})[k] = v; try { save() } catch (e) { } };
+  const mkLay = (def, tid) => { const L = LS(tid); return def.map(d => Object.assign({}, d, L.ov[d.id] || {})).concat(L.cu.map(c => Object.assign({}, c, { cu: 1 }))) };
+  const EMB = n => 'data:image/svg+xml;utf8,' + encodeURIComponent(emblem(DON_EM[n] || '#8b1a2b'));
+  const imgSrc = (tid, src) => { const I = S.info || {}, im = LS(tid).img || {}; if (im[src]) return im[src]; if (src == 'lg') return I.logo || (/^don[2-5]$/.test(tid) ? EMB(+tid.slice(3)) : ''); if (src == 'wm') return (LS(tid).img || {}).lg || I.logo || ''; if (src == 'sg') return I.rcSig || ''; return '' };
+  const subT = (tx, D, vb) => {
+    const out = [];
+    for (const ln of String(tx == null ? '' : tx).split('\n')) {
+      const ks = [...ln.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+      if (ks.length && ks.every(k => !String(D[k] == null ? '' : D[k]).trim())) continue;
+      out.push(esc(ln).replace(/\{(\w+)\}/g, (m, k) => k in D ? (vb ? '<b>' + esc(D[k]) + '</b>' : esc(D[k])) : m));
+    }
+    return out.join('\n');
+  };
+  const plainT = (tx, D) => String(tx || '').replace(/\{(\w+)\}/g, (m, k) => D[k] == null ? '' : D[k]);
+  const effFs = (e, D, tid) => {
+    let fs = e.fs, len = [...plainT(e.tx, D)].length || 1;
+    if (fs === 'auto' || fs == null) fs = Math.max(16, Math.min(e.fm || 30, Math.round((e.w || 400) / (len * .5))));
+    else if (e.sa) fs = Math.round(fs * (len > e.sa[1] ? .77 : len > e.sa[0] ? .87 : 1) * 2) / 2;
+    FSM[tid + ':' + e.id] = fs; return fs;
+  };
+  const eSt = (e, fs) => {
+    let s = `left:${e.x}px;top:${e.y}px;`;
+    if (e.w != null) s += `width:${e.w}px;`; if (e.h != null) s += `height:${e.h}px;`; if (fs) s += `font-size:${fs}px;`;
+    if (FF[e.ff]) s += `font-family:${FF[e.ff]};`; if (e.c) s += `color:${e.c};`;
+    if (e.b) s += 'font-weight:700;'; else if (e.b === 0 && e.cu) s += 'font-weight:400;';
+    if (e.bg) s += `background:${e.bg};`; if (e.bd) s += `border:${e.bd};`; if (e.r != null) s += `border-radius:${e.r}px;`;
+    if (e.bt) s += 'border-top:1.3px solid currentColor;'; if (e.pd) s += `padding:${e.pd};`; if (e.op != null) s += `opacity:${e.op};`;
+    if (e.hide) s += 'opacity:.28;'; return s;
+  };
+  const jf = a => a == 'center' ? 'center' : a == 'right' ? 'flex-end' : 'flex-start';
+  const elHtml = (e, D, o, tid, ctx) => {
+    if (e.hide && !o.ed) return '';
+    const sel = o.sel == e.id ? ' sel' : '', dd = `data-id="${esc(e.id)}"`;
+    if (e.k == 'fg') return ctx.fg || '';
+    if (e.k == 'i') {
+      const src = imgSrc(tid, e.src);
+      if (!src) return o.ed ? `<div class="dz-e dz-ph${sel}" ${dd} style="${eSt(e)}"><span>${esc(e.nm || 'ছবি')}</span></div>` : '';
+      return `<div class="dz-e dz-im${sel}" ${dd} style="${eSt(e)}"><img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:${e.fit || 'contain'}">${e.fade ? `<i class="dz-fd ${e.fade}"></i>` : ''}</div>`;
+    }
+    if (e.k == 'dt') {
+      const dg = D.dg || [], bx = a => a.map(x => `<span>${x}</span>`).join('');
+      return `<div class="dz-e dz-dt${sel}${e.c ? ' dz-cc' : ''}" ${dd} style="${eSt(e, e.fs || 15)}"><i>${esc(e.lb || '')}</i><em>${bx(dg.slice(0, 2))}</em><em>${bx(dg.slice(2, 4))}</em><em>${bx(dg.slice(4))}</em></div>`;
+    }
+    if (e.k == 'tbl') return ctx.tbl(e, sel, dd);
+    const fs = effFs(e, D, tid);
+    if (e.k == 'f') {
+      return `<div class="dz-e dz-f${e.ul ? ' dz-ul' : ''}${e.c ? ' dz-cc' : ''}${sel}" ${dd} style="${eSt(e, fs)}"><i style="${e.lw ? `flex:0 0 ${e.lw}px` : ''}">${esc(e.lb || '')}</i><b style="text-align:${e.al || o.al || 'left'}">${subT(e.tx, D, 0)}</b></div>`;
+    }
+    const h = subT(e.tx, D, e.vb); if (!h && !o.ed) return '';
+    const al = e.al || 'left', fx = e.h != null ? `display:flex;align-items:center;justify-content:${jf(al)};` : '';
+    return `<div class="dz-e${sel}" ${dd} style="${eSt(e, fs)}text-align:${al};${fx}white-space:${e.nw ? 'nowrap' : 'pre-line'}"><span>${h || '—'}</span></div>`;
+  };
+  /* ---------- বেতন আদায়ের রশিদ (শিক্ষার্থী) ---------- */
+  const SAL_H = 882, SAL_PR = '#0e2f6b';
+  const SAL_TL = () => ({ h: ['ক্র: নং', 'বিবরণ', 'টাকা'], r: RCL.slice(), tot: 'সর্বমোট টাকার পরিমাণ:', wd: 'কথায় :' });
+  const SAL_DEF = () => [
+    { id: 'wm', nm: 'মাঝের জলছাপ (লোগো)', k: 'i', src: 'wm', x: 236, y: 372, w: 250, h: 250, op: .13 },
+    { id: 'tr', nm: 'উপরে ডানের ছবি', k: 'i', src: 'tr', x: 500, y: 6, w: 220, h: 184, fit: 'cover', fade: 'fl' },
+    { id: 'bt', nm: 'নিচের ছবি (প্রতিষ্ঠান)', k: 'i', src: 'bt', x: 0, y: 712, w: 720, h: 170, fit: 'cover', fade: 'ft' },
+    { id: 'fg', k: 'fg' },
+    { id: 'lg', nm: 'লোগো (বামে)', k: 'i', src: 'lg', x: 44, y: 46, w: 120, h: 116 },
+    { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 170, y: 30, w: 420, fs: 17, al: 'center', c: '#222', nw: 1 },
+    { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 130, y: 54, w: 500, fs: 'auto', b: 1, c: '#0b3a85', al: 'center', nw: 1 },
+    { id: 'ad', nm: 'ঠিকানা', k: 't', tx: '{iad}', x: 150, y: 102, w: 460, fs: 15, al: 'center', c: '#222' },
+    { id: 'ph', nm: 'মোবাইল', k: 't', tx: 'মোবা: {ph}', x: 150, y: 124, w: 460, fs: 14.5, al: 'center', c: '#222', b: 1 },
+    { id: 'ti', nm: 'শিরোনাম', k: 't', tx: 'বেতন আদায়ের রশিদ', x: 196, y: 152, w: 330, h: 54, fs: 24, b: 1, al: 'center', c: '#fff', bg: 'var(--pr)', bd: '3px solid #d9a82b', r: 27 },
+    { id: 'no', nm: 'রিসিট নং', k: 't', tx: 'রিসিট নং: {no}', x: 30, y: 203, w: 300, fs: 17, vb: 1 },
+    { id: 'dt', nm: 'তারিখ', k: 't', tx: 'তারিখ: {date}', x: 380, y: 203, w: 310, fs: 17, al: 'right', vb: 1 },
+    { id: 'nm2', nm: 'শিক্ষার্থীর নাম', k: 't', tx: 'নাম : {name}', x: 38, y: 237, w: 390, fs: 17, vb: 1, nw: 1 },
+    { id: 'dp', nm: 'বিভাগ', k: 't', tx: 'বিভাগ : {dept}', x: 450, y: 237, w: 236, fs: 17, vb: 1, nw: 1 },
+    { id: 'rl', nm: 'দাখেলা/রোল নং', k: 't', tx: 'দাখেলা/রোল নং : {roll}', x: 38, y: 272, w: 380, fs: 17, vb: 1 },
+    { id: 'cl', nm: 'শ্রেণী', k: 't', tx: 'শ্রেণী : {cls}', x: 420, y: 272, w: 266, fs: 17, al: 'right', vb: 1 },
+    { id: 'tb', nm: 'বিবরণের ছক (টেবিল)', k: 'tbl', x: 26, y: 316, w: 668, fs: 16, tl: SAL_TL() },
+    { id: 'nt', nm: 'নিচের নীল লেখা (বিঃদ্রঃ)', k: 't', tx: 'বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।', x: 26, y: 664, w: 668, h: 38, fs: 14.5, c: '#fff', bg: 'var(--pr)', r: 10, al: 'center' },
+    { id: 's1', nm: 'মুহতামিমের স্বাক্ষর', k: 't', tx: 'মুহতামিমের স্বাক্ষর', x: 50, y: 722, w: 200, fs: 15, b: 1, al: 'center', bt: 1, c: '#222' },
+    { id: 's2', nm: 'আদায়কারীর স্বাক্ষর', k: 't', tx: 'আদায়কারীর স্বাক্ষর', x: 470, y: 722, w: 200, fs: 15, b: 1, al: 'center', bt: 1, c: '#222' },
+    { id: 'mt', nm: 'পরিশোধের মাধ্যম', k: 't', tx: 'পরিশোধের মাধ্যম: {mt}', x: 222, y: 822, w: 276, h: 40, fs: 16, b: 1, c: '#fff', bg: 'var(--pr)', bd: '2.5px solid #d9a82b', r: 20, al: 'center' }
+  ];
+  const SAL_BG = () => `<defs>${lg('s1', '#cfe7f8', '#f3f9fe', 1)}${lg('sg', '#4db848', '#2f9e44')}</defs>
+<rect width="720" height="882" fill="url(#s1)"/>
+<g fill="#fff" opacity=".6"><ellipse cx="90" cy="60" rx="90" ry="22"/><ellipse cx="330" cy="40" rx="110" ry="18"/><ellipse cx="610" cy="110" rx="100" ry="20"/><ellipse cx="200" cy="150" rx="120" ry="16"/></g>
+${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9a2c')}${lf(-4, 70, 5, 1.1, '#4d9f33', '#2f7d22')}${lf(40, 4, 60, 1.1, '#8fd05a', '#46a32c')}${lf(722, 692, 200, 1.5, '#5fae3b', '#3b8a2a')}${lf(722, 730, 215, 1.2, '#7cc24a', '#3f9a2c')}
+<g fill="none" stroke="#2a6fc4" stroke-linecap="round"><path d="M0 176C70 166 130 176 190 182" stroke-width="2.6"/><path d="M0 184C70 176 130 186 190 190" stroke-width="1.4" opacity=".6"/><path d="M530 182C590 176 650 166 720 176" stroke-width="2.6"/><path d="M530 190C590 186 650 176 720 184" stroke-width="1.4" opacity=".6"/></g>
+<rect x="12" y="190" width="696" height="520" rx="18" fill="#fff" fill-opacity=".93" stroke="#2f78d0" stroke-width="1.6"/>
+<rect x="26" y="230" width="668" height="34" rx="8" fill="#e6f1fc" stroke="#9cc3ea"/><path d="M440 236V258" stroke="#333" stroke-width="1.4"/>
+<path d="M26 302H694" stroke="#2f78d0" stroke-width="1.2"/>`;
+  const SAL_FG = () => `<svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 882" width="720" height="882" style="pointer-events:none"><path d="M0 800C150 790 260 840 420 850S640 820 720 790V882H0Z" fill="#4db848"/><path d="M0 830C160 815 300 855 460 852S660 830 720 812V882H0Z" fill="#1e88e5"/><path d="M0 858C200 842 360 872 540 862S680 850 720 846V882H0Z" style="fill:var(--pr)"/></svg>`;
+  window.rcptHtml = (L, s, o) => {
+    o = o || {}; s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I), tid = 'sal', LY = LS(tid);
+    const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid;
+    const D = { inst: S.inst || '', ar: I.ar || '', iad: I.addr || '', ph: I.ph || '', no: String(t0.no || '—'), date: t0.date ? dt(t0.date) : '—', name: s.name || t0.who || '', dept: s.dept || s.div || '', roll: [s.sno, s.roll].filter(Boolean).join(' / '), cls: s.cls || '', mt: meth + (trx ? (meth ? ' · ' : '') + 'TrxID: ' + trx : '') };
+    const lab = (i, r, tl) => {
+      const cu = tl.r[i] && tl.r[i] !== RCL[i] ? tl.r[i] : null, d = r.d.join(', ');
+      if (i == 0 || i == 1) return (d ? d + ' ' : '') + (cu || RCL[i]);
+      if (i == 2) return cu ? cu + (d ? ' — ' + d : '') : (d ? 'পরীক্ষার ফি — ' + d : RCL[2]);
+      if (i == 6) return cu ? cu + (d ? ' — ' + d : '') : (d ? 'বিবিধ — ' + d : 'বিবিধ');
+      return cu || RCL[i];
+    };
+    const tbl = (e, sel, dd) => {
+      const tl = Object.assign(SAL_TL(), e.tl || {}), rh = Math.round(34 * (e.fs || 16) / 16);
+      return `<div class="dz-e dz-tb${sel}" ${dd} style="${eSt(e, e.fs || 16)}"><table><colgroup><col style="width:11.4%"><col style="width:71.4%"><col style="width:17.2%"></colgroup><thead><tr style="height:${rh}px"><th>${esc(tl.h[0])}</th><th>${esc(tl.h[1])}</th><th>${esc(tl.h[2])}</th></tr></thead><tbody>${R.map((r, i) => `<tr class="${r.u ? 'u' : ''}" style="height:${rh}px"><td>${bn(String(i + 1).padStart(2, '0'))}</td><td style="text-align:${al}"><span class="dz-star">★</span>${esc(lab(i, r, tl))}</td><td>${r.u ? tk(r.a) : ''}</td></tr>`).join('')}</tbody><tfoot><tr class="tt" style="height:${rh}px"><td colspan="2">${esc(tl.tot)}</td><td>${tk(tot)}</td></tr><tr class="wd" style="height:${rh - 2}px"><td colspan="3">${esc(tl.wd)} ${takaW(tot)} টাকা মাত্র।</td></tr></tfoot></table></div>`;
+    };
+    const els = mkLay(SAL_DEF(), tid), ctx = { fg: SAL_FG(), tbl }, oo = { ed: o.ed, sel: o.sel, al };
+    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PR}"><svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 882" width="720" height="882" style="pointer-events:none">${SAL_BG()}</svg>${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
+  };
+  /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
+  const donDef = n => {
+    const hd = n == 5 ? 10 : 0, adX = n == 2 || n == 5 ? 496 : 516, nx = n == 1 ? 92 : 96, nw = n == 1 ? 420 : 412;
+    return [
+      Object.assign({ id: 'lg', nm: 'লোগো', k: 'i', src: 'lg', fit: 'contain' }, n == 1 ? { x: 14, y: 14, w: 66, h: 66 } : { x: 22, y: 16 + hd / 2, w: 68, h: 68 }),
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: nx, y: 18 + hd, w: nw, fs: 21, b: 1, c: 'var(--ar)', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: nx, y: (n == 1 ? 50 : 46) + hd, w: nw, fs: 'auto', b: 1, c: 'var(--nm)', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা ও মোবাইল (উপরে)', k: 't', tx: '{iad}\nমোবাঃ {ph}', x: adX, y: 36, w: 190, fs: 12.5, sa: [44, 999], b: 1, c: 'var(--ad)', bg: 'var(--abg)', bd: '1px solid var(--abd)', r: 4, pd: '5px 10px' },
+      { id: 'no', nm: 'রিসিট নং', k: 'f', lb: 'রিসিট নং :', tx: '{no}', x: 40, y: 116, w: 260, h: 28, fs: 15 },
+      { id: 'dt', nm: 'তারিখ (ঘরসহ)', k: 'dt', lb: 'তারিখ :', x: 462, y: 114, fs: 15 },
+      { id: 'r1l', nm: 'দাতার নাম', k: 'f', lb: 'দাতার নাম:', lw: 98, tx: '{who}', x: 40, y: 150, w: 410, h: 32, fs: 15, sa: [34, 48], ul: 1 },
+      { id: 'r1r', nm: 'মাধ্যম', k: 'f', lb: 'মাধ্যম:', lw: 52, tx: '{method}', x: 476, y: 150, w: 210, h: 32, fs: 15, ul: 1 },
+      { id: 'r2l', nm: 'দাতার ঠিকানা', k: 'f', lb: 'ঠিকানা:', lw: 98, tx: '{addr}', x: 40, y: 190, w: 410, h: 32, fs: 15, sa: [34, 48], ul: 1 },
+      { id: 'r2r', nm: 'খাত', k: 'f', lb: 'খাত :', lw: 52, tx: '{cat}', x: 476, y: 190, w: 210, h: 32, fs: 15, sa: [22, 40], ul: 1 },
+      { id: 'r3l', nm: 'পরিমান কথায়', k: 'f', lb: 'পরিমান কথায়:', lw: 98, tx: '{words}', x: 40, y: 230, w: 410, h: 32, fs: 15, sa: [30, 44], ul: 1 },
+      { id: 'r3r', nm: 'অংকে', k: 'f', lb: 'অংকে:', lw: 52, tx: '{am}', x: 476, y: 230, w: 210, h: 32, fs: 15, ul: 1 },
+      { id: 'ft', nm: 'নিচের বিঃদ্রঃ লেখা', k: 't', tx: '{fn}', x: 40, y: 281, w: 470, h: 32, fs: 14.5, sa: [62, 80], c: 'var(--lb)', nw: 1 },
+      { id: 'sl', nm: 'স্বাক্ষর লেখা', k: 't', tx: 'স্বাক্ষরঃ-', x: 526, y: 281, w: 60, h: 32, fs: 15, c: 'var(--lb)', nw: 1 },
+      { id: 'sg', nm: 'স্বাক্ষরের ছবি', k: 'i', src: 'sg', x: 584, y: 268, w: 110, h: 46, fit: 'contain' }
+    ];
+  };
+  window.donRcptHtml = (t, sn, o) => {
+    o = o || {}; t = t || {}; const I = S.info || {}, al = rcAl(I), amt = +t.amt || 0, n = sn || rcDs(I), tid = 'don' + n;
+    const dd = String(t.date || ''), dg = dd.length >= 10 ? [dd[8], dd[9], dd[5], dd[6], dd[2], dd[3]].map(x => b2(x)) : ['', '', '', '', '', ''];
+    const D = { inst: S.inst || '', ar: I.ar || '', iad: String(I.addr || '').trim(), ph: b2(String(I.ph || '').trim()), no: b2(t.no || ''), who: String(t.who || ''), method: t.method || '', addr: String(t.addr || ''), cat: String(t.cat || '') + (t.note ? ' — ' + t.note : ''), words: takaW(amt) + ' টাকা মাত্র', am: b2(amt.toLocaleString('en-IN')) + '/-', fn: String(I.rcNote || '').trim() || DON_NOTE, dg };
+    const els = mkLay(donDef(n), tid), oo = { ed: o.ed, sel: o.sel, al };
+    return `<div class="dz d${n}${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)}"><svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" style="pointer-events:none">${ART[n]()}</svg>${els.map(e => elHtml(e, D, oo, tid, {})).join('')}</div>`;
+  };
+  /* ---------- সেটিংসের ডিজাইন এডিটর ---------- */
+  const SEL = { sal: '', don: '' };
+  const tidOf = ty => ty == 'sal' ? 'sal' : 'don' + rcDs();
+  const defOf = ty => ty == 'sal' ? SAL_DEF() : donDef(rcDs());
+  const curEl = ty => { const id = SEL[ty]; return id ? mkLay(defOf(ty), tidOf(ty)).find(e => e.id == id) : null };
+  const SAL_SAMPLE = () => ({ L: [{ no: '১০১', date: today(), amt: 500, month: today().slice(0, 7), ftype: 'salary', method: 'নগদ' }], s: { name: 'নমুনা শিক্ষার্থী', cls: '২য় শ্রেণী', roll: '১২', sno: '৫', dept: 'হিফজ' } });
+  const PH = { sal: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {no} রিসিট নং · {date} তারিখ · {name} নাম · {dept} বিভাগ · {roll} রোল · {cls} শ্রেণী · {mt} মাধ্যম', don: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {no} নং · {who} দাতা · {addr} দাতার ঠিকানা · {method} মাধ্যম · {cat} খাত · {words} কথায় · {am} অংকে · {fn} নিচের লেখা' };
+  const rcEdIn = ty => {
+    const tid = tidOf(ty), L = LS(tid), isS = ty == 'sal', H = isS ? SAL_H : 330, e = curEl(ty);
+    if (SEL[ty] && !e) SEL[ty] = '';
+    const k = Math.min(1, (Math.min(document.documentElement.clientWidth || 400, 760) - 46) / 720);
+    const pv = isS ? (() => { const x = SAL_SAMPLE(); return rcptHtml(x.L, x.s, { ed: 1, sel: SEL[ty] }) })() : donRcptHtml(DON_SAMPLE(), null, { ed: 1, sel: SEL[ty] });
+    const A = (f, a, lbl, cls) => `<button type="button" class="btn s ${cls || 'o'}" onclick="${f}('${ty}'${a ? ',' + a : ''})">${lbl}</button>`;
+    let tb;
+    if (!e) tb = '<p class="em" style="text-align:left">কোনো লেখা বা ছবিতে একবার ট্যাপ করুন — নির্বাচন হবে। নির্বাচিত লেখা আঙুল দিয়ে টেনে সরানো যাবে, নিচের বাটন দিয়েও সূক্ষ্মভাবে সরানো, ছোট-বড়, ফন্ট ও রং বদলানো যাবে।</p>';
+    else {
+      const fs = FSM[tid + ':' + e.id] || e.fs || 15, isI = e.k == 'i', isT = e.k == 't' || e.k == 'f', S1 = (key, d, l) => A('rcEdN', `'${key}',${d}`, l);
+      const tl = e.k == 'tbl' ? Object.assign(SAL_TL(), e.tl || {}) : null;
+      tb = `<div class="rce-nm">নির্বাচিত: <b>${esc(e.nm || 'নতুন লেখা')}</b></div>
+${e.k == 't' ? `<label>লেখা<textarea rows="2" onchange="rcEdSet('${ty}','tx',this.value)">${esc(e.tx || '')}</textarea></label>` : ''}
+${e.k == 'f' ? `<label>নাম (লেবেল)<input value="${esc(e.lb || '')}" onchange="rcEdSet('${ty}','lb',this.value)"></label><label>মান<input value="${esc(e.tx || '')}" onchange="rcEdSet('${ty}','tx',this.value)"></label>` : ''}
+${e.k == 'dt' ? `<label>নাম (লেবেল)<input value="${esc(e.lb || '')}" onchange="rcEdSet('${ty}','lb',this.value)"></label>` : ''}
+${isT ? `<small class="rce-ph">ব্যবহারযোগ্য চিহ্ন: ${PH[ty]}</small>` : ''}
+${isI ? `<label>ছবি বদলান<input type="file" accept="image/*" onchange="rcEdImg('${ty}',this)"></label><div class="rce-rw">${A('rcEdImgDel', '', 'ছবি মুছে ডিফল্টে ফিরুন')}</div>` : ''}
+${!isI ? `<div class="rce-rw"><span>লেখার সাইজ</span>${S1('fs', -1, 'A−')}<b>${bn(fs)}</b>${S1('fs', 1, 'A+')}${e.k != 'dt' ? `<span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}` : ''}</div>` : `<div class="rce-rw"><span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}<span>উচ্চতা</span>${S1('h', -10, '−')}${S1('h', 10, '+')}</div>`}
+<div class="rce-rw"><span>সরান</span>${A('rcEdM', '-2,0', '◀')}${A('rcEdM', '0,-2', '▲')}${A('rcEdM', '0,2', '▼')}${A('rcEdM', '2,0', '▶')}${A('rcEdM', '-10,0', '⏪')}${A('rcEdM', '0,-10', '⏫')}${A('rcEdM', '0,10', '⏬')}${A('rcEdM', '10,0', '⏩')}</div>
+${!isI && e.k != 'tbl' ? `<div class="rce-rw"><select onchange="rcEdSet('${ty}','ff',this.value)">${FFS.map(f => `<option value="${f[0]}" ${(e.ff || '') == f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select>${A('rcEdTog', "'b'", e.b ? '<b>B</b> বোল্ড ✓' : '<b>B</b> বোল্ড', e.b ? '' : 'o')}</div>
+<div class="rce-rw">${[['left', '⬅'], ['center', '↔'], ['right', '➡']].map(a => A('rcEdSet', `'al','${a[0]}'`, a[1], (e.al || 'left') == a[0] ? '' : 'o')).join('')}<input type="color" value="${/^#[0-9a-f]{6}$/i.test(e.c || '') ? e.c : '#000000'}" onchange="rcEdSet('${ty}','c',this.value)">${A('rcEdSet', "'c',''", 'রং মুছুন')}</div>` : ''}
+${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</small>${[0, 1, 2].map(i => `<input value="${esc(tl.h[i])}" onchange="rcEdTl('${ty}','h',${i},this.value)">`).join('')}${tl.r.map((x, i) => `<input value="${esc(x)}" onchange="rcEdTl('${ty}','r',${i},this.value)">`).join('')}<input value="${esc(tl.tot)}" onchange="rcEdTl('${ty}','tot',0,this.value)"><input value="${esc(tl.wd)}" onchange="rcEdTl('${ty}','wd',0,this.value)"></div>` : ''}
+<div class="rce-rw">${A('rcEdTog', "'hide'", e.hide ? '👁 দেখান' : '🙈 লুকান')}${e.cu ? A('rcEdDel', '', '🗑 মুছুন') : A('rcEdOne', '', '↺ এটি ডিফল্টে')}</div>`;
+    }
+    return `<b>${isS ? '🧾 বেতন আদায়ের রশিদ সেটিংস' : '💰 দান / আয়ের রিসিট সেটিংস'}</b>
+${isS ? '' : `<label>ডিজাইন (৫টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${donRcptPicker()}`}
+<div class="rce" data-t="${ty}" style="width:${Math.round(720 * k)}px;height:${Math.round(H * k)}px"><div style="width:720px;height:${H}px;transform:scale(${k});transform-origin:0 0" data-k="${k}">${pv}</div></div>
+<div class="rce-tb">${tb}</div>
+<div class="rce-rw">${A('rcEdAdd', '', '＋ নতুন লেখা যোগ', '')}${A('rcEdReset', '', '↺ সব ডিফল্টে ফিরুন')}${isS ? `<span>মূল রং</span><input type="color" value="${L.col || SAL_PR}" onchange="rcEdCol(this.value)">` : ''}</div>
+<p class="em" style="text-align:left">${isS ? 'ছবি (লোগো, উপরের ডানের ছবি, নিচের প্রতিষ্ঠানের ছবি, জলছাপ) প্রতিটিতে ট্যাপ করে বদলানো যায়। ' : ''}মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে বদলাবে।</p>`;
+  };
+  const rcEdRefresh = ty => { const c = document.querySelector('.rce-card[data-k="' + ty + '"]'); if (c) c.innerHTML = rcEdIn(ty) };
+  window.rcEdUI = ty => `<div class="card rce-card" data-k="${ty}">${rcEdIn(ty)}</div>`;
+  const chg = (ty, f) => { const e = curEl(ty); if (!e) return; f(e, tidOf(ty)); rcEdRefresh(ty) };
+  window.rcEdSet = (ty, k, v) => chg(ty, (e, t) => setP(t, e.id, k, v));
+  window.rcEdTog = (ty, k) => chg(ty, (e, t) => setP(t, e.id, k, e[k] ? 0 : 1));
+  window.rcEdN = (ty, k, d) => chg(ty, (e, t) => { let v = k == 'fs' ? (FSM[t + ':' + e.id] || e.fs || 15) : (e[k] || (k == 'h' ? 30 : 100)); v = Math.round((+v + d) * 10) / 10; v = Math.max(k == 'fs' ? 6 : 10, v); setP(t, e.id, k, v); if (k == 'fs') setP(t, e.id, 'sa', 0) });
+  window.rcEdM = (ty, dx, dy) => chg(ty, (e, t) => { setP(t, e.id, 'x', Math.round((+e.x + dx) * 10) / 10); setP(t, e.id, 'y', Math.round((+e.y + dy) * 10) / 10) });
+  window.rcEdTl = (ty, g, i, v) => chg(ty, (e, t) => { const tl = Object.assign(SAL_TL(), e.tl || {}); tl.h = tl.h.slice(); tl.r = tl.r.slice(); if (g == 'h' || g == 'r') tl[g][i] = v; else tl[g] = v; setP(t, e.id, 'tl', tl) });
+  window.rcEdDel = ty => chg(ty, (e, t) => { const L = LS(t); L.cu = L.cu.filter(x => x.id != e.id); SEL[ty] = ''; try { save() } catch (x) { } });
+  window.rcEdOne = ty => chg(ty, (e, t) => { delete LS(t).ov[e.id]; try { save() } catch (x) { } });
+  window.rcEdAdd = ty => { const t = tidOf(ty), id = 'u' + Date.now().toString(36); LS(t).cu.push({ id, nm: 'নতুন লেখা', k: 't', tx: 'নতুন লেখা', x: 60, y: 60, w: 200, fs: 16, c: '#222' }); SEL[ty] = id; try { save() } catch (e) { } rcEdRefresh(ty) };
+  window.rcEdReset = ty => { if (!confirm('এই রিসিটের সব পরিবর্তন (লেখা, অবস্থান, ছবি, রং) মুছে ডিফল্টে ফিরবে। এগিয়ে যাবেন?')) return; const R = (S.info = S.info || {}).rcL = S.info.rcL || {}; delete R[tidOf(ty)]; SEL[ty] = ''; try { save() } catch (e) { } rcEdRefresh(ty) };
+  window.rcEdCol = v => { LS('sal').col = v; try { save() } catch (e) { } rcEdRefresh('sal') };
+  window.rcEdImg = async (ty, inp) => {
+    const e = curEl(ty); if (!e || !inp.files[0]) return; const big = e.src == 'tr' || e.src == 'bt', g = await imgFit(inp.files[0], big ? 'img' : 'logo', big ? 1 : 2);
+    if (!g) { inp.value = ''; return } LS(tidOf(ty)).img[e.src] = g; try { save() } catch (x) { } rcEdRefresh(ty);
+  };
+  window.rcEdImgDel = ty => chg(ty, (e, t) => { delete LS(t).img[e.src]; try { save() } catch (x) { } });
+  /* টেনে সরানো: প্রথম ট্যাপে নির্বাচন, নির্বাচিতটি আবার ধরে টানলে সরে */
+  if (!window.__rcDrag) {
+    window.__rcDrag = 1; let dr = null;
+    document.addEventListener('pointerdown', ev => {
+      const el = ev.target.closest && ev.target.closest('.rce [data-id]'); if (!el) return;
+      const box = el.closest('.rce'), ty = box.dataset.t, id = el.dataset.id;
+      if (SEL[ty] !== id) { SEL[ty] = id; rcEdRefresh(ty); return }
+      const e = curEl(ty); if (!e) return; const k = +box.firstChild.dataset.k || 1;
+      dr = { ty, el, x0: +e.x, y0: +e.y, sx: ev.clientX, sy: ev.clientY, k, id }; try { el.setPointerCapture(ev.pointerId) } catch (x) { } ev.preventDefault();
+    });
+    document.addEventListener('pointermove', ev => { if (!dr) return; dr.dx = (ev.clientX - dr.sx) / dr.k; dr.dy = (ev.clientY - dr.sy) / dr.k; dr.el.style.left = (dr.x0 + dr.dx) + 'px'; dr.el.style.top = (dr.y0 + dr.dy) + 'px' });
+    const up = () => { if (!dr) return; const d = dr; dr = null; if (d.dx == null) return; const t = tidOf(d.ty); setP(t, d.id, 'x', Math.round(d.x0 + d.dx)); setP(t, d.id, 'y', Math.round(d.y0 + d.dy)); rcEdRefresh(d.ty) };
+    document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  }
   window.donRcptPdf = async () => {
     const t = window.__donT || {}; if (!t.id) return;
     const no = String(t.no || '').replace(/[^A-Za-z0-9_-]/g, '') || today();

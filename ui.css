@@ -335,3 +335,19 @@ table th{color:var(--ink)}
 .svt small{display:inline;color:var(--m);font-size:11px}
 .svt b{font-size:13px}
 .svr{align-items:flex-start}
+
+/* ---------- সেটিংস: ড্রপডাউন শিরোনাম ---------- */
+details.acc{padding:0;overflow:hidden}
+details.acc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:15px 16px;cursor:pointer;font-weight:800;font-size:16px;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::marker{content:''}
+details.acc .acci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--p) 12%,var(--c));flex:none}
+details.acc .acct{flex:1}
+details.acc .accar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--p) 10%,transparent);transition:transform .25s,background .2s}
+details.acc .accar::before{content:'';width:9px;height:9px;border-right:2.5px solid var(--p);border-bottom:2.5px solid var(--p);transform:rotate(45deg) translate(-2px,-2px)}
+details.acc[open]>summary{border-bottom:1px solid var(--b)}
+details.acc[open] .accar{transform:rotate(180deg);background:color-mix(in srgb,var(--p) 18%,transparent)}
+details.acc .accb{padding:14px 16px 16px}
+details.acc .accb>.card{background:none;border:0;box-shadow:none;padding:0;margin:0 0 14px;border-radius:0}
+details.acc .accb>.card:last-child{margin-bottom:0}
+details.acc:not(.keep) .accb>.card>b:first-child{display:none}
