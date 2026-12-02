@@ -26,8 +26,12 @@ const NI={
  arrow:L('<path d="M5 12h14M13 6l6 6-6 6"/>','stroke-width="2.6"'),
  pin:L('<path d="M12 21s7-6.2 7-11.2A7 7 0 005 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/>'),
  phone:L('<path d="M5 3.5h3.5l1.8 4.5-2.2 1.4a11 11 0 005.5 5.5L15 12.700l4.5 1.800V18a2 2 0 01-2 2C9.700 20 4 14.300 4 6.500a2 2 0 011-3z"/>'),
- cal:L('<rect x="3.5" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/><path d="M8 14h2M12 14h2M16 14h.01M8 17.500h2M12 17.500h2"/>')
+ cal:L('<rect x="3.5" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/><path d="M8 14h2M12 14h2M16 14h.01M8 17.500h2M12 17.500h2"/>'),
+ portal:L('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="10.3" r="2.2"/><path d="M5.3 16c.6-2 2-3 3.2-3s2.6 1 3.2 3"/><path d="M14 9h6M14 12.5h4M14 16h5"/>'),
+ homework:L('<path d="M4 5.5c2-1.3 5-1.3 7 0v13c-2-1.3-5-1.3-7 0z"/><path d="M20 5.5c-2-1.3-5-1.3-7 0v13c2-1.3 5-1.3 7 0z"/>'),
+ support:L('<path d="M4 13v-1a8 8 0 0116 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M20 19v1a3 3 0 01-3 3h-3"/>')
 };
+NI.settings=NI.setup; NI.notifs=NI.bell;
 
 /* রঙিন কার্ড-আইকন (SVG, defs নিচে #uiDefs) */
 const IC={

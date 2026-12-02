@@ -1290,8 +1290,25 @@ function demoStart() {
   page = 'dash'; try { history.replaceState(history.state, '', '#dash') } catch (e) { }
   try { rcls = 'প্রথম শ্রেণি' } catch (e) { } render(); demoBar(); setTimeout(demoBar, 400);
 }
+/* শিক্ষার্থী পোর্টালের ডেমো: নমুনা শিক্ষার্থীর চোখে পোর্টাল (হোম, হাজিরা, ফি, রুটিন, ফলাফল) — নেটওয়ার্ক লাগে না */
+function demoStuStart() {
+  demoClean();
+  const D = demoData(); S = Object.assign(JSON.parse(SDEF), D); S.homework = S.homework || [];
+  const s = S.students.find(x => x.cls === 'প্রথম শ্রেণি') || S.students[0], ago = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10) };
+  S.homework = [{ id: 'dh1', cls: s.cls, sub: 'গণিত', t: 'যোগ-বিয়োগের অনুশীলনী', b: 'পৃষ্ঠা ১২–১৪ এর সব অঙ্ক খাতায় করে আনবে।', due: ago(-2), date: ago(0) }, { id: 'dh2', cls: s.cls, sub: 'কুরআন', t: 'সূরা ফীল মুখস্থ', b: 'আগামী ক্লাসে শুনানো হবে।', due: ago(-1), date: ago(1) }];
+  const pj = JSON.parse(JSON.stringify(portalOf(s)));
+  try { const ex = (D.exams || [])[0], mk = ex && ex.marks && ex.marks[s.id]; if (mk) { const subs = ex.subs.map((b, j) => ({ n: b.n, m: b.m, raw: String(mk[j] || '') })), tot = subs.reduce((a, b) => a + (+b.raw || 0), 0), full = subs.reduce((a, b) => a + b.m, 0), p = full ? tot / full * 100 : 0; pj.results = [{ name: ex.name, year: ex.year, pub: 1, subs, tot, full, p, g: p >= 80 ? 'A+' : p >= 70 ? 'A' : p >= 60 ? 'A-' : p >= 50 ? 'B' : 'C', fail: false, pos: 1 }] } } catch (e) { }
+  CTX = { uid: 'demostu', em: 'student@demo.ilmora.app', name: s.name, role: 'student', tid: 'demo', sid: s.id, demo: 1, mc: false, vf: true };
+  TM = { id: 'demo', name: D.inst, st: 'active', plan: 'super', exp: 0, own: 'demo' };
+  PLANS = null; MEM = null; CC = { key: CC.key, pid: CC.pid }; SESSPW = '';
+  TN = 'demo'; SAF = 0; SE = ''; K = tKey('demo') + ':stu:demostu'; syReset();
+  S = Object.assign(JSON.parse(SDEF), { inst: D.inst, info: D.info, theme: '', notices: D.notices, students: [pj.s], tx: pj.fees, _portal: pj.results || [], _pj: pj, _hw: (pj.hw || []).map(h => Object.assign({ cls: s.cls }, h)), _cl: null, sup: [] });
+  ls.s(K, JSON.stringify(S));
+  page = 'dash'; try { history.replaceState(history.state, '', '#dash') } catch (e) { }
+  render(); demoBar(); setTimeout(demoBar, 400);
+}
 function demoToReg() { logout(); setTimeout(() => FBX.regUI(), 50) }
-W.demoStart = demoStart; W.demoToReg = demoToReg;
+W.demoStart = demoStart; W.demoStuStart = demoStuStart; W.demoToReg = demoToReg;
 ['memAdd', 'memEdit', 'memSave', 'memReset', 'memToggle', 'memDel', 'cpw', 'payReq', 'resync', 'wipe', 'cfPut'].forEach(k => { const o = W.FBX[k]; if (typeof o !== 'function') return; W.FBX[k] = function (...a) { if (CTX && CTX.demo) { const e = a[0]; if (e && e.preventDefault) e.preventDefault(); toast('ডেমোতে এটি বন্ধ — নিবন্ধন করলে চালু হবে'); return false } return o.apply(this, a) } });
 
 /* portal.js আলাদা <script>-এ, এই IIFE-এর বাইরে লোড হয়; নিচের জিনিসগুলো portal.js সরাসরি (বিনা FBX./window. প্রিফিক্সে) ব্যবহার করে,
