@@ -400,3 +400,46 @@ body.stu-only .top .bell{display:none}
 .sx-hw{margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
 .sx-hh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sx-hw p{margin:0;line-height:1.7;color:var(--t)}
+
+/* ===== হোম: নামের নিচের ৪টি তথ্য — ছোট ও সুন্দর একটি স্ট্রিপ ===== */
+.sx-g2{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:0!important;margin:10px 0 12px!important;padding:10px 2px!important;background:var(--c)!important;border:1px solid var(--b)!important;border-radius:20px!important;box-shadow:0 4px 14px rgba(15,60,80,.08)!important}
+.sx-g2 .sx-s{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:2px 2px!important;gap:3px!important;min-width:0}
+.sx-g2 .sx-s+.sx-s{border-inline-start:1px solid var(--b)!important}
+.sx-g2 .sx-ic{width:32px!important;height:32px!important;border-radius:11px!important;font-size:16px!important;margin:0 0 2px!important}
+.sx-g2 .sx-s small{font-size:.66em!important;line-height:1.2}
+.sx-g2 .sx-s b{font-size:.9em!important}
+.sx-g2 .sx-s b.sx-sv{font-size:.74em!important}
+/* বেতন ও পরীক্ষার ফির গ্রিড: প্রতি ৪ মাস + ১টি ফি-ঘর */
+.sx-mc.t5{grid-template-columns:repeat(5,1fr)!important}
+.sx-mc .ft{border:1.5px dashed var(--gold)!important}
+.sx-lg .ft{color:var(--gold);font-weight:700}
+/* ===== রিসিট (রশিদ) ===== */
+.rc{width:720px;background:#fff;color:#1b2a4a;padding:14px;box-sizing:border-box}
+.rc-in{border:2px solid #1f2d5c;border-radius:14px;padding:18px 20px 14px;background:linear-gradient(#fff,#f7f9fd)}
+.rc-hd{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center}
+.rc-hd img{height:70px;width:auto}
+.rc-hd h1{margin:0;font-size:30px;color:#1f2d5c;line-height:1.25}
+.rc-hd p{margin:2px 0;font-size:15px;color:#33406b}
+.rc-ar{font-size:20px;color:#1f2d5c;margin-bottom:2px}
+.rc-pill{text-align:center;margin:12px 0}
+.rc-pill span{display:inline-block;background:#1f2d5c;color:#fff;font-weight:700;font-size:20px;padding:6px 38px;border-radius:30px 30px 30px 6px}
+.rc-mt,.rc-f{display:flex;justify-content:space-between;gap:16px;margin:8px 0;font-size:16px}
+.rc-mt b{font-size:22px}
+.rc-f>div{flex:1;display:flex;gap:6px;align-items:baseline;border-bottom:1.5px dotted #55617f;padding-bottom:2px}
+.rc-f i{font-style:normal;white-space:nowrap;color:#33406b}
+.rc-t{width:100%;border-collapse:collapse;margin-top:10px;font-size:16px}
+.rc-t th,.rc-t td{border:1.5px solid #1f2d5c;padding:6px 8px;color:#1b2a4a}
+.rc-t th{background:#e8edf8;text-align:center}
+.rc-t td:first-child{width:62px;text-align:center}
+.rc-t td:last-child,.rc-t th:last-child{width:130px;text-align:right}
+.rc-t tbody tr:nth-child(even) td{background:#f1f4fb}
+.rc-t .rc-e{color:#8791ab}
+.rc-t tfoot td{font-weight:700;background:#e8edf8}
+.rc-star{color:#1f2d5c;margin-right:6px}
+.rc-nt{background:#1f2d5c;color:#fff;border-radius:6px;padding:8px 12px;margin-top:12px;font-size:15px}
+.rc-sg{display:flex;justify-content:space-between;margin-top:34px;font-size:15px}
+.rc-sg div{border-top:1.5px solid #55617f;padding-top:4px;min-width:200px;text-align:center}
+.rc-ft{margin:10px 0 0;font-size:12.5px;color:#6b7694;text-align:center}
+.rcw{overflow-x:auto;border-radius:12px}
+.rc-ac{margin-top:10px;display:flex;gap:8px}.rc-ac .btn{flex:1}
+@media(max-width:640px){.rcw .rc{zoom:.5}}

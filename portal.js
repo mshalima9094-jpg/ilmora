@@ -41,24 +41,87 @@
     return '';
   };
   window.sxPrevPaid = (P, m) => !sxPrevPaid(P, m);
+  /* ================= রিসিট (রশিদ) — মাদরাসার বেতন আদায়ের রশিদের নমুনা অনুযায়ী ================= */
+  const BW = 'শূন্য,এক,দুই,তিন,চার,পাঁচ,ছয়,সাত,আট,নয়,দশ,এগারো,বারো,তেরো,চৌদ্দ,পনেরো,ষোল,সতেরো,আঠারো,ঊনিশ,বিশ,একুশ,বাইশ,তেইশ,চব্বিশ,পঁচিশ,ছাব্বিশ,সাতাশ,আটাশ,ঊনত্রিশ,ত্রিশ,একত্রিশ,বত্রিশ,তেত্রিশ,চৌত্রিশ,পঁয়ত্রিশ,ছত্রিশ,সাঁইত্রিশ,আটত্রিশ,ঊনচল্লিশ,চল্লিশ,একচল্লিশ,বিয়াল্লিশ,তেতাল্লিশ,চুয়াল্লিশ,পঁয়তাল্লিশ,ছেচল্লিশ,সাতচল্লিশ,আটচল্লিশ,ঊনপঞ্চাশ,পঞ্চাশ,একান্ন,বাহান্ন,তিপ্পান্ন,চুয়ান্ন,পঞ্চান্ন,ছাপ্পান্ন,সাতান্ন,আটান্ন,ঊনষাট,ষাট,একষট্টি,বাষট্টি,তেষট্টি,চৌষট্টি,পঁয়ষট্টি,ছেষট্টি,সাতষট্টি,আটষট্টি,ঊনসত্তর,সত্তর,একাত্তর,বাহাত্তর,তিয়াত্তর,চুয়াত্তর,পঁচাত্তর,ছিয়াত্তর,সাতাত্তর,আটাত্তর,ঊনআশি,আশি,একাশি,বিরাশি,তিরাশি,চুরাশি,পঁচাশি,ছিয়াশি,সাতাশি,আটাশি,ঊননব্বই,নব্বই,একানব্বই,বিরানব্বই,তিরানব্বই,চুরানব্বই,পঁচানব্বই,ছিয়ানব্বই,সাতানব্বই,আটানব্বই,নিরানব্বই'.split(',');
+  const takaW = n => {
+    n = Math.round(+n || 0); if (n <= 0) return 'শূন্য';
+    const p = [], cr = Math.floor(n / 1e7); n %= 1e7; const lk = Math.floor(n / 1e5); n %= 1e5; const th = Math.floor(n / 1e3); n %= 1e3; const hu = Math.floor(n / 100), r = n % 100;
+    if (cr) p.push((cr < 100 ? BW[cr] : bn(cr)) + ' কোটি'); if (lk) p.push(BW[lk] + ' লাখ'); if (th) p.push(BW[th] + ' হাজার'); if (hu) p.push(BW[hu] + 'শত'); if (r) p.push(BW[r]);
+    return p.join(' ');
+  };
+  const RCL = ['মাসের বেতন', 'মাসের খোরাকি বাবদ', '১ম/২য়/বার্ষিক পরীক্ষার ফি', 'ভর্তি ফরম', 'ভর্তি/পুনঃ ভর্তি ফি', 'আবাসন ফি', 'বিবিধ'], TRL = ['১ম', '২য়', '৩য়'];
+  const rcRows = L => {
+    const R = Array.from({ length: 7 }, () => ({ d: [], a: 0, u: 0 }));
+    L.forEach(t => {
+      const ft = t.ftype || 'salary', key = String((t.cat || '') + ' ' + (t.note || '') + ' ' + (t.exName || '')); let i, d = '';
+      if (ft === 'salary') { i = 0; d = t.month ? mn(t.month) : '' }
+      else if (ft === 'exam') { i = 2; d = t.tm ? 'ফি ' + TRL[t.tm - 1] : (t.exName || '') }
+      else if (/খোরাকি|খাবার/.test(key)) { i = 1; d = t.month ? mn(t.month) : '' }
+      else if (/ফরম/.test(key)) i = 3;
+      else if (/ভর্তি/.test(key)) i = 4;
+      else if (/আবাসন|হোস্টেল|থাকা/.test(key)) i = 5;
+      else { i = 6; d = t.note || t.cat || '' }
+      R[i].a += +t.amt || 0; R[i].u = 1; if (d && !R[i].d.includes(d)) R[i].d.push(d);
+    });
+    return R;
+  };
+  window.rcptHtml = (L, s) => {
+    s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0);
+    const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid, dept = s.dept || s.div || '';
+    const lab = (i, r) => i == 0 || i == 1 ? (r.d.length ? r.d.join(', ') + ' ' : '') + RCL[i] : i == 2 ? (r.d.length ? 'পরীক্ষার ফি — ' + r.d.join(', ') : RCL[2]) : i == 6 ? (r.d.length ? 'বিবিধ — ' + r.d.join(', ') : 'বিবিধ') : RCL[i];
+    return `<div class="rc"><div class="rc-in"><div class="rc-hd">${I.logo ? `<img src="${esc(I.logo)}" alt="">` : ''}<div>${I.ar ? `<div class="rc-ar" dir="rtl">${esc(I.ar)}</div>` : ''}<h1>${esc(S.inst || '')}</h1>${I.addr ? `<p>${esc(I.addr)}</p>` : ''}${I.ph ? `<p>মোবা: ${esc(I.ph)}</p>` : ''}</div></div>
+    <div class="rc-pill"><span>বেতন আদায়ের রশিদ</span></div>
+    <div class="rc-mt"><div>রিসিট নং: <b>${esc(String(t0.no || '—'))}</b></div><div>তারিখ: <b>${t0.date ? dt(t0.date) : '—'}</b></div></div>
+    <div class="rc-f"><div><i>নাম :</i><b>${esc(s.name || t0.who || '')}</b></div>${dept ? `<div style="max-width:42%"><i>বিভাগ :</i><b>${esc(dept)}</b></div>` : ''}</div>
+    <div class="rc-f"><div><i>দাখেলা/রোল নং :</i><b>${esc([s.sno, s.roll].filter(Boolean).join(' / '))}</b></div><div style="max-width:42%"><i>শ্রেণী :</i><b>${esc(s.cls || '')}</b></div></div>
+    <table class="rc-t"><thead><tr><th>ক্র: নং</th><th>বিবরণ</th><th>টাকা</th></tr></thead><tbody>${R.map((r, i) => `<tr><td>${bn(String(i + 1).padStart(2, '0'))}</td><td class="${r.u ? '' : 'rc-e'}"><span class="rc-star">★</span>${esc(lab(i, r))}</td><td>${r.u ? tk(r.a) : ''}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="2" style="text-align:left">সর্বমোট টাকার পরিমাণ:</td><td>${tk(tot)}</td></tr><tr><td colspan="3" style="text-align:left;font-weight:600">কথায় : ${takaW(tot)} টাকা মাত্র।</td></tr></tfoot></table>
+    <div class="rc-nt">বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।</div>
+    <div class="rc-sg"><div>মুহতামিমের স্বাক্ষর</div><div>আদায়কারীর স্বাক্ষর</div></div>
+    ${meth || trx ? `<p class="rc-ft">${meth ? 'পরিশোধের মাধ্যম: ' + esc(meth) : ''}${trx ? ' · TrxID: ' + esc(trx) : ''}</p>` : ''}</div></div>`;
+  };
+  window.rcptPdf = async () => {
+    const L = window.__rcL || [], s = window.__rcS || {}; if (!L.length) return;
+    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = rcptHtml(L, s); document.body.appendChild(d);
+    const no = String(L[0].no || '').replace(/[^A-Za-z0-9_-]/g, '') || today();
+    try { await pdfFlow(d, { title: 'বেতন আদায়ের রশিদ', hdr: false, land: false, fn: 'receipt-' + no + '.pdf' }) } finally { d.remove() }
+  };
+  window.rcptShow = (L, s) => {
+    if (!L || !L.length) return toast('রিসিটের তথ্য পাওয়া যায়নি', 1);
+    window.__rcL = L; window.__rcS = s || {};
+    mdl('🧾 রিসিট', `<div class="rcw">${rcptHtml(L, s)}</div><div class="rc-ac"><button type="button" class="btn" onclick="rcptPdf()">⬇ PDF ডাউনলোড / শেয়ার</button></div>`, { nopdf: 1 });
+  };
+  window.rcptNo = (no, date, sid) => { const s = (S.students || []).find(x => x.id == sid) || {}; rcptShow((S.tx || []).filter(t => t.kind == 'fee' && t.sid == sid && String(t.no) == String(no) && t.date == date), s) };
+  window.rcptAfter = t => { try { const s = (S.students || []).find(x => x.id == t.sid); if (!s) return; const L = (S.tx || []).filter(x => x.kind == 'fee' && x.sid == t.sid && String(x.no) == String(t.no) && x.date == t.date); if (L.length) rcptShow(L, s) } catch (e) { } };
+  window.sxRcNo = (no, date) => { const P = spP(); rcptShow((P.fees || []).filter(x => String(x.no) == String(no) && x.date == date), P.s) };
+  window.sxRcT = n => { const P = spP(), y = today().slice(0, 4), t = (P.fees || []).find(x => (x.ftype || 'salary') != 'salary' && x.tm == n && String(x.tfy) == y); if (t) sxRcNo(t.no, t.date) };
   const mch = (P, pay) => {
-    const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0, AD = stuDue(P).ad || {};
-    return '<div class="sx-mc">' + MS.map((n, i) => {
-      const m = y + '-' + String(i + 1).padStart(2, '0'), pd = AD[m] || 0;
+    const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
+    (P.fees || []).forEach(t => { if ((t.ftype || 'salary') != 'salary' && t.tm && String(t.tfy) == y) TF[t.tm] = (TF[t.tm] || 0) + (+t.amt || 0) });
+    const mcell = i => {
+      const n = MS[i], m = y + '-' + String(i + 1).padStart(2, '0'), pd = AD[m] || 0;
       const c = !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';
       const adv = pay && c == 'f' && f && m > cm && !sxPrevPaid(P, m);
       const ic = c == 'g' ? '✔' : c == 'r' ? '✖' : c == 'p' ? '◐' : adv ? '＋' : '·';
       return pay && (c == 'r' || c == 'p' || adv) ? `<button type="button" class="${c} clk" onclick="sxPay('${m}')"><small>${n}</small><i>${ic}</i></button>` : (c == 'g' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxRcpt('${m}')"><small>${n}</small><i>${ic}</i></button>` : `<div class="${c}"><small>${n}</small><i>${ic}</i></div>`;
-    }).join('') + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span></div>';
+    };
+    let h = '';
+    for (let g = 0; g < 3; g++) {
+      for (let k = 0; k < 4; k++) h += mcell(g * 4 + k);
+      const n = g + 1, pd = TF[n] || 0, started = cm >= y + '-' + String(g * 4 + 1).padStart(2, '0'), c = pd > 0 ? 'g' : started ? 'r' : 'f', ic = pd > 0 ? '✔' : started ? '✖' : '·';
+      h += pd > 0 ? `<button type="button" class="${c} clk ft" onclick="sxRcT(${n})"><small>ফি ${TRL[g]}</small><i>${ic}</i></button>` : `<div class="${c} ft"><small>ফি ${TRL[g]}</small><i>${ic}</i></div>`;
+    }
+    return '<div class="sx-mc t5">' + h + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span><span class="ft">ফি = পরীক্ষার ফি</span></div>';
   };
 
   /* ---------- হোম ---------- */
+  const hwFor = P => { const c = (P.s || {}).cls; return (Array.isArray(S._hw) ? S._hw.filter(h => h.cls == c || h.cls == 'সকল শ্রেণি') : (P.hw || [])).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')) };
   window.stuHome = (P, prev) => {
     const s = P.s || {}, dd = stuDue(P), A = P.att, pct = A && A.pct != null ? +A.pct : null;
     const R = (P.results || []).filter(r => r.pub), last = R[R.length - 1];
     const td = D7[new Date().getDay()], TC = (P.rt || []).filter(r => r.day == td).sort((a, b) => String(a.time).localeCompare(String(b.time)));
     const N = (S.notices || []).filter(x => x.to != 'শিক্ষক').slice(0, 3);
-    const HW = (P.hw || []).filter(h => !h.due || h.due >= today()).slice(0, 3);
+    const HW = hwFor(P).filter(h => !h.due || h.due >= today()).slice(0, 3);
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
@@ -80,9 +143,7 @@
   ${HW.length ? `<h3 class="sx-h"><span>📚 হোমওয়ার্ক</span>${L('homework', 'সব দেখুন')}</h3><div class="sx-c">${HW.map(h => `<div class="sx-nt"><div><b>${esc(h.sub)} — ${esc(h.t)}</b></div><span class="sx-dt">${h.due ? dt(h.due) : ''}</span></div>`).join('')}</div>` : ''}
   <h3 class="sx-h"><span>📢 সর্বশেষ নোটিশ</span>${L('notices', 'সব দেখুন')}</h3>
   <div class="sx-c">${N.map(n => `<div class="sx-nt"><div><b>${esc(n.t)}</b><small>${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>
-  ${ER.length ? `<h3 class="sx-h"><span>📝 আসন্ন পরীক্ষা</span></h3><div class="sx-c">${ER.map(r => `<div class="sx-nt"><div><b>${esc(r.sub || '')}</b><small>${esc(r.exam || '')}</small></div><span class="sx-dt">${dt(r.date)}<br>${D7[new Date(r.date + 'T00:00').getDay()]}</span></div>`).join('')}</div>` : ''}
-  <h3 class="sx-h"><span>🧾 বেতন বিবরণী</span></h3>
-  <div class="sx-c">${mch(P)}<small style="text-align:center;margin-top:6px">✔ চিহ্নিত মাসে ট্যাপ করলে রিসিট নম্বর, টাকা ও তারিখ দেখা যাবে</small></div>`;
+  ${ER.length ? `<h3 class="sx-h"><span>📝 আসন্ন পরীক্ষা</span></h3><div class="sx-c">${ER.map(r => `<div class="sx-nt"><div><b>${esc(r.sub || '')}</b><small>${esc(r.exam || '')}</small></div><span class="sx-dt">${dt(r.date)}<br>${D7[new Date(r.date + 'T00:00').getDay()]}</span></div>`).join('')}</div>` : ''}`;
   };
 
   SPG.dash = () => W(spP().s && spP().s.id ? stuHome(spP()) : em('🎒', 'আপনার অ্যাকাউন্টের সাথে কোনো শিক্ষার্থী যুক্ত নেই। অ্যাডমিনের সাথে যোগাযোগ করুন।'));
@@ -102,11 +163,12 @@
   SPG.fees = () => {
     const P = spP(), s = P.s || {}, d = stuDue(P), f = +s.fee || 0, paid = d.L.reduce((a, x) => a + Math.min(x.pd, f), 0);
     const pp = f && d.L.length ? Math.min(100, paid / (f * d.L.length) * 100) : 100;
-    const rc = [...(P.fees || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40);
+    const rcm = {}; [...(P.fees || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(t => { const k = String(t.no) + '|' + t.date; (rcm[k] = rcm[k] || { t, a: 0, n: 0 }).a += +t.amt || 0; rcm[k].n++ });
+    const rc = Object.values(rcm).slice(0, 40);
     return W(`<div class="sx-c sx-fb"><div>${'<small>মোট বকেয়া (' + by(today().slice(0, 4)) + ' সাল)</small>'}<b class="${d.due ? 'rd' : 'g'}">${tk(d.due)}</b><small>মাসিক ফি ${tk(f)}</small>${d.due ? '' : '<small class="g">সব পরিশোধিত ✔ আলহামদুলিল্লাহ</small>'}</div>${ring(pp, d.due ? 'var(--gold)' : 'var(--g)')}</div>
-    ${fpBlock(P, d)}<h3 class="sx-h"><span>🗓️ মাসভিত্তিক অবস্থা</span></h3><div class="sx-c">${mch(P, 1)}<small style="text-align:center;margin-top:6px">বকেয়া/আংশিক মাসে ট্যাপ করে অনলাইনে জমা দিন</small></div>
+    ${fpBlock(P, d)}<h3 class="sx-h"><span>🗓️ বেতন ও পরীক্ষার ফি বিবরণী</span></h3><div class="sx-c">${mch(P, 1)}<small style="text-align:center;margin-top:6px">বকেয়া/আংশিক মাসে ট্যাপ করে অনলাইনে জমা দিন · ✔ চিহ্নিত ঘরে ট্যাপ করলে রিসিট খুলবে</small></div>
     ${d.L.filter(x => x.d > 0).length ? `<h3 class="sx-h"><span>⚠️ বকেয়া মাস</span></h3><div class="sx-c">${d.L.filter(x => x.d > 0).map(x => `<div class="sx-rw"><div><b>${mn(x.m)}</b><small>জমা ${tk(x.pd)}</small></div><b class="rd">বাকি ${tk(x.d)}</b></div>`).join('')}</div>` : ''}
-    <h3 class="sx-h"><span>🧾 আমার ফি রিসিট</span></h3><div class="sx-c">${(window.__rc = rc).map((t, i) => `<div class="sx-rw"><div><b>${esc(t.cat || 'ফি')}</b><small>রিসিট নং ${esc(t.no || '')} · ${dt(t.date)}${t.month ? ' · ' + mn(t.month) : ''}</small></div><div style="text-align:right"><b class="g">${tk(t.amt)}</b><br><button type="button" class="sx-sh" data-keep="1" onclick="sxShareRc(${i})">📤 শেয়ার</button></div></div>`).join('') || em('🧾', 'কোনো রিসিট নেই')}</div>`);
+    <h3 class="sx-h"><span>🧾 আমার ফি রিসিট</span></h3><div class="sx-c">${rc.map(g => { const t = g.t; return `<div class="sx-rw"><div><b>${esc(t.cat || 'ফি')}${g.n > 1 ? ' (' + bn(g.n) + 'টি খাত)' : ''}</b><small>রিসিট নং ${esc(t.no || '')} · ${dt(t.date)}${g.n == 1 && t.month ? ' · ' + mn(t.month) : ''}</small></div><div style="text-align:right"><b class="g">${tk(g.a)}</b><br><button type="button" class="sx-sh" data-keep="1" onclick="sxRcNo('${jx(String(t.no))}','${esc(t.date)}')">📄 রিসিট PDF / শেয়ার</button></div></div>` }).join('') || em('🧾', 'কোনো রিসিট নেই')}</div>`);
   };
 
   /* ---------- হাজিরা ---------- */
@@ -201,7 +263,7 @@
   try { if (NAV.every(x => x[0] != 'homework')) NAV.splice(2, 0, ['homework', 'হোমওয়ার্ক', '📚']); if (!SV.includes('homework')) SV.push('homework') } catch (e) { }
   if (!PG.homework) PG.homework = () => '';
   SPG.homework = () => {
-    const H = [...(spP().hw || [])], td = today(), card = h => `<div class="sx-c sx-hw"><div class="sx-hh"><span class="sx-pill">${esc(h.sub)}</span>${h.due ? `<span class="sx-tag ${h.due == td ? 'y' : 'g'}">জমা: ${dt(h.due)}</span>` : ''}</div><b>${esc(h.t)}</b>${h.b ? `<p>${esc(h.b).replace(/\n/g, '<br>')}</p>` : ''}<small>দেওয়া হয়েছে ${dt(h.date)}</small></div>`;
+    const H = hwFor(spP()), td = today(), card = h => `<div class="sx-c sx-hw"><div class="sx-hh"><span class="sx-pill">${esc(h.sub)}</span>${h.due ? `<span class="sx-tag ${h.due == td ? 'y' : 'g'}">জমা: ${dt(h.due)}</span>` : ''}</div><b>${esc(h.t)}</b>${h.b ? `<p>${esc(h.b).replace(/\n/g, '<br>')}</p>` : ''}<small>দেওয়া হয়েছে ${dt(h.date)}</small></div>`;
     const cur = H.filter(h => !h.due || h.due >= td).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')), old = H.filter(h => h.due && h.due < td).sort((a, b) => b.due.localeCompare(a.due)).slice(0, 15);
     return W(`<h3 class="sx-h"><span>📚 চলমান হোমওয়ার্ক</span></h3>${cur.map(card).join('') || `<div class="sx-c">${em('🎉', 'এখন কোনো হোমওয়ার্ক নেই')}</div>`}${old.length ? `<h3 class="sx-h"><span>🗂️ আগের হোমওয়ার্ক</span></h3>${old.map(card).join('')}` : ''}`);
   };
@@ -228,7 +290,7 @@
   const PMS = () => [['বিকাশ', 'bk', '#e2136e'], ['নগদ', 'ng', '#f6921e'], ['রকেট', 'rk', '#8c3494']].map(x => [x[0], String((S.info || {})[x[1]] || '').trim(), x[2]]).filter(x => x[1]);
   window.sxRcpt = m => {
     const P = spP(), L = (P.fees || []).filter(t => t.month == m).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-    const body = L.length ? L.map(t => `<div class="sx-c"><div class="sx-rw"><div><b>রিসিট নং ${esc(t.no || '—')}</b><small>📅 আদায়ের তারিখ: ${t.date ? dt(t.date) : '—'}${t.method ? ' · ' + esc(t.method) : ''}</small>${t.note ? `<small>${esc(t.note)}</small>` : ''}</div><b class="g">${tk(t.amt)}</b></div></div>`).join('') + `<div class="sx-c"><div class="sx-rw"><span>মোট জমা</span><b class="g">${tk(sum(L))}</b></div></div>`
+    const body = L.length ? L.map(t => `<div class="sx-c"><div class="sx-rw"><div><b>রিসিট নং ${esc(t.no || '—')}</b><small>📅 আদায়ের তারিখ: ${t.date ? dt(t.date) : '—'}${t.method ? ' · ' + esc(t.method) : ''}</small>${t.note ? `<small>${esc(t.note)}</small>` : ''}</div><b class="g">${tk(t.amt)}</b></div><button type="button" class="sx-sh" data-keep="1" onclick="sxRcNo('${jx(String(t.no || ''))}','${esc(t.date || '')}')">📄 রিসিট PDF / শেয়ার</button></div>`).join('') + `<div class="sx-c"><div class="sx-rw"><span>মোট জমা</span><b class="g">${tk(sum(L))}</b></div></div>`
       : em('🧾', 'এই মাসের ফি আগের একসাথে দেওয়া টাকা থেকে মেটানো হয়েছে');
     mdl('🧾 ' + mn(m) + ' মাসের বেতন', `<div class="sx" data-keep="1">${body}</div>`, { nopdf: 1 });
   };
@@ -298,6 +360,7 @@
   const rcTxt = o => ['🧾 ফি জমার রিসিট', S.inst || '', ''].concat(o.filter(x => x[1]).map(x => x[0] + ': ' + x[1])).join('\n');
   window.sxShareFp = i => {
     const x = fpL()[i], s = spP().s || {}; if (!x) return;
+    { const P = spP(), t = (P.fees || []).find(z => (x.rn && String(z.no) == String(x.rn)) || (z.trxid && z.trxid == x.trx)); if (t) return sxRcNo(t.no, t.date) }
     shareTxt(rcTxt([['নাম', s.name], ['শ্রেণি', s.cls], ['মাস', mn(x.mo)], ['টাকা', tk(x.amt)], ['মাধ্যম', x.mt || ''], ['রিসিট নং', x.rn], ['TrxID', x.trx], ['অবস্থা', 'গৃহীত ✔']]));
   };
   window.sxShareRc = i => {

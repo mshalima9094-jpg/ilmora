@@ -162,7 +162,7 @@ service cloud.firestore {
         function isMoneyRec(d) { return d.c == 'tx' || d.c.matches('^cn\\..*'); }
         allow get, list: if isSA() || (writable(t) && (isMoney(t) || (isStaff(t) && !isMoneyRec(resource.data))));
         allow create, update: if validRec() && (isSA() || (writable(t) && (
-            isMoney(t) || (isStaff(t) && request.resource.data.c in ['notices', 'routine', 'exams']))));
+            isMoney(t) || (isStaff(t) && request.resource.data.c in ['notices', 'routine', 'exams', 'homework']))));
         allow delete: if isSA() || (writable(t) && isMoney(t));
       }
 
@@ -170,11 +170,15 @@ service cloud.firestore {
       match /pub/{p} {
         // p_<sid>-তে ফি/আর্থিক তথ্য থাকে, তাই শুধু হিসাবরক্ষক/অ্যাডমিন বা নিজের রেকর্ড; শিক্ষক এটা পড়তে পারবে না
         allow get: if isSA() || (isMember(t) && writable(t) && (
-            p == 'notices' || p == 'cfg'
+            p == 'notices' || p == 'cfg' || p == 'hw'
             || isMoney(t)
             || p == ('p_' + get(mpath(t)).data.sid)));
         allow list: if isSA() || (isMoney(t) && writable(t));
-        allow write: if isSA() || (writable(t) && isMoney(t));
+        allow write: if isSA() || (writable(t) && isMoney(t))
+          // শিক্ষকরাও শুধু হোমওয়ার্কের তালিকা (pub/hw) প্রকাশ করতে পারবে
+          || (writable(t) && isStaff(t) && p == 'hw'
+              && request.resource.data.keys().hasOnly(['j', 'u'])
+              && request.resource.data.j is string && request.resource.data.j.size() < 900000);
       }
 
       // ----- শিক্ষার্থীর বিকাশ-ফি জমার অনুরোধ (অ্যাডমিন/হিসাবরক্ষক যাচাই করে রিসিট করেন) -----

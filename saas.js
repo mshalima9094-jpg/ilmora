@@ -482,16 +482,26 @@ const portalOf = s => ({
   hw: (S.homework || []).filter(h => h.cls == s.cls || h.cls == 'সকল শ্রেণি').sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40).map(h => ({ id: h.id, sub: h.sub, t: h.t, b: h.b || '', due: h.due || '', date: h.date || '' })),
   rt: (S.routine || []).filter(r => r.cls == s.cls).map(r => ({ day: r.day, time: r.time, sub: r.sub, tc: r.tc })),
   er: (S.examRt || []).filter(r => r.cls == s.cls || r.cls == 'সকল শ্রেণি').map(r => ({ exam: r.exam, date: r.date, sub: r.sub, time: r.time || '' })),
-  fees: (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id),
+  fees: (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id).map(t => { if ((t.ftype || 'salary') == 'salary') return t; try { const m = fgMaps(), r = fgTerm(t, m.cm, m.ex); return r ? Object.assign({}, t, { tm: r.n, tfy: r.fy }) : t } catch (e) { return t } }),
   ...(window.FPAY ? { pays: window.FPAY.filter(x => x.sid == s.id && x.st && x.st !== 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 30).map(x => ({ trx: x.trx, st: x.st, mo: x.mo, amt: x.amt, rs: x.rs || '' })) } : {}),
   results: exOf(s).filter(e => e.sp && e.sp.d && e.sp.d[s.id]).map(e => { const r = e.sp.d[s.id]; return { name: e.name + (e.cls != s.cls ? ' (' + e.cls + ')' : ''), year: e.year || '', pub: 1, subs: r.subs, tot: r.tot, full: r.full, p: r.p, g: r.g, fail: !!r.fail, pos: r.pos } })
 });
 const adminLike = () => CTX && (CTX.sa || ['admin', 'accountant'].includes(CTX.role));
+async function hwPub() {
+  if (!TN || !CTX || CTX.role === 'student' || CTX.sa || isExp() || !navigator.onLine) return;
+  const lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const j = JSON.stringify((S.homework || []).filter(h => !h.due || h.due >= lim).slice(0, 300).map(h => ({ id: h.id, cls: h.cls, sub: h.sub, t: h.t, b: h.b || '', due: h.due || '', date: h.date || '' })));
+  const hh = hs(j); if (SY.ph.hw === hh || rbytes(j) > 900000) return;
+  await setDoc('tenants/' + TN + '/pub/hw', { j, u: now() }); SY.ph.hw = hh; ls.s(syK('ph'), JSON.stringify(SY.ph));
+}
+W.hwPub = hwPub;
 async function pubSync() {
-  if (!adminLike() || isExp() || !TN) return;
+  if (!TN || isExp()) return;
+  if (!adminLike()) { if (CTX && CTX.role === 'teacher') await hwPub(); return }
   const docs = {};
   docs.notices = JSON.stringify((S.notices || []).filter(x => x.to !== 'শিক্ষক').slice(0, 60));
   docs.cfg = JSON.stringify({ inst: S.inst, info: S.info || {}, theme: S.theme || '', cl: (typeof CL === 'function' ? CL() : []), sup: (Array.isArray(S.sup) ? S.sup : []).slice(0, 20).map(c => ({ id: String(c.id), n: String(c.n || '').slice(0, 60), d: String(c.d || '').slice(0, 60), ph: String(c.ph || '').slice(0, 20) })) });
+  docs.hw = JSON.stringify((S.homework || []).filter(h => !h.due || h.due >= new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).slice(0, 300).map(h => ({ id: h.id, cls: h.cls, sub: h.sub, t: h.t, b: h.b || '', due: h.due || '', date: h.date || '' })));
   const ms = MEM || await memLoad().catch(() => null) || [];
   for (const m of ms) { if (m.role !== 'student' || !m.sid || m.st !== 'active') continue; const s = (S.students || []).find(x => x.id == m.sid); if (s && safeId(m.sid)) docs['p_' + m.sid] = JSON.stringify(portalOf(s)) }
   for (const [id, j] of Object.entries(docs)) {
@@ -502,9 +512,10 @@ async function pubSync() {
 }
 async function stuPull() {
   const b = 'tenants/' + TN + '/pub/';
-  const [n, c, p] = await Promise.all([getDoc(b + 'notices'), getDoc(b + 'cfg'), CTX.sid && safeId(CTX.sid) ? getDoc(b + 'p_' + CTX.sid) : null]);
+  const [n, c, p, hw] = await Promise.all([getDoc(b + 'notices'), getDoc(b + 'cfg'), CTX.sid && safeId(CTX.sid) ? getDoc(b + 'p_' + CTX.sid) : null, getDoc(b + 'hw').catch(() => null)]);
+  const hwj = hw ? safeParse(hw.j) : null;
   const cj = c ? safeParse(c.j) || {} : {}, pj = p ? safeParse(p.j) : null, nj = n ? safeParse(n.j) : [];
-  S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _cl: Array.isArray(cj.cl) ? cj.cl : null, sup: Array.isArray(cj.sup) ? cj.sup : [] });
+  S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _hw: Array.isArray(hwj) ? hwj : [], _cl: Array.isArray(cj.cl) ? cj.cl : null, sup: Array.isArray(cj.sup) ? cj.sup : [] });
   if (!ls.s(K, JSON.stringify(S))) toast('সংরক্ষণ ব্যর্থ (স্টোরেজ পূর্ণ?) — তথ্য এই সেশনেই শুধু দেখা যাচ্ছে', 1);
   const ta = document.querySelector('.sm-f textarea');
   if (page === 'support' && ta && (ta.value || document.activeElement === ta)) { /* মেসেজ লেখার সময় পাতা রিফ্রেশ করে লেখা মুছব না */ } else render();
@@ -1073,20 +1084,20 @@ const hwList = () => S.homework || (S.homework = []);
 const hwIcon = c => c == 'সকল শ্রেণি' ? '🏫' : '📘';
 W.hwAdd = async e => {
   e.preventDefault();
-  if (!adminLike() || !canW('portal')) { toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই'); return false }
+  if (!canW('homework')) { toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই'); return false }
   const d = Object.fromEntries(new FormData(e.target)), sub = String(d.sub || '').trim().slice(0, 60), t = String(d.t || '').trim().slice(0, 120);
   if (!HWC) { toast('আগে শ্রেণি বেছে নিন', 1); return false }
   if (!sub || !t) { toast('বিষয় ও শিরোনাম দিন', 1); return false }
   hwList().unshift({ id: uid(), cls: HWC, sub, t, b: String(d.b || '').trim().slice(0, 1500), due: String(d.due || ''), date: today() });
   save(); render(); toast('হোমওয়ার্ক যোগ হয়েছে');
-  try { SY.ph = {}; await pubSync() } catch (x) { }
+  try { await hwPub() } catch (x) { }
   return false;
 };
 W.hwDel = async id => {
-  if (!adminLike() || !canW('portal')) return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই');
+  if (!canW('homework')) return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই');
   if (!confirm('এই হোমওয়ার্কটি মুছে ফেলবেন?')) return;
   S.homework = hwList().filter(x => x.id != id); save(); render(); toast('মুছে ফেলা হয়েছে');
-  try { SY.ph = {}; await pubSync() } catch (x) { }
+  try { await hwPub() } catch (x) { }
 };
 const ptStu = (all, by) => {
   const cnt = c => all.filter(s => s.cls == c).length, onc = c => all.filter(s => s.cls == c && by[s.id] && by[s.id].st === 'active').length;
@@ -1114,6 +1125,7 @@ const ptHw = () => {
   <div class="card"><b>📋 দেওয়া হোমওয়ার্ক (${bn(L.length)}টি)</b>
   ${L.map(h => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(h.sub)} — ${esc(h.t)}</b>${h.b ? `<small style="white-space:pre-wrap">${esc(h.b)}</small>` : ''}<small>দেওয়া হয়েছে ${dt(h.date)}${h.due ? ' · জমা ' + dt(h.due) + (h.due < td ? ' (মেয়াদ শেষ)' : '') : ''}</small></div><div class="r"><button class="btn s o" onclick="hwDel('${jx(h.id)}')">🗑 মুছুন</button></div></div>`).join('') || '<p class="em">এই শ্রেণির জন্য এখনো কোনো হোমওয়ার্ক দেওয়া হয়নি</p>'}</div>`;
 };
+PG.homework = () => `<div class="card"><b>📚 হোমওয়ার্ক</b><small style="display:block;color:var(--m)">শ্রেণি বেছে হোমওয়ার্ক দিন — শিক্ষার্থীরা কয়েক সেকেন্ডের মধ্যে নিজেদের পোর্টালে দেখতে পাবে।</small></div>${ptHw()}`;
 PG.portal = () => {
   if (!MEM && navigator.onLine && CTX && !CTX.none && !PG._pl) { PG._pl = 1; memLoad().then(() => { PG._pl = 0; if (page === 'portal') render() }).catch(() => { PG._pl = 0 }) }
   const p = planOf(TM && TM.plan), allowed = !CTX || CTX.sa || CTX.demo || p.portal;
@@ -1134,7 +1146,7 @@ PG.portal = () => {
 W.exPubCard = e => {
   if (!e || !adminLike() || (CTX && CTX.demo)) return '';
   const sp = e.sp, n = sp && sp.d ? Object.keys(sp.d).length : 0;
-  return `<div class="card"><b>🎓 শিক্ষার্থী পোর্টালে ফলাফল</b><small style="display:block;color:var(--m);margin:4px 0 8px">${sp ? '✔ প্রকাশিত — ' + dt(sp.at) + ' (' + bn(n) + ' জন)। এরপর নম্বর বদলালে "হালনাগাদ প্রকাশ করুন" না চাপা পর্যন্ত শিক্ষার্থীরা আগেরটাই দেখবে।' : 'এখনো প্রকাশ হয়নি — শিক্ষার্থীরা এই ফলাফল দেখতে পাচ্ছে না। নম্বর তোলা শেষ হলে নিচের বাটন চাপুন।'}</small><button class="btn s" onclick="exSp('${jx(e.id)}')">${sp ? '🔄 হালনাগাদ প্রকাশ করুন' : '🎓 শিক্ষার্থী পোর্টালে প্রকাশ করুন'}</button>${sp ? ` <button class="btn s o" onclick="exSp('${jx(e.id)}',1)">প্রকাশ বন্ধ করুন</button>` : ''}</div>`;
+  return `<div class="card"><b>🎓 শিক্ষার্থী পোর্টালে ফলাফল প্রকাশ</b> <small style="color:var(--m)">— ${esc(e.name)} (${esc(e.cls)})</small><small style="display:block;color:var(--m);margin:4px 0 8px">${sp ? '✔ প্রকাশিত — ' + dt(sp.at) + ' (' + bn(n) + ' জন)। এরপর নম্বর বদলালে "হালনাগাদ প্রকাশ করুন" না চাপা পর্যন্ত শিক্ষার্থীরা আগেরটাই দেখবে।' : 'এখনো প্রকাশ হয়নি — শিক্ষার্থীরা এই ফলাফল দেখতে পাচ্ছে না। নম্বর তোলা শেষ হলে নিচের বাটন চাপুন।'}</small><button class="btn s" onclick="exSp('${jx(e.id)}')">${sp ? '🔄 হালনাগাদ প্রকাশ করুন' : '🎓 শিক্ষার্থী পোর্টালে প্রকাশ করুন'}</button>${sp ? ` <button class="btn s o" onclick="exSp('${jx(e.id)}',1)">প্রকাশ বন্ধ করুন</button>` : ''}</div>`;
 };
 W.exSp = async (id, off) => {
   const e = (S.exams || []).find(x => x.id == id); if (!e) return;
@@ -1291,7 +1303,7 @@ W.SY = SY;
 
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.t === 'upd' && !W.__updShown) { W.__updShown = 1; toast('🆕 অ্যাপের নতুন আপডেট এসেছে — অ্যাপ বন্ধ করে আবার খুললে চালু হবে') } }) } catch (e) { }
 /* স্বয়ংক্রিয় প্রকাশ: আটকে থাকলে প্রতি মিনিটে ও নেট ফিরলে আবার চেষ্টা (ফলাফল বাদে সবকিছু) */
-const autoPub = () => { if (!document.hidden && SY.pubDirty && navigator.onLine && !SY.busy && TN && CTX && !CTX.demo && adminLike() && !isExp()) pubSync().catch(() => { }) };
+const autoPub = () => { if (!document.hidden && navigator.onLine && TN && CTX && CTX.role === 'teacher' && !SY.busy) hwPub().catch(() => { }); if (!document.hidden && SY.pubDirty && navigator.onLine && !SY.busy && TN && CTX && !CTX.demo && adminLike() && !isExp()) pubSync().catch(() => { }) };
 setInterval(autoPub, 60000); addEventListener('online', () => setTimeout(autoPub, 1500));
 
 boot();
