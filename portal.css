@@ -528,7 +528,7 @@ body.stu-only .top .bell{display:none}
 .dz.sal .dz-tb td{border:1.5px solid #1a1a1a;background:rgba(255,255,255,.93)}
 .dz.sal .dz-tb tbody tr.u td{background:#fff3d6}
 .dz.sal .dz-tb tbody td:first-child{color:#8f2f2f}
-.dz.sal .dz-tb tfoot tr.tt td{background:#17358f;color:#fff}
+.dz.sal .dz-tb tfoot tr.tt td{background:var(--pr,#17358f);color:#fff}
 .dz.sal .dz-tb tfoot tr.wd td{background:rgba(255,255,255,.93)}
 .dz.sal .dz-tb tbody td:nth-child(2){white-space:nowrap}
 .dz-cbw{display:inline-block;margin-left:.5em;font-size:.88em;white-space:nowrap}

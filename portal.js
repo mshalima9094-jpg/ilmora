@@ -157,13 +157,14 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
   const DON_NOTE = 'বিঃদ্রঃ অনুদান দেয়ার পর রিসিট বুঝে নেওয়ার অনুরোধ রইল।';
   /* ================= রিসিট ডিজাইন ইঞ্জিন — প্রতিটি লেখা/ছবি সরানো, ছোট-বড়, ফন্ট বদলানো যায় ================= */
   const FFS = [['', 'ডিফল্ট ফন্ট', ''], ['sl', 'সোলায়মান লিপি', "'SolaimanLipi',sans-serif"], ['ns', 'নোটো সান্স বাংলা', "'Noto Sans Bengali',sans-serif"], ['nr', 'নোটো সেরিফ বাংলা', "'Noto Serif Bengali','SolaimanLipi',serif"]].concat(Array.from({ length: 13 }, (_, i) => ['nf' + (i + 1), 'নামের ফন্ট ' + bn(i + 1), "'NF" + (i + 1) + "','SolaimanLipi',sans-serif"]));
+  FFS.push(['ar', 'আরবি ফন্ট (আমিরি/নাস্খ)', "'Amiri','Scheherazade New','Noto Naskh Arabic','Traditional Arabic',serif"]);
   const FF = {}; FFS.forEach(f => { FF[f[0]] = f[2] });
   const FSM = {};
-  const LS = tid => { S.info = S.info || {}; const R = S.info.rcL = S.info.rcL || {}; const L = R[tid] = R[tid] || {}; L.ov = L.ov || {}; L.cu = L.cu || []; L.img = L.img || {}; if (tid == 'sal' && L.v !== 2) { L.ov = {}; L.cu = []; L.img = {}; delete L.col; L.v = 2 } return L };
+  const LS = tid => { S.info = S.info || {}; const R = S.info.rcL = S.info.rcL || {}; const L = R[tid] = R[tid] || {}; L.ov = L.ov || {}; L.cu = L.cu || []; L.img = L.img || {}; if (/^sal\d?$/.test(tid) && L.v !== 2) { L.ov = {}; L.cu = []; L.img = {}; delete L.col; L.v = 2 } return L };
   const setP = (tid, id, k, v) => { const L = LS(tid), c = L.cu.find(x => x.id == id); if (c) c[k] = v; else (L.ov[id] = L.ov[id] || {})[k] = v; try { save() } catch (e) { } };
   const mkLay = (def, tid) => { const L = LS(tid); return def.map(d => Object.assign({}, d, L.ov[d.id] || {})).concat(L.cu.map(c => Object.assign({}, c, { cu: 1 }))) };
   const EMB = n => 'data:image/svg+xml;utf8,' + encodeURIComponent(emblem(DON_EM[n] || '#8b1a2b'));
-  const imgSrc = (tid, src) => { const I = S.info || {}, im = LS(tid).img || {}; if (im[src]) return im[src]; if (src == 'lg') return I.logo || (/^don[2-5]$/.test(tid) ? EMB(+tid.slice(3)) : ''); if (src == 'wm') return (LS(tid).img || {}).lg || I.logo || ''; if (src == 'sg') return I.rcSig || ''; if (src == 'bg') return im.bg || SAL_BGF; return '' };
+  const imgSrc = (tid, src) => { const I = S.info || {}, im = LS(tid).img || {}; if (im[src]) return im[src]; if (src == 'lg') return I.logo || (/^don[2-5]$/.test(tid) ? EMB(+tid.slice(3)) : ''); if (src == 'wm') return (LS(tid).img || {}).lg || I.logo || ''; if (src == 'sg') return I.rcSig || ''; if (src == 'bg') return im.bg || SAL_BGS[salOf(tid) - 1] || SAL_BGS[0]; return '' };
   const subT = (tx, D, vb) => {
     const out = [];
     for (const ln of String(tx == null ? '' : tx).split('\n')) {
@@ -216,22 +217,42 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
     return `<div class="dz-e${sel}" ${dd} style="${eSt(e, fs)}text-align:${al};${fx}white-space:${e.nw ? 'nowrap' : 'pre-line'}"><span>${h || '—'}</span></div>`;
   };
   /* ---------- বেতন আদায়ের রশিদ (শিক্ষার্থী) ---------- */
-  const SAL_H = 1019, SAL_PR = '#17358f', SAL_BGF = 'designs/sal-bg.jpg';
+  const SAL_H = 1019, SAL_PR = '#17358f', SAL_BGS = ['designs/sal-bg1.jpg', 'designs/sal-bg2.jpg', 'designs/sal-bg3.jpg'], SAL_PRS = ['#17358f', '#7a0000', '#7a0000'], SAL_NM = ['নীল ডিজাইন (ডিফল্ট)', 'সবুজ-ক্রিম ডিজাইন', 'সাদা ডিজাইন'];
+  const salN = () => { const n = +((S.info || {}).rcSal); return n >= 1 && n <= 3 ? n : 1 };
+  const salTid = n => n == 1 ? 'sal' : 'sal' + n;
+  const salOf = tid => tid == 'sal' ? 1 : (+String(tid).slice(3) || 1);
   const SAL_R = RCL.map((x, i) => i == 2 ? 'পরীক্ষার ফি' : i == 4 ? 'ভর্তি ফি' : x);
   const SAL_TL = () => ({ h: ['ক্র: নং', 'বিবরণ', 'টাকা'], r: SAL_R.slice(), tot: 'সর্বমোট টাকার পরিমাণ:', wd: 'কথায় :' });
   /* নতুন নকশা: হেডার, ব্যাকগ্রাউন্ড, "বেতন আদায়ের রসিদ" ব্যানার ও নাম-ছকের ফ্রেম ছবিতে (designs/sal-bg.jpg) আছে; এখানে শুধু মান বসে */
-  const SAL_DEF = () => [
-    { id: 'rnl', nm: 'রিসিট নং (লেখা)', k: 't', tx: 'রিসিট নং:', x: 7, y: 203, w: 160, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
-    { id: 'dtl', nm: 'তারিখ (লেখা)', k: 't', tx: 'তারিখ:', x: 568, y: 203, w: 120, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
-    { id: 'no', nm: 'রিসিট নং (মান)', k: 't', tx: '{no}', x: 7, y: 227, w: 160, h: 24, fs: 17, b: 1, c: '#0e2f6b', al: 'center', nw: 1 },
-    { id: 'dt', nm: 'তারিখ (মান)', k: 't', tx: '{date}', x: 568, y: 227, w: 120, h: 24, fs: 17, b: 1, c: '#0e2f6b', al: 'center', nw: 1 },
-    { id: 'st', nm: 'শিক্ষার্থীর তথ্যের ছক', k: 'stb', x: 12, y: 257, w: 689, fs: 19 },
-    { id: 'tb', nm: 'বিবরণের ছক (টেবিল)', k: 'tbl', x: 16, y: 362, w: 683, fs: 18, tl: SAL_TL() },
-    { id: 'nt', nm: 'নিচের লেখা (বিঃদ্রঃ)', k: 't', tx: 'বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।', x: 16, y: 774, w: 683, h: 44, fs: 17.5, c: '#fff', bg: 'var(--pr)', r: 10, al: 'center' },
-    { id: 'mt', nm: 'পরিশোধের মাধ্যম', k: 't', tx: 'পরিশোধের মাধ্যম: {mt}', x: 140, y: 846, w: 440, h: 46, fs: 17.5, b: 1, c: '#fff', bg: 'var(--pr)', bd: '2.5px solid #d9a82b', r: 20, al: 'center' },
-    { id: 's1', nm: 'মুহতামিমের স্বাক্ষর', k: 't', tx: 'মুহতামিমের স্বাক্ষর', x: 50, y: 952, w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' },
-    { id: 's2', nm: 'আদায়কারীর স্বাক্ষর', k: 't', tx: 'আদায়কারীর স্বাক্ষর', x: 470, y: 952, w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' }
-  ];
+  const SAL_DEF = n => {
+    n = n || 1; const o = n == 1 ? 0 : 1, dy = o ? 48 : 0;
+    const H1 = [
+      { id: 'lg', nm: 'লোগো', k: 'i', src: 'lg', fit: 'contain', x: 14, y: 8, w: 112, h: 112, bg: '#fff', r: 14 },
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 135, y: 4, w: 575, fs: 'auto', fm: 42, b: 1, c: '#fff', ff: 'ar', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 135, y: 62, w: 575, fs: 'auto', fm: 44, b: 1, c: '#ffe600', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা ও মোবাইল', k: 't', tx: '{iad}  মোবাইল: {ph}', x: 15, y: 130, w: 690, fs: 'auto', fm: 22, c: '#fff', al: 'center', nw: 1 }
+    ];
+    const H2 = [
+      { id: 'lg', nm: 'লোগো (ঐচ্ছিক)', k: 'i', src: 'lg', fit: 'contain', x: 20, y: 14, w: 80, h: 80, hide: 1 },
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 60, y: 6, w: 600, fs: 'auto', fm: 48, b: 1, c: '#2a0f80', ff: 'ar', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 40, y: 68, w: 640, fs: 'auto', fm: 42, b: 1, c: '#2a0f80', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা', k: 't', tx: '{iad}', x: 20, y: 114, w: 680, fs: 'auto', fm: 24, b: 1, c: '#111', al: 'center', nw: 1 },
+      { id: 'ph', nm: 'মোবাইল নম্বর', k: 't', tx: 'মোবাইল : {ph}', x: 20, y: 148, w: 680, fs: 'auto', fm: 24, c: '#111', al: 'center', nw: 1 },
+      { id: 'es', nm: 'স্থাপিত সাল (ঐচ্ছিক)', k: 't', tx: '{est}', x: 20, y: 182, w: 680, fs: 'auto', fm: 22, b: 1, c: '#111', al: 'center', nw: 1 }
+    ];
+    return (o ? H2 : H1).concat([
+      { id: 'rnl', nm: 'রিসিট নং (লেখা)', k: 't', tx: 'রিসিট নং:', x: 7, y: o ? 240 : 203, w: 160, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
+      { id: 'dtl', nm: 'তারিখ (লেখা)', k: 't', tx: 'তারিখ:', x: 568, y: o ? 240 : 203, w: 120, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
+      { id: 'no', nm: 'রিসিট নং (মান)', k: 't', tx: '{no}', x: 7, y: o ? 264 : 227, w: 160, h: 24, fs: 17, b: 1, c: '#0e2f6b', al: 'center', nw: 1 },
+      { id: 'dt', nm: 'তারিখ (মান)', k: 't', tx: '{date}', x: 568, y: o ? 264 : 227, w: 120, h: 24, fs: 17, b: 1, c: '#0e2f6b', al: 'center', nw: 1 },
+      { id: 'st', nm: 'শিক্ষার্থীর তথ্যের ছক', k: 'stb', x: 12, y: o ? 322 : 257, w: 689, fs: 19 },
+      { id: 'tb', nm: 'বিবরণের ছক (টেবিল)', k: 'tbl', x: 16, y: 362 + dy, w: 683, fs: 18, tl: SAL_TL() },
+      { id: 'nt', nm: 'নিচের লেখা (বিঃদ্রঃ)', k: 't', tx: 'বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।', x: 16, y: 774 + (o ? 32 : 0), w: 683, h: 44, fs: 17.5, c: '#fff', bg: 'var(--pr)', r: 10, al: 'center' },
+      { id: 'mt', nm: 'পরিশোধের মাধ্যম', k: 't', tx: 'পরিশোধের মাধ্যম: {mt}', x: 140, y: 846 + (o ? 22 : 0), w: 440, h: 46, fs: 17.5, b: 1, c: '#fff', bg: 'var(--pr)', bd: '2.5px solid #d9a82b', r: 20, al: 'center' },
+      { id: 's1', nm: 'মুহতামিমের স্বাক্ষর', k: 't', tx: 'মুহতামিমের স্বাক্ষর', x: 50, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' },
+      { id: 's2', nm: 'আদায়কারীর স্বাক্ষর', k: 't', tx: 'আদায়কারীর স্বাক্ষর', x: 470, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' }
+    ]);
+  };
   const SAL_BG = () => `<defs>${lg('s1', '#cfe7f8', '#f3f9fe', 1)}${lg('sg', '#4db848', '#2f9e44')}</defs>
 <rect width="720" height="882" fill="url(#s1)"/>
 <g fill="#fff" opacity=".6"><ellipse cx="90" cy="60" rx="90" ry="22"/><ellipse cx="330" cy="40" rx="110" ry="18"/><ellipse cx="610" cy="110" rx="100" ry="20"/><ellipse cx="200" cy="150" rx="120" ry="16"/></g>
@@ -242,9 +263,9 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
 <path d="M26 302H694" stroke="#2f78d0" stroke-width="1.2"/>`;
   const SAL_FG = () => `<svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 882" width="720" height="882" style="pointer-events:none"><path d="M0 800C150 790 260 840 420 850S640 820 720 790V882H0Z" fill="#4db848"/><path d="M0 830C160 815 300 855 460 852S660 830 720 812V882H0Z" fill="#1e88e5"/><path d="M0 858C200 842 360 872 540 862S680 850 720 846V882H0Z" style="fill:var(--pr)"/></svg>`;
   window.rcptHtml = (L, s, o) => {
-    o = o || {}; s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I), tid = 'sal', LY = LS(tid);
+    o = o || {}; s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I), SN = salN(), tid = salTid(SN), LY = LS(tid);
     const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid;
-    const D = { inst: S.inst || '', ar: I.ar || '', iad: I.addr || '', ph: I.ph || '', no: String(t0.no || '—'), date: t0.date ? dt(t0.date) : '—', name: s.name || t0.who || '', dept: s.dept || s.div || '', roll: String(s.roll || ''), sid: String(s.sno || ''), father: s.father || '', cls: s.cls || '', mt: meth + (trx ? (meth ? ' · ' : '') + 'TrxID: ' + trx : '') };
+    const D = { inst: S.inst || '', ar: I.ar || '', iad: I.addr || '', ph: I.ph || '', est: I.est || '', no: String(t0.no || '—'), date: t0.date ? dt(t0.date) : '—', name: s.name || t0.who || '', dept: s.dept || s.div || '', roll: String(s.roll || ''), sid: String(s.sno || ''), father: s.father || '', cls: s.cls || '', mt: meth + (trx ? (meth ? ' · ' : '') + 'TrxID: ' + trx : '') };
     const cb = (t, on) => `<span class="dz-cbw">${esc(t)}<span class="dz-cb">${on ? '✓' : ''}</span></span>`;
     const EX = L.filter(t => (t.ftype || 'salary') === 'exam'), exOn = [EX.some(t => t.tm == 1 || /প্রথম|১ম/.test(t.exName || '')), EX.some(t => t.tm == 2 || /দ্বিতীয়|২য়/.test(t.exName || '')), EX.some(t => t.tm == 3 || /বার্ষিক/.test(t.exName || ''))];
     const AD = L.filter(t => (t.ftype || 'salary') !== 'salary' && (t.ftype || '') !== 'exam' && !/ফরম/.test(String(t.cat || '') + ' ' + String(t.note || '')) && /ভর্তি/.test(String(t.cat || '') + ' ' + String(t.note || ''))), key = t => String(t.cat || '') + ' ' + String(t.note || ''), adRe = AD.some(t => /পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t))), adNew = AD.some(t => !/পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t)) || /নতুন/.test(key(t)));
@@ -264,8 +285,8 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
       const c = (l, v, sp) => `<td class="l">${l}</td><td class="v"${sp ? ' colspan="2"' : ''}>${esc(v)}</td>`;
       return `<div class="dz-e dz-st${sel}" ${dd} style="${eSt(e, e.fs || 19)}"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:16%"></colgroup><tr>${c('শিক্ষার্থীর নাম:', D.name, 1)}${c('পিতার নাম:', D.father, 1)}</tr><tr>${c('রোল নং:', D.roll)}${c('আইডি নং:', D.sid)}${c('শ্রেণি:', D.cls)}</tr></table></div>`;
     };
-    const els = mkLay(SAL_DEF(), tid), ctx = { fg: '', tbl, stb }, oo = { ed: o.ed, sel: o.sel, al };
-    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PR};height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
+    const els = mkLay(SAL_DEF(SN), tid), ctx = { fg: '', tbl, stb }, oo = { ed: o.ed, sel: o.sel, al };
+    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
   };
   /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
   const donDef = n => {
@@ -296,11 +317,11 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
   };
   /* ---------- সেটিংসের ডিজাইন এডিটর ---------- */
   const SEL = { sal: '', don: '' };
-  const tidOf = ty => ty == 'sal' ? 'sal' : 'don' + rcDs();
-  const defOf = ty => ty == 'sal' ? SAL_DEF() : donDef(rcDs());
+  const tidOf = ty => ty == 'sal' ? salTid(salN()) : 'don' + rcDs();
+  const defOf = ty => ty == 'sal' ? SAL_DEF(salN()) : donDef(rcDs());
   const curEl = ty => { const id = SEL[ty]; return id ? mkLay(defOf(ty), tidOf(ty)).find(e => e.id == id) : null };
   const SAL_SAMPLE = () => ({ L: [{ no: '১০১', date: today(), amt: 500, month: today().slice(0, 7), ftype: 'salary', method: 'নগদ' }], s: { name: 'নমুনা শিক্ষার্থী', cls: '২য় শ্রেণী', roll: '১২', sno: '৫', dept: 'হিফজ' } });
-  const PH = { sal: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {no} রিসিট নং · {date} তারিখ · {name} নাম · {father} পিতা · {sid} আইডি · {roll} রোল · {cls} শ্রেণী · {mt} মাধ্যম', don: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {no} নং · {who} দাতা · {addr} দাতার ঠিকানা · {method} মাধ্যম · {cat} খাত · {words} কথায় · {am} অংকে · {fn} নিচের লেখা' };
+  const PH = { sal: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {est} স্থাপিত সাল · {no} রিসিট নং · {date} তারিখ · {name} নাম · {father} পিতা · {sid} আইডি · {roll} রোল · {cls} শ্রেণী · {mt} মাধ্যম', don: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {no} নং · {who} দাতা · {addr} দাতার ঠিকানা · {method} মাধ্যম · {cat} খাত · {words} কথায় · {am} অংকে · {fn} নিচের লেখা' };
   const rcEdIn = ty => {
     const tid = tidOf(ty), L = LS(tid), isS = ty == 'sal', H = isS ? SAL_H : 330, e = curEl(ty);
     if (SEL[ty] && !e) SEL[ty] = '';
@@ -326,13 +347,15 @@ ${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</sm
 <div class="rce-rw">${A('rcEdTog', "'hide'", e.hide ? '👁 দেখান' : '🙈 লুকান')}${e.cu ? A('rcEdDel', '', '🗑 মুছুন') : A('rcEdOne', '', '↺ এটি ডিফল্টে')}</div>`;
     }
     return `<b>${isS ? '🧾 বেতন আদায়ের রশিদ সেটিংস' : '💰 দান / আয়ের রিসিট সেটিংস'}</b>
-${isS ? '' : `<label>ডিজাইন (৫টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${donRcptPicker()}`}
+${isS ? `<label>ডিজাইন (৩টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${salPicker()}` : `<label>ডিজাইন (৫টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${donRcptPicker()}`}
 <div class="rce" data-t="${ty}" style="width:${Math.round(720 * k)}px;height:${Math.round(H * k)}px"><div style="width:720px;height:${H}px;transform:scale(${k});transform-origin:0 0" data-k="${k}">${pv}</div></div>
 <div class="rce-tb">${tb}</div>
-<div class="rce-rw">${A('rcEdAdd', '', '＋ নতুন লেখা যোগ', '')}${A('rcEdReset', '', '↺ সব ডিফল্টে ফিরুন')}${isS ? `<span>মূল রং</span><input type="color" value="${L.col || SAL_PR}" onchange="rcEdCol(this.value)">` : ''}</div>
-${isS ? `<div class="rce-tl"><small>হেডার ও ব্যাকগ্রাউন্ডের ডিজাইন ছবি (মাদরাসার নাম, লোগো, আরবি নাম, ঠিকানা, ব্যানার ও নামের ছক এতে আছে) — নিজের ডিজাইন দিলে বদলে যাবে</small><input type="file" accept="image/*" onchange="rcEdBg(this)">${L.img && L.img.bg ? A('rcEdBgDel', '', 'আসল ডিজাইনে ফিরুন') : ''}</div>` : ''}
-<p class="em" style="text-align:left">${isS ? 'রসিদের উপরের অংশ (লোগো, মাদরাসার নাম, আরবি নাম, ঠিকানা), ব্যাকগ্রাউন্ড, ব্যানার ও নামের ছক একটি ডিজাইন ছবি — নিচের ঘর থেকে নিজের ডিজাইন দিয়ে বদলানো যায়। রিসিট নং, তারিখ, নাম, পিতার নাম, রোল, আইডি ও শ্রেণীর মান ট্যাপ করে সরানো, ছোট-বড় ও রং বদলানো যায়।' : 'মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে বদলাবে।'}</p>`;
+<div class="rce-rw">${A('rcEdAdd', '', '＋ নতুন লেখা যোগ', '')}${A('rcEdReset', '', '↺ সব ডিফল্টে ফিরুন')}${isS ? `<span>মূল রং</span><input type="color" value="${L.col || SAL_PRS[salN() - 1]}" onchange="rcEdCol(this.value)">` : ''}</div>
+${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডের ডিজাইন ছবি (ব্যানার ও নামের ছক এতে আছে; নাম, ঠিকানা, মোবাইল, লোগো আলাদা লেখা) — নিজের ডিজাইন দিলে বদলে যাবে</small><input type="file" accept="image/*" onchange="rcEdBg(this)">${L.img && L.img.bg ? A('rcEdBgDel', '', 'আসল ডিজাইনে ফিরুন') : ''}</div>` : ''}
+<p class="em" style="text-align:left">${isS ? 'মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে আসে। প্রতিটি লেখা ট্যাপ করে সরানো, ছোট-বড়, রং ও ফন্ট বদলানো যায়, আর "লেখা" ঘরে নিজের মতো সরাসরি লিখেও দেওয়া যায় (যেমন: স্থাপিত: ২০২৫ ঈসাব্দ)।' : 'মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে বদলাবে।'}</p>`;
   };
+  window.salPicker = () => `<div class="rc-pk" role="group" aria-label="বেতন রিসিটের ডিজাইন">${SAL_NM.map((x, i) => `<button type="button" class="${salN() == i + 1 ? 'on' : ''}" onclick="salStyle(${i + 1})">${bn(i + 1)}. ${x}</button>`).join('')}</div>`;
+  window.salStyle = n => { S.info = S.info || {}; S.info.rcSal = n; SEL.sal = ''; try { save() } catch (e) { } rcEdRefresh('sal') };
   const rcEdRefresh = ty => { const c = document.querySelector('.rce-card[data-k="' + ty + '"]'); if (c) c.innerHTML = rcEdIn(ty) };
   window.rcEdUI = ty => `<div class="card rce-card" data-k="${ty}">${rcEdIn(ty)}</div>`;
   const chg = (ty, f) => { const e = curEl(ty); if (!e) return; f(e, tidOf(ty)); rcEdRefresh(ty) };
@@ -345,13 +368,13 @@ ${isS ? `<div class="rce-tl"><small>হেডার ও ব্যাকগ্র
   window.rcEdOne = ty => chg(ty, (e, t) => { delete LS(t).ov[e.id]; try { save() } catch (x) { } });
   window.rcEdAdd = ty => { const t = tidOf(ty), id = 'u' + Date.now().toString(36); LS(t).cu.push({ id, nm: 'নতুন লেখা', k: 't', tx: 'নতুন লেখা', x: 60, y: 60, w: 200, fs: 16, c: '#222' }); SEL[ty] = id; try { save() } catch (e) { } rcEdRefresh(ty) };
   window.rcEdReset = ty => { if (!confirm('এই রিসিটের সব পরিবর্তন (লেখা, অবস্থান, ছবি, রং) মুছে ডিফল্টে ফিরবে। এগিয়ে যাবেন?')) return; const R = (S.info = S.info || {}).rcL = S.info.rcL || {}; delete R[tidOf(ty)]; SEL[ty] = ''; try { save() } catch (e) { } rcEdRefresh(ty) };
-  window.rcEdCol = v => { LS('sal').col = v; try { save() } catch (e) { } rcEdRefresh('sal') };
+  window.rcEdCol = v => { LS(tidOf('sal')).col = v; try { save() } catch (e) { } rcEdRefresh('sal') };
   window.rcEdImg = async (ty, inp) => {
     const e = curEl(ty); if (!e || !inp.files[0]) return; const big = e.src == 'tr' || e.src == 'bt', g = await imgFit(inp.files[0], big ? 'img' : 'logo', big ? 1 : 2);
     if (!g) { inp.value = ''; return } LS(tidOf(ty)).img[e.src] = g; try { save() } catch (x) { } rcEdRefresh(ty);
   };
-  window.rcEdBg = async inp => { if (!inp.files[0]) return; const g = await imgFit(inp.files[0], 'img', 1); if (!g) { inp.value = ''; return } LS('sal').img.bg = g; try { save() } catch (x) { } rcEdRefresh('sal') };
-  window.rcEdBgDel = () => { delete LS('sal').img.bg; try { save() } catch (x) { } rcEdRefresh('sal') };
+  window.rcEdBg = async inp => { if (!inp.files[0]) return; const g = await imgFit(inp.files[0], 'img', 1); if (!g) { inp.value = ''; return } LS(tidOf('sal')).img.bg = g; try { save() } catch (x) { } rcEdRefresh('sal') };
+  window.rcEdBgDel = () => { delete LS(tidOf('sal')).img.bg; try { save() } catch (x) { } rcEdRefresh('sal') };
   window.rcEdImgDel = ty => chg(ty, (e, t) => { delete LS(t).img[e.src]; try { save() } catch (x) { } });
   /* টেনে সরানো: প্রথম ট্যাপে নির্বাচন, নির্বাচিতটি আবার ধরে টানলে সরে */
   if (!window.__rcDrag) {
