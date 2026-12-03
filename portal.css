@@ -506,3 +506,53 @@ body.stu-only .top .bell{display:none}
 .sx-g2 .sx-s b{font-size:1.15em!important;font-weight:700!important}
 .sx-g2 .sx-s b.sx-sv{font-size:.88em!important;font-weight:600!important}
 @media(max-width:360px){.sx-g2{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}}
+
+/* অভিভাবকের নাম: একটু বড় ও উপরে */
+.sx-pn .sx-fn{font-size:1.08em;font-weight:700;color:#fff;margin-top:-4px;margin-bottom:6px;line-height:1.3}
+.sx-pn>b{margin-bottom:2px}
+/* অনুদান পাতা */
+.sx-dnh{text-align:center}.sx-dnh b{display:block;font-size:1.2em;margin-bottom:4px}
+.dn-f label{display:block;margin-bottom:10px;font-weight:600}
+.dn-f input,.dn-f select{display:block;width:100%;margin-top:4px;min-height:44px;box-sizing:border-box}
+.dn-f .btn{width:100%;min-height:48px;margin-top:6px}
+.sx-qi i[style*="#16a34a"]{}
+
+/* পাসওয়ার্ড দেখান/লুকান বাটন */
+.pw-w{position:relative;display:block}
+.pw-w>input{width:100%;box-sizing:border-box;padding-right:46px!important}
+.pw-e{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:#64748b;display:grid;place-items:center;cursor:pointer;border-radius:10px;padding:0;margin:0}
+.pw-e:active{background:rgba(0,0,0,.08)}
+
+/* বেতন আদায়ের রসিদ — ডিজাইন-ছবি নকশা */
+.dz.sal .dz-tb th{background:#8f2f2f;border:1.5px solid #1a1a1a;color:#fff}
+.dz.sal .dz-tb td{border:1.5px solid #1a1a1a;background:rgba(255,255,255,.93)}
+.dz.sal .dz-tb tbody tr.u td{background:#fff3d6}
+.dz.sal .dz-tb tbody td:first-child{color:#8f2f2f}
+.dz.sal .dz-tb tfoot tr.tt td{background:#17358f;color:#fff}
+.dz.sal .dz-tb tfoot tr.wd td{background:rgba(255,255,255,.93)}
+.dz.sal .dz-tb tbody td:nth-child(2){white-space:nowrap}
+.dz-cbw{display:inline-block;margin-left:.5em;font-size:.88em;white-space:nowrap}
+.dz-cb{display:inline-block;width:1.05em;height:1.05em;border:1.6px solid #222;background:#fff;vertical-align:-.14em;margin-left:.3em;text-align:center;line-height:.95em;font-size:.95em;font-weight:900;color:#0a7a2f;box-sizing:border-box}
+
+/* শিক্ষার্থীর তথ্যের ছক (নতুন করে আঁকা — ছবির ঝাপসা ছক ঢেকে দেয়) */
+.dz-st{height:80px}
+.dz-st table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-size:1em}
+.dz-st td{border:2px solid #111;height:40px;padding:0 6px;text-align:center;vertical-align:middle;overflow:hidden;line-height:1.15;word-break:break-word;font-size:1em}
+.dz-st td.l{background:#8f2f2f;color:#fff;font-weight:400;white-space:nowrap;padding:0 3px}
+.dz-st td.v{background:#fff;color:#0e2f6b;font-weight:700}
+
+/* দানের রসিদ — দাতার তথ্যের ছক (সব ডিজাইনে মানানসই রঙ) */
+.dz.d1{--tl:#dbeafc;--tbd:#5f86ad;--tv:rgba(255,255,255,.92)}
+.dz.d2{--tl:#f3dfa6;--tbd:#c9a13b;--tv:rgba(255,251,238,.88)}
+.dz.d3{--tl:#dbe8fb;--tbd:#2a5a9c;--tv:#fff}
+.dz.d4{--tl:#cfe8d9;--tbd:#0a5c3a;--tv:#fff}
+.dz.d5{--tl:#eeeeee;--tbd:#333;--tv:#fff}
+.dz-dtb table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:1em}
+.dz-dtb td{text-align:left;border:1.5px solid var(--tbd,#555);height:36px;padding:0 9px;vertical-align:middle;line-height:1.2;word-break:break-word}
+.dz-dtb td.l{background:var(--tl,#eee);color:var(--lb,#222);font-weight:700;white-space:nowrap}
+.dz-dtb td.v{background:var(--tv,#fff);color:var(--vl,#111);font-weight:600}
+
+/* তারিখ/রিসিট নং-এর ঘরগুলোর মাঝে স্পষ্ট ফারাক — গাঢ় নীল ডিজাইনে সাদা হালকা দাগ */
+.dz.d3 .dz-dt span+span{margin-left:0;border-left:1.5px solid rgba(255,255,255,.7)}
+.dz.d4 .dz-dt span+span{border-left-color:var(--bb)}
+.dz-nb em span{min-width:1.6em;width:auto;padding:0 .15em;box-sizing:border-box}
