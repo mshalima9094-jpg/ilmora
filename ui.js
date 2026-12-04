@@ -104,15 +104,20 @@ function uiAfter(){
  document.body.classList.toggle('on-dash',page=='dash'&&logged);
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--p').trim()||'#0a7a38';
  const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');
- try{const tt=document.getElementById('ttl');if(tt&&page=='dash'&&logged&&S.inst&&innerWidth>=768)tt.textContent=S.inst}catch(e){}
+ ttlSet();applyView();setTimeout(()=>{applyView();ttlSet();fitTtl()},60);
+ if(!document.getElementById('vm')&&top){const vb=document.createElement('button');vb.id='vm';vb.className='vmb';vb.setAttribute('aria-label','মোবাইল ভিউ');vb.innerHTML=NI.menu;vb.onclick=()=>setView('mob');top.insertBefore(vb,document.getElementById('ttl'))}
+ try{const ph=Math.min(screen.width,screen.height)<768;if(ph&&(localStorage.getItem('ilmView')||'pc')=='mob'&&logged&&!side.querySelector('#vpc'))side.insertAdjacentHTML('beforeend','<a id="vpc" style="cursor:pointer" onclick="setView(\'pc\')"><span>🖥️</span>পিসি ভিউ</a>')}catch(e){}
  fitName();fitTtl();fitAmt();
  const bl=document.querySelector('.top .bell');if(bl)bl.classList.toggle('dot',!!(S.notices&&S.notices.length)&&logged);
 }
 window.uiAdd=function(p){nav(p);requestAnimationFrame(()=>{const d=document.querySelector('main details');if(d){d.open=true;d.scrollIntoView({block:'center',behavior:'smooth'})}})};
+function ttlSet(){try{const tt=document.getElementById('ttl'),sd=document.getElementById('side');if(!tt||!sd||!sd.innerHTML.trim()||!document.body.classList.contains('on-dash')||!S.inst||innerWidth<768)return;const ad=String((S.info&&S.info.addr)||'').replace(/\s+/g,' ').trim(),h='<span class="tn">'+esc(S.inst)+'</span>'+(ad?'<small class="ta">'+esc(ad)+'</small>':'');if(tt.innerHTML!==h)tt.innerHTML=h}catch(e){}}
+function applyView(){try{const ph=Math.min(screen.width,screen.height)<768,v=localStorage.getItem('ilmView')||'pc',sd=document.getElementById('side'),logged=!!(sd&&sd.innerHTML.trim()),stu=document.body.classList.contains('stu-only'),pc=ph&&v=='pc'&&logged&&!stu;document.body.classList.toggle('pcv',pc);localStorage.setItem('ilmPc',pc?'1':'0');const m=document.querySelector('meta[name=viewport]'),want=pc?'width=1000':'width=device-width, initial-scale=1, viewport-fit=cover';if(m&&m.content!==want)m.content=want}catch(e){}}
+window.setView=function(v){try{localStorage.setItem('ilmView',v)}catch(e){}location.reload()};
 function fitName(){const b=document.querySelector('.dh-pill b');if(!b)return;b.style.fontSize='';let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>10){s-=.5;b.style.fontSize=s+'px'}}
 function fitTtl(){const b=document.getElementById('ttl');if(!b)return;b.style.fontSize='';if(!document.body.classList.contains('on-dash')||innerWidth<768)return;let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>12){s-=.5;b.style.fontSize=s+'px'}}
 function fitAmt(){document.querySelectorAll('.sg .sc:not(.big):not(.act) b').forEach(b=>{b.style.fontSize='';if(innerWidth<768)return;let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>11){s-=.5;b.style.fontSize=s+'px'}})}
-addEventListener('resize',()=>{try{fitName();fitTtl();fitAmt()}catch(e){}});
+addEventListener('resize',()=>{try{ttlSet();fitName();fitTtl();fitAmt()}catch(e){}});
 const R0=render;
 render=function(){R0.apply(this,arguments);try{uiAfter()}catch(e){console.error(e)}};
 try{uiAfter()}catch(e){}

@@ -383,3 +383,17 @@ details.acc:not(.keep) .accb>.card>b:first-child{display:none}
  .sc.act.in .sgn{background:linear-gradient(180deg,#2cc063,var(--g))}
  .sc.act.ex .sgn{background:linear-gradient(180deg,#f27272,var(--r))}
 }
+
+/* ===== v18: আয়-মেনু উপরে, বড় নাম + ঠিকানা, ভিউ সুইচ ===== */
+.sc:has(>.pm:not([hidden])),.st:has(>.pm:not([hidden])){z-index:60}
+.top .vmb{display:none}
+@media(min-width:768px){
+ body.pcv .top .vmb{display:flex;width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--p) 10%,transparent)}
+ body.pcv .top .vmb svg{width:32px;height:32px}
+ body.on-dash .top{padding-top:14px;padding-bottom:12px}
+ body.on-dash .top b#ttl{padding-left:0;font-size:clamp(30px,3.8vw,48px);line-height:1.2}
+ body.on-dash:not(.pcv) .top b#ttl{padding-left:90px}
+ #ttl .tn{display:block;white-space:nowrap}
+ #ttl .ta{display:block;font-size:.5em;font-weight:600;line-height:1.35;margin-top:3px;white-space:nowrap;color:var(--m)}
+ body.on-dash main{padding-top:30px}
+}
