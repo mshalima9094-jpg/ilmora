@@ -524,11 +524,14 @@ body.stu-only .top .bell{display:none}
 .pw-e:active{background:rgba(0,0,0,.08)}
 
 /* বেতন আদায়ের রসিদ — ডিজাইন-ছবি নকশা */
-.dz.sal .dz-tb th{background:#8f2f2f;border:1.5px solid #1a1a1a;color:#fff}
-.dz.sal .dz-tb td{border:1.5px solid #1a1a1a;background:rgba(255,255,255,.93)}
-.dz.sal .dz-tb tbody tr.u td{background:#fff3d6}
-.dz.sal .dz-tb tbody td:first-child{color:#8f2f2f}
+.dz.sal .dz-tb th{background:var(--pr,#17358f);border:1.5px solid var(--pd,#1a1a1a);color:#fff}
+.dz.sal .dz-tb td{border:1.5px solid var(--pd,#1a1a1a);background:rgba(255,255,255,.93)}
+.dz.sal .dz-tb tbody tr.u td{background:var(--pl,#fff3d6)}
+.dz.sal .dz-tb tbody td:first-child{color:var(--pr,#17358f)}
 .dz.sal .dz-tb tfoot tr.tt td{background:var(--pr,#17358f);color:#fff}
+.dz.sal .dz-st td{border-color:var(--pd,#111)}
+.dz.sal .dz-st td.l{background:var(--pr,#17358f)}
+.dz.sal .dz-st td.v{color:var(--pd,#0e2f6b)}
 .dz.sal .dz-tb tfoot tr.wd td{background:rgba(255,255,255,.93)}
 .dz.sal .dz-tb tbody td:nth-child(2){white-space:nowrap}
 .dz-cbw{display:inline-block;margin-left:.5em;font-size:.88em;white-space:nowrap}

@@ -70,7 +70,7 @@
   /* টানা মাসগুলো সংক্ষেপে: "জানুয়ারি থেকে এপ্রিল ২০২৬" */
   const rcMonths = arr => {
     const u = [...new Set(arr.filter(x => /^\d{4}-\d{2}$/.test(x)))].sort(), out = [];
-    const idx = m => +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1), nm = m => new Date(m + '-01').toLocaleDateString('bn-BD', { month: 'long' }), yy = m => bn(m.slice(0, 4));
+    const idx = m => +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1), nm = m => new Date(m + '-01').toLocaleDateString('bn-BD', { month: 'long' }), yy = m => String(m.slice(0, 4)).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
     let i = 0;
     while (i < u.length) {
       let j = i; while (j + 1 < u.length && idx(u[j + 1]) === idx(u[j]) + 1) j++;
@@ -260,8 +260,8 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
     return (o ? H2 : H1).concat([
       { id: 'rnl', nm: 'রিসিট নং (লেখা)', k: 't', tx: 'রিসিট নং:', x: 7, y: o ? 240 : 203, w: 160, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
       { id: 'dtl', nm: 'তারিখ (লেখা)', k: 't', tx: 'তারিখ:', x: 568, y: o ? 240 : 203, w: 120, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
-      { id: 'no', nm: 'রিসিট নং (মান)', k: 't', tx: '{no}', x: 7, y: o ? 264 : 227, w: 160, h: 24, fs: 17, b: 1, c: '#0e2f6b', al: 'center', nw: 1 },
-      { id: 'dt', nm: 'তারিখ (মান)', k: 't', tx: '{date}', x: 568, y: o ? 264 : 227, w: 120, h: 24, fs: 17, b: 1, c: '#0e2f6b', al: 'center', nw: 1 },
+      { id: 'no', nm: 'রিসিট নং (মান)', k: 't', tx: '{no}', x: 7, y: o ? 264 : 227, w: 160, h: 24, fs: 17, b: 1, c: 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
+      { id: 'dt', nm: 'তারিখ (মান)', k: 't', tx: '{date}', x: 568, y: o ? 264 : 227, w: 120, h: 24, fs: 17, b: 1, c: 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
       { id: 'st', nm: 'শিক্ষার্থীর তথ্যের ছক', k: 'stb', x: 12, y: o ? 322 : 257, w: 689, fs: 19 },
       { id: 'tb', nm: 'বিবরণের ছক (টেবিল)', k: 'tbl', x: 16, y: 362 + dy, w: 683, fs: 18, tl: SAL_TL() },
       { id: 'nt', nm: 'নিচের লেখা (বিঃদ্রঃ)', k: 't', tx: 'বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।', x: 16, y: 774 + (o ? 32 : 0), w: 683, h: 44, fs: 17.5, c: '#fff', bg: 'var(--pr)', r: 10, al: 'center' },
@@ -279,6 +279,9 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
 <rect x="26" y="230" width="668" height="34" rx="8" fill="#e6f1fc" stroke="#9cc3ea"/><path d="M440 236V258" stroke="#333" stroke-width="1.4"/>
 <path d="M26 302H694" stroke="#2f78d0" stroke-width="1.2"/>`;
   const SAL_FG = () => `<svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 882" width="720" height="882" style="pointer-events:none"><path d="M0 800C150 790 260 840 420 850S640 820 720 790V882H0Z" fill="#4db848"/><path d="M0 830C160 815 300 855 460 852S660 830 720 812V882H0Z" fill="#1e88e5"/><path d="M0 858C200 842 360 872 540 862S680 850 720 846V882H0Z" style="fill:var(--pr)"/></svg>`;
+  /* মূল রং থেকে গাঢ় (বর্ডার/লেখা) ও হালকা (সারির ব্যাকগ্রাউন্ড) শেড — এক রং বদলালে পুরো রিসিট বদলায় */
+  const rcShade = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return ''; const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, hx = v => ('0' + Math.round(v).toString(16)).slice(-2);
+    const dk = k => '#' + hx(r * k) + hx(g * k) + hx(b * k), lt = k => '#' + hx(r + (255 - r) * k) + hx(g + (255 - g) * k) + hx(b + (255 - b) * k); return `--pd:${dk(.55)};--pl:${lt(.86)};` };
   window.rcptHtml = (L, s, o) => {
     o = o || {}; s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I), SN = salN(), tid = salTid(SN), LY = LS(tid);
     const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid;
@@ -303,7 +306,7 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
       return `<div class="dz-e dz-st${sel}" ${dd} style="${eSt(e, e.fs || 19)}"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:16%"></colgroup><tr>${c('শিক্ষার্থীর নাম:', D.name, 1)}${c('পিতার নাম:', D.father, 1)}</tr><tr>${c('রোল নং:', D.roll)}${c('আইডি নং:', D.sid)}${c('শ্রেণি:', D.cls)}</tr></table></div>`;
     };
     const els = mkLay(SAL_DEF(SN), tid), ctx = { fg: '', tbl, stb }, oo = { ed: o.ed, sel: o.sel, al };
-    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
+    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
   };
   /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
   const donDef = n => {

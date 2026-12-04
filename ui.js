@@ -67,11 +67,11 @@ PG.dash=function(){
  const FPL={td:'আজ',mo:'চলতি মাস',yr:'চলতি বছর',all:'সব সময়'},okd=d=>dp=='td'?d==td:dp=='mo'?d.startsWith(mo):dp=='yr'?d.startsWith(yr):true,cev=cEv().filter(e=>okd(e.d)),
  fr=[...FU.map(n=>{const a=S.tx.filter(t=>okd(t.date)&&(t.fund||FU[0])==n);return[n,sum(a.filter(t=>t.type=='in')),sum(a.filter(t=>t.type=='out'))]}),['ক্যান্টিন ফান্ড',sm(cev.filter(e=>['cs','cc'].includes(e.g)),e=>e.a),sm(cev.filter(e=>['ex','bc','sp','rf'].includes(e.g)),e=>e.a)]];
  const inf=S.info||{},ed=canW('inst');
- const logo=inf.logo?`<img src="${esc(inf.logo)}" alt="">`:IC.quran;
+ const logo=inf.homeIc?`<img src="${esc(inf.homeIc)}" alt="">`:inf.logo?`<img src="${esc(inf.logo)}" alt="">`:IC.quran;
  const img=inf.bn?`<img src="${esc(inf.bn)}" alt="${esc(S.inst)}">`:`<${ed?'button type="button" onclick="nav(\'inst\')"':'div'} class="dh-ph">${ed?'<small>ছবি যোগ করুন: প্রতিষ্ঠান তথ্য → প্রতিষ্ঠানের ছবি</small>':''}</${ed?'button':'div'}>`;
  const fix=`<div class="dh-fix"><div class="dh-scene" role="img" aria-label="মাদরাসা"></div><div class="dh-pill"><b>${esc(S.inst)}</b></div></div>`;
  const hdr=`<section class="dh" aria-label="প্রতিষ্ঠান">
-<div class="dh-info"><div class="tl"><div class="dh-logo">${logo}</div><h2 class="dh-name">${esc(S.inst)}</h2></div>
+<div class="dh-info"><div class="tl"><div class="dh-logo"${ed?' onclick="lgoPick()" style="cursor:pointer" title="ছবি বদলান"':''}>${logo}</div><h2 class="dh-name">${esc(S.inst)}</h2></div>
 <div class="dh-ct">${inf.addr?`<span>${NI.pin}<b>${esc(String(inf.addr).replace(/\s+/g,' '))}</b></span>`:''}${inf.ph?`<span>${NI.phone}<b>মোবাইল ${esc(inf.ph)}</b></span>`:''}</div></div>
 <div class="dh-img">${img}</div></section>`;
  const sc=(l,v,c,ic,x='')=>`<div class="sc ${x}"><i class="ic${ic=='stu'?' wide':''}">${IC[ic]}</i><div class="sv"><small>${l}</small><b class="${c}">${v}</b></div></div>`;
