@@ -54,16 +54,33 @@
     const R = Array.from({ length: 7 }, () => ({ d: [], a: 0, u: 0 }));
     L.forEach(t => {
       const ft = t.ftype || 'salary', key = String((t.cat || '') + ' ' + (t.note || '') + ' ' + (t.exName || '')); let i, d = '';
-      if (ft === 'salary') { i = 0; d = t.month ? mn(t.month) : '' }
+      if (ft === 'salary') { i = 0; d = ''; if (t.month) (R[0].m = R[0].m || []).push(t.month) }
+      else if (ft === 'hostel') { i = 5; d = 'আবাসন ' + TRL[(+t.term || 1) - 1] }
       else if (ft === 'exam') { i = 2; d = t.tm ? 'ফি ' + TRL[t.tm - 1] : (t.exName || '') }
-      else if (/খোরাকি|খাবার/.test(key)) { i = 1; d = t.month ? mn(t.month) : '' }
+      else if (/খোরাকি|খাবার/.test(key)) { i = 1; d = ''; if (t.month) (R[1].m = R[1].m || []).push(t.month) }
       else if (/ফরম/.test(key)) i = 3;
       else if (/ভর্তি/.test(key)) i = 4;
       else if (/আবাসন|হোস্টেল|থাকা/.test(key)) i = 5;
       else { i = 6; d = t.note || t.cat || '' }
       R[i].a += +t.amt || 0; R[i].u = 1; if (d && !R[i].d.includes(d)) R[i].d.push(d);
     });
+    R.forEach(r => { if (r.m && r.m.length) { const g = rcMonths(r.m); g.forEach(x => { if (!r.d.includes(x)) r.d.unshift(x) }); r.d = [...g, ...r.d.filter(x => !g.includes(x))] } });
     return R;
+  };
+  /* টানা মাসগুলো সংক্ষেপে: "জানুয়ারি থেকে এপ্রিল ২০২৬" */
+  const rcMonths = arr => {
+    const u = [...new Set(arr.filter(x => /^\d{4}-\d{2}$/.test(x)))].sort(), out = [];
+    const idx = m => +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1), nm = m => new Date(m + '-01').toLocaleDateString('bn-BD', { month: 'long' }), yy = m => bn(m.slice(0, 4));
+    let i = 0;
+    while (i < u.length) {
+      let j = i; while (j + 1 < u.length && idx(u[j + 1]) === idx(u[j]) + 1) j++;
+      const a = u[i], b = u[j];
+      if (i === j) out.push(nm(a) + ' ' + yy(a));
+      else if (a.slice(0, 4) === b.slice(0, 4)) out.push(nm(a) + ' থেকে ' + nm(b) + ' ' + yy(b));
+      else out.push(nm(a) + ' ' + yy(a) + ' থেকে ' + nm(b) + ' ' + yy(b));
+      i = j + 1;
+    }
+    return out;
   };
   const rcZoom = I => (+((I || S.info || {}).rcFs) || 100) / 100;
   const rcAl = I => (I || S.info || {}).rcAlign || 'left';
@@ -404,6 +421,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   const mch = (P, pay) => {
     const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
     (P.fees || []).forEach(t => { if ((t.ftype || 'salary') != 'salary' && t.tm && String(t.tfy) == y) TF[t.tm] = (TF[t.tm] || 0) + (+t.amt || 0) });
+    const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || String(t.date || '').slice(0, 4)) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
     const mcell = i => {
       const n = MS[i], m = y + '-' + String(i + 1).padStart(2, '0'), pd = AD[m] || 0;
       const c = !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';
@@ -416,8 +434,10 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
       for (let k = 0; k < 4; k++) h += mcell(g * 4 + k);
       const n = g + 1, pd = TF[n] || 0, started = cm >= y + '-' + String(g * 4 + 1).padStart(2, '0'), c = pd > 0 ? 'g' : started ? 'r' : 'f', ic = pd > 0 ? '✔' : started ? '✖' : '·';
       h += pd > 0 ? `<button type="button" class="${c} clk ft" onclick="sxRcT(${n})"><small>ফি ${TRL[g]}</small><i>${ic}</i></button>` : `<div class="${c} ft"><small>ফি ${TRL[g]}</small><i>${ic}</i></div>`;
+      const hp = HF[n] || 0, hc = hp > 0 ? (HS && hp < HS ? 'p' : 'g') : started ? 'r' : 'f', hi = hp > 0 ? (HS && hp < HS ? '◐' : '✔') : started ? '✖' : '·';
+      h += `<div class="${hc} ft hs"><small>আবাসন ${TRL[g]}</small><i>${hi}</i></div>`;
     }
-    return '<div class="sx-mc t5">' + h + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span><span class="ft">ফি = পরীক্ষার ফি</span></div>';
+    return '<div class="sx-mc t6">' + h + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span></div><div class="sx-lg sx-lg2"><span class="ft">ফি = পরীক্ষার ফি</span><span class="ft">আবাসন = হোস্টেল ফি</span></div>';
   };
 
   /* ---------- হোম ---------- */
@@ -964,8 +984,10 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   const smTel = p => en(String(p || '')).replace(/[^\d+]/g, '');
   const smJ = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.t == 'string' && +x.at > 0) : [] } catch (e) { return [] } };
   const smTm = ms => { const d = new Date(ms); return dt(dkey(ms)) + ' · ' + t12(pad2(d.getHours()) + ':' + pad2(d.getMinutes())) };
-  const smMk = tx => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), t: tx, at: Date.now() });
-  const smBub = (x, fromStu, right) => `<div class="sm-b ${right ? 'me' : 'ad'}"><p>${esc(x.t)}</p><small>${fromStu ? 'শিক্ষার্থী' : 'মাদরাসা'} · ${smTm(x.at)}</small></div>`;
+  const smMk = (tx, im) => { const o = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), t: tx, at: Date.now() }; if (im) o.im = im; return o };
+  const smTrim = q => { q = q.slice(-30); while (q.length > 1 && JSON.stringify(q).length > 300000) q.shift(); return q };
+  const smImOk = v => typeof v == 'string' && v.length < 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v);
+  const smBub = (x, fromStu, right) => `<div class="sm-b ${right ? 'me' : 'ad'}">${smImOk(x.im) ? `<img class="sm-im" src="${x.im}" alt="ছবি" onclick="smZoom(this.src)">` : ''}${x.t ? `<p>${esc(x.t)}</p>` : ''}<small>${fromStu ? 'শিক্ষার্থী' : 'মাদরাসা'} · ${smTm(x.at)}</small></div>`;
   const smMerge = (q, r) => q.map(x => ({ x, st: 1 })).concat(r.map(x => ({ x, st: 0 }))).sort((a, b) => a.x.at - b.x.at);
   const smRead = async path => { try { return await getDoc(path) } catch (e) { if (e && (e.http == 404 || e.fs == 'NOT_FOUND')) return null; throw e } };
 
@@ -989,28 +1011,45 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     smBusy = 0;
   };
   window.smRefresh = () => { smLoad(true); toast('হালনাগাদ হচ্ছে…') };
+  const smPvH = () => window.SMPIC ? `<div class="sm-pv"><img src="${window.SMPIC}" alt="নির্বাচিত ছবি"><button type="button" class="x" onclick="window.SMPIC='';smPvShow()">✕ ছবি সরান</button></div>` : '';
+  const smPvShow = () => { const e = document.getElementById('smPv'); if (e) e.innerHTML = smPvH() };
+  window.smZoom = src => { if (smImOk(src)) mdl('📷 ছবি', `<img src="${src}" style="width:100%;border-radius:10px;display:block" alt="ছবি">`, { nopdf: 1 }) };
+  window.smPick = inp => {
+    const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    if (!/^image\//.test(f.type)) return toast('শুধু ছবি পাঠানো যায়', 1);
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      let out = '';
+      for (const mx of [800, 640, 520, 420]) { const k = Math.min(1, mx / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); for (const q of [.6, .5, .4]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 70000) { out = d; break } } if (out) break }
+      URL.revokeObjectURL(u);
+      if (!out) return toast('ছবিটি পাঠানোর জন্য অনেক বড়, অন্য ছবি বেছে নিন', 1);
+      window.SMPIC = out; smPvShow();
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); toast('ছবিটি পড়া যায়নি', 1) };
+    im.src = u;
+  };
   let smSending = 0;
   window.smSend = e => {
     e.preventDefault();
     if (smSending) return false;
-    const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600); if (!tx) return false;
+    const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600), pic = window.SMPIC || ''; if (!tx && !pic) return false;
     if (!smOk()) { toast('ডেমো অবস্থায় মেসেজ পাঠানো যায় না', 1); return false }
     if (!navigator.onLine) { toast('ইন্টারনেট নেই — চালু হলে আবার পাঠান', 1); return false }
     const s = spP().s || {}; if (!s.id || !safeId(s.id)) { toast('আপনার অ্যাকাউন্টের সাথে শিক্ষার্থী যুক্ত নেই', 1); return false }
-    const b = f.querySelector('button'), lb = b.textContent, m = smMk(tx), base = SM && Date.now() - smLast < 120000 ? SM : null;
+    const b = f.querySelector('button'), lb = b.textContent, m = smMk(tx, pic), base = SM && Date.now() - smLast < 120000 ? SM : null;
     smSending = 1; b.disabled = true; b.textContent = '⏳ পাঠানো হচ্ছে…';
     /* সাথে সাথে বাবল দেখানো ও বক্স খালি করা — যেন ট্যাপ কাজ করেছে বোঝা যায় */
-    SM = { q: ((SM ? SM.q : [])).concat([m]).slice(-30), r: SM ? SM.r : [] }; f.m.value = ''; smStuShow();
+    SM = { q: smTrim((SM ? SM.q : []).concat([m])), r: SM ? SM.r : [] }; f.m.value = ''; window.SMPIC = ''; smPvShow(); smStuShow();
     (async () => {
       try {
         let q, r;
-        if (base) { q = base.q.concat([m]).slice(-30); r = base.r }
-        else { const d = await smRead(smP() + s.id); q = (d ? smJ(d.q) : []).concat([m]).slice(-30); r = d ? smJ(d.r) : [] }
+        if (base) { q = smTrim(base.q.filter(y => y.id != m.id).concat([m])); r = base.r }
+        else { const d = await smRead(smP() + s.id); q = smTrim((d ? smJ(d.q) : []).concat([m])); r = d ? smJ(d.r) : [] }
         await setDoc(smP() + s.id, { sid: s.id, nm: String(s.name || '').slice(0, 100), cls: String(s.cls || '').slice(0, 60), q: JSON.stringify(q), lq: Date.now(), st: 'new' }, ['sid', 'nm', 'cls', 'q', 'lq', 'st']);
         SM = { q, r }; smLast = Date.now(); smStuShow(); toast('মেসেজ পাঠানো হয়েছে — মাদরাসা উত্তর দিলে এখানে দেখতে পাবেন');
       } catch (x) {
         if (SM) SM = { q: SM.q.filter(y => y.id != m.id), r: SM.r }; smStuShow();
-        const t = document.querySelector('.sm-f textarea'); if (t && !t.value) t.value = tx;
+        const t = document.querySelector('.sm-f textarea'); if (t && !t.value) t.value = tx; if (pic && !window.SMPIC) { window.SMPIC = pic; smPvShow() }
         toast(msgOf(x) + (/PERMISSION/i.test(String(x && (x.fs || x.message))) ? ' — Firestore rules আপডেট করেছেন কি?' : ''), 1);
       }
       smSending = 0; const b2 = document.querySelector('.sm-f button') || b; b2.disabled = false; b2.textContent = lb;
@@ -1026,7 +1065,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     <div class="sx-c">${C.length ? C.map(c => { const t = smTel(c.ph); return `<div class="sm-ct"><a class="sm-who" href="tel:${t}"><b>${esc(c.n)}</b>${c.d ? `<small>${esc(c.d)}</small>` : ''}<span class="sm-ph">${esc(c.ph)}</span></a><div class="sm-ac"><a class="sm-call" href="tel:${t}" aria-label="${esc(c.n)}-কে কল করুন">📞<span>কল</span></a><a class="sm-sms" href="sms:${t}" aria-label="${esc(c.n)}-কে এসএমএস করুন">✉️<span>এসএমএস</span></a></div></div>` }).join('') + '<small class="sm-hint">নম্বরে চাপলে ফোনের ডায়াল প্যাড খুলবে</small>' : em('📵', 'মাদরাসা এখনো কোনো নম্বর যোগ করেনি। নিচে মেসেজ লিখে জানান।')}</div>
     <h3 class="sx-h"><span>💬 মেসেজ পাঠান</span><button type="button" class="sx-ln" onclick="smRefresh()">🔄 হালনাগাদ</button></h3>
     <div class="sx-c"><div id="smTh" class="sm-th">${smStuTh()}</div>
-    <form onsubmit="return smSend(event)" class="sm-f"><textarea name="m" rows="3" maxlength="600" required placeholder="আপনার প্রশ্ন বা বিষয় লিখুন…"></textarea><button class="btn" onmousedown="event.preventDefault()">📨 মেসেজ পাঠান</button></form>
+    <form onsubmit="return smSend(event)" class="sm-f"><textarea name="m" rows="3" maxlength="600" placeholder="আপনার প্রশ্ন বা বিষয় লিখুন…"></textarea><label class="btn s o sm-pic">📷 ছবি যোগ করুন<input type="file" accept="image/*" hidden onchange="smPick(this)"></label><div id="smPv">${smPvH()}</div><button class="btn" onmousedown="event.preventDefault()">📨 মেসেজ পাঠান</button></form>
     <small class="sm-hint">মাদরাসার ম্যানেজমেন্ট আপনার মেসেজ দেখে এখানেই উত্তর দেবে। জরুরি হলে উপরের নম্বরে কল করুন।</small></div>`;
     return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}">${h}</div>`;
   };

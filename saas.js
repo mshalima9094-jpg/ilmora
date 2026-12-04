@@ -477,7 +477,7 @@ const portalNt = s => {
   } catch (x) { return [] }
 };
 const portalOf = s => ({
-  s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0, gph: s.gph || '', father: s.father || '', mother: s.mother || '', res: s.res || '', photo: (s.photo && s.photo.length < 90000) ? s.photo : '' },
+  s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0, hfee: s.hfee || 0, gph: s.gph || '', father: s.father || '', mother: s.mother || '', res: s.res || '', photo: (s.photo && s.photo.length < 90000) ? s.photo : '' },
   att: (() => { try { const days = Object.keys(S.att || {}).filter(atWork).sort(), k = 's:' + s.id, c = atCnt(k, days), base = days.length - c.v; return { u: c.u, a: c.a, v: c.v, pct: base > 0 ? Math.round(c.u / base * 100) : null, ft: atFT(k) ? 1 : 0, recent: days.slice(-60).reverse().map(d => { const r = atRec(d, k); return [d, atStat(d, k) || 'অনুপস্থিত', r.i || '', r.o || '', r.i2 || '', r.o2 || ''] }) } } catch (x) { return null } })(),
   nt: portalNt(s),
   hw: (S.homework || []).filter(h => h.cls == s.cls || h.cls == 'সকল শ্রেণি').sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40).map(h => ({ id: h.id, sub: h.sub, t: h.t, b: h.b || '', due: h.due || '', date: h.date || '' })),

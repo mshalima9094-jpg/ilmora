@@ -242,14 +242,14 @@ service cloud.firestore {
           return d.keys().hasOnly(['sid', 'nm', 'cls', 'q', 'lq', 'st'])
               && d.sid == s && d.st == 'new'
               && d.nm is string && d.nm.size() <= 100 && d.cls is string && d.cls.size() <= 60
-              && d.q is string && d.q.size() <= 30000 && d.lq is int;
+              && d.q is string && d.q.size() <= 320000 && d.lq is int;
         }
         allow create: if writable(t) && smStu() && smCreate();
         allow get: if isSA() || (isMember(t) && (isMoney(t) || smStu()));
         allow list: if isSA() || (isMoney(t) && writable(t));
         allow update: if isSA()
           || (writable(t) && smStu() && request.resource.data.st == 'new'
-              && request.resource.data.q is string && request.resource.data.q.size() <= 30000
+              && request.resource.data.q is string && request.resource.data.q.size() <= 320000
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['q', 'lq', 'st', 'nm', 'cls']))
           || (writable(t) && isMoney(t) && request.resource.data.st in ['new', 'done']
               && request.resource.data.r is string && request.resource.data.r.size() <= 30000
