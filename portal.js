@@ -54,40 +54,42 @@
     const R = Array.from({ length: 7 }, () => ({ d: [], a: 0, u: 0 }));
     L.forEach(t => {
       const ft = t.ftype || 'salary', key = String((t.cat || '') + ' ' + (t.note || '') + ' ' + (t.exName || '')); let i, d = '';
-      if (ft === 'salary') { i = 0; d = t.month ? mn(t.month) : '' }
+      if (ft === 'salary') { i = 0; d = ''; if (t.month) (R[0].m = R[0].m || []).push(t.month) }
+      else if (ft === 'hostel') { i = 5; d = 'আবাসন ' + TRL[(+t.term || 1) - 1] }
       else if (ft === 'exam') { i = 2; d = t.tm ? 'ফি ' + TRL[t.tm - 1] : (t.exName || '') }
-      else if (/খোরাকি|খাবার/.test(key)) { i = 1; d = t.month ? mn(t.month) : '' }
+      else if (/খোরাকি|খাবার/.test(key)) { i = 1; d = ''; if (t.month) (R[1].m = R[1].m || []).push(t.month) }
       else if (/ফরম/.test(key)) i = 3;
       else if (/ভর্তি/.test(key)) i = 4;
       else if (/আবাসন|হোস্টেল|থাকা/.test(key)) i = 5;
       else { i = 6; d = t.note || t.cat || '' }
       R[i].a += +t.amt || 0; R[i].u = 1; if (d && !R[i].d.includes(d)) R[i].d.push(d);
     });
+    R.forEach(r => { if (r.m && r.m.length) { const g = rcMonths(r.m); g.forEach(x => { if (!r.d.includes(x)) r.d.unshift(x) }); r.d = [...g, ...r.d.filter(x => !g.includes(x))] } });
     return R;
+  };
+  /* টানা মাসগুলো সংক্ষেপে: "জানুয়ারি থেকে এপ্রিল ২০২৬" */
+  const rcMonths = arr => {
+    const u = [...new Set(arr.filter(x => /^\d{4}-\d{2}$/.test(x)))].sort(), out = [];
+    const idx = m => +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1), nm = m => new Date(m + '-01').toLocaleDateString('bn-BD', { month: 'long' }), yy = m => String(m.slice(0, 4)).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+    let i = 0;
+    while (i < u.length) {
+      let j = i; while (j + 1 < u.length && idx(u[j + 1]) === idx(u[j]) + 1) j++;
+      const a = u[i], b = u[j];
+      if (i === j) out.push(nm(a) + ' ' + yy(a));
+      else if (a.slice(0, 4) === b.slice(0, 4)) out.push(nm(a) + ' থেকে ' + nm(b) + ' ' + yy(b));
+      else out.push(nm(a) + ' ' + yy(a) + ' থেকে ' + nm(b) + ' ' + yy(b));
+      i = j + 1;
+    }
+    return out;
   };
   const rcZoom = I => (+((I || S.info || {}).rcFs) || 100) / 100;
   const rcAl = I => (I || S.info || {}).rcAlign || 'left';
-  window.rcptHtml = (L, s) => {
-    s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I);
-    const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid, dept = s.dept || s.div || '';
-    const lab = (i, r) => i == 0 || i == 1 ? (r.d.length ? r.d.join(', ') + ' ' : '') + RCL[i] : i == 2 ? (r.d.length ? 'পরীক্ষার ফি — ' + r.d.join(', ') : RCL[2]) : i == 6 ? (r.d.length ? 'বিবিধ — ' + r.d.join(', ') : 'বিবিধ') : RCL[i];
-    return `<div class="rc" style="zoom:${rcZoom(I)}"><div class="rc-in"><div class="rc-hd">${I.logo ? `<img src="${esc(I.logo)}" alt="">` : ''}<div>${I.ar ? `<div class="rc-ar" dir="rtl">${esc(I.ar)}</div>` : ''}<h1>${esc(S.inst || '')}</h1>${I.addr ? `<p>${esc(I.addr)}</p>` : ''}${I.ph ? `<p>মোবা: ${esc(I.ph)}</p>` : ''}</div></div>
-    <div class="rc-pill"><span>বেতন আদায়ের রশিদ</span></div>
-    <div class="rc-mt"><div>রিসিট নং: <b>${esc(String(t0.no || '—'))}</b></div><div>তারিখ: <b>${t0.date ? dt(t0.date) : '—'}</b></div></div>
-    <div class="rc-f" style="text-align:${al}"><div><i>নাম :</i><b>${esc(s.name || t0.who || '')}</b></div>${dept ? `<div style="max-width:42%"><i>বিভাগ :</i><b>${esc(dept)}</b></div>` : ''}</div>
-    <div class="rc-f" style="text-align:${al}"><div><i>দাখেলা/রোল নং :</i><b>${esc([s.sno, s.roll].filter(Boolean).join(' / '))}</b></div><div style="max-width:42%"><i>শ্রেণী :</i><b>${esc(s.cls || '')}</b></div></div>
-    <table class="rc-t"><thead><tr><th>ক্র: নং</th><th>বিবরণ</th><th>টাকা</th></tr></thead><tbody>${R.map((r, i) => `<tr><td>${bn(String(i + 1).padStart(2, '0'))}</td><td class="${r.u ? '' : 'rc-e'}" style="text-align:${al}"><span class="rc-star">★</span>${esc(lab(i, r))}</td><td>${r.u ? tk(r.a) : ''}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="2" style="text-align:left">সর্বমোট টাকার পরিমাণ:</td><td>${tk(tot)}</td></tr><tr><td colspan="3" style="text-align:left;font-weight:600">কথায় : ${takaW(tot)} টাকা মাত্র।</td></tr></tfoot></table>
-    <div class="rc-nt">বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।</div>
-    <div class="rc-sg"><div>মুহতামিমের স্বাক্ষর</div><div>আদায়কারীর স্বাক্ষর</div></div>
-    ${meth || trx ? `<p class="rc-ft">${meth ? 'পরিশোধের মাধ্যম: ' + esc(meth) : ''}${trx ? ' · TrxID: ' + esc(trx) : ''}</p>` : ''}</div></div>`;
-  };
   const rcShareOrPdf = async (html, title, fn) => {
-    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = html; document.body.appendChild(d); d.querySelectorAll('.dr').forEach(x => x.style.setProperty('--z', '1'));
+    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = html; document.body.appendChild(d); d.querySelectorAll('.dz').forEach(x => x.style.setProperty('--z', '1'));
     try {
       if (navigator.share && navigator.canShare && window.h2c) {
         try {
-          const el = d.querySelector('.rc,.dr') || d;
+          const el = d.querySelector('.rc,.dz') || d;
           const c = await h2c(el, { scale: 3, backgroundColor: '#fff' });
           const bl = await new Promise(r => c.toBlob(r, 'image/png'));
           if (bl) {
@@ -115,121 +117,301 @@
   window.sxRcT = n => { const P = spP(), y = today().slice(0, 4), t = (P.fees || []).find(x => (x.ftype || 'salary') != 'salary' && x.tm == n && String(x.tfy) == y); if (t) sxRcNo(t.no, t.date) };
 
   /* ================= প্রাপ্তি রশিদ (দান / যাকাত / সদকা / ফিতরা ইত্যাদি) ================= */
-  const DON_ST = ['আন-নূর সবুজ (ডিফল্ট)', 'ইসলামিক সোনালি', 'নীল সমুদ্র', 'গোলাপি ফুলেল', 'সূর্যোদয় ব্রাশ', 'আধুনিক জ্যামিতিক'];
+  const DON_ST = ['ডিফল্ট (বর্তমান)', 'গোল্ডেন ক্রিম', 'আধুনিক নীল', 'ইসলামিক সবুজ', 'মিনিমাল'];
   const rcDs = I => { const n = +((I || S.info || {}).rcDon); return n >= 1 && n <= DON_ST.length ? n : 1 };
-  const DON_SAMPLE = () => ({ id: 'sample', no: '১০১', date: today(), who: 'নমুনা দাতা', addr: 'নমুনা ঠিকানা, ঢাকা', amt: 5000, cat: 'দান', note: 'মাসিক অনুদান', method: 'বিকাশ' });
+  const DON_SAMPLE = () => ({ id: 'sample', no: '১০১', date: today(), who: 'নমুনা দাতা', addr: 'নমুনা ঠিকানা, ঢাকা', amt: 5000, cat: 'দান', note: '', method: 'বিকাশ' });
   window.donRcptPicker = () => `<div class="rc-pk" role="group" aria-label="রিসিপ্টের ডিজাইন">${DON_ST.map((x, i) => `<button type="button" class="${rcDs() == i + 1 ? 'on' : ''}" data-n="${i + 1}" onclick="donRcptStyle(${i + 1})">${bn(i + 1)}. ${x}</button>`).join('')}</div>`;
   window.donRcptStyle = n => {
     S.info = S.info || {}; S.info.rcDon = n; try { save() } catch (e) { }
     document.querySelectorAll('.rc-pk button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
     document.querySelectorAll('.rcw[data-don]').forEach(el => { const t = el.dataset.don === 'sample' ? DON_SAMPLE() : window.__donT; if (t) el.innerHTML = donRcptHtml(t) });
+    try { rcEdRefresh('don') } catch (e) { }
   };
   /* ---- গ্রাফিক্স সহায়ক (SVG) ---- */
   const lf = (x, y, r, s, a, b) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C8-16 34-16 46 0 34 16 8 16 0 0Z" fill="${a}"/><path d="M0 0C8-16 34-16 46 0 20-6 8-5 0 0Z" fill="${b}" opacity=".6"/><path d="M3 0H43" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/></g>`;
-  const rose = (x, y, r, a, b, c) => { let p = ''; for (let i = 0; i < 8; i++) p += `<ellipse cx="0" cy="${-r * .52}" rx="${r * .36}" ry="${r * .58}" transform="rotate(${i * 45})" fill="${i % 2 ? a : b}" opacity=".92"/>`; return `<g transform="translate(${x} ${y})">${p}<circle r="${r * .3}" fill="${c}"/><circle r="${r * .14}" fill="#fff" opacity=".55"/></g>` };
   const st8 = (x, y, r, f, o) => `<g transform="translate(${x} ${y})" fill="${f}" opacity="${o}"><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}"/><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" transform="rotate(45)"/></g>`;
   const lg = (id, a, b, v) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const stars = (c, o, y0, y1) => { let s = ''; for (let x = 30; x < 720; x += 60) for (const y of [y0, y1]) s += st8(x + (y == y1 ? 30 : 0), y, 8, c, o); return s };
   const ART = {
-    1: () => `<defs>${lg('a1p', '#fffbe3', '#fff0b8', 1)}${lg('a1g', '#7fbc2a', '#c9e37e')}${lg('a1n', '#e2f2ae', '#bcdb68', 1)}${lg('a1b', '#bde24f', '#93c52c', 1)}${lg('a1r', '#e2673a', '#8f2411')}</defs>
-<rect width="720" height="335" fill="url(#a1p)"/>
-<rect x="0" y="27" width="124" height="69" fill="url(#a1g)"/>
-<path d="M52 12L64 12L57 114L45 114Z" fill="#fff" opacity=".72"/><path d="M73 20L84 20L76 120L65 120Z" fill="#6fb52a" opacity=".85"/><path d="M95 16L102 16L97 102L90 102Z" fill="#fff" opacity=".6"/><path d="M18 30L31 30L27 100L14 100Z" fill="#5fa51f" opacity=".55"/><path d="M104 26L109 26L106 108L101 108Z" fill="#fff" opacity=".5"/>
-<rect x="124" y="27" width="55" height="69" fill="#fff"/>
-<rect x="179" y="27" width="257" height="69" fill="url(#a1n)"/>
-<rect x="436" y="27" width="284" height="69" fill="#fff"/>
-<rect x="459" y="40" width="3.6" height="46" rx="1.8" fill="#9ccb2d"/>
-<path d="M726 26C690 36 660 52 628 80" stroke="#6b4a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-${lf(716, 34, -168, 1.05, '#8cc63f', '#4f9a1e')}${lf(702, 54, -146, 1, '#b5dd55', '#5fa724')}${lf(676, 62, -176, .95, '#6dae2a', '#3d8a1b')}${lf(656, 72, -128, .85, '#a6d44a', '#4c9c20')}${lf(692, 16, -100, .85, '#7cbd32', '#3c8c1c')}${lf(640, 84, -160, .75, '#c3e36a', '#6aae2b')}${lf(714, 80, -118, .7, '#98cf3c', '#4a9a1f')}${lf(690, 2, -70, .7, '#b9e05a', '#5ba522')}
-<path d="M722 126C650 128 586 168 606 232 622 282 690 288 722 262" fill="none" stroke="url(#a1r)" stroke-width="15" stroke-linecap="round"/>
-<path d="M722 142C660 146 606 178 622 230 636 270 690 274 722 252" fill="none" stroke="#f2b184" stroke-width="5" stroke-linecap="round"/>
-<path d="M722 176C690 168 652 190 660 222 666 244 700 244 722 232" fill="none" stroke="#c4421f" stroke-width="9" stroke-linecap="round"/>
-<path d="M590 335C604 296 660 292 722 304V335Z" fill="#b13a1c"/><path d="M606 326C650 304 690 322 722 314" stroke="#f3d9a6" stroke-width="5" fill="none" stroke-linecap="round"/>
-<path d="M640 312l26-9 24 7-24 9z" fill="#fff6d8" opacity=".95"/><path d="M640 312l26 8 24-10" stroke="#8a5a2b" stroke-width="1.4" fill="none"/>
-${lf(2, 334, -62, .95, '#9bd04a', '#3f8f2a')}${lf(20, 336, -40, .8, '#7fbc2a', '#2f7d1f')}${lf(0, 296, -70, .7, '#b5dd55', '#4c9c20')}
-<ellipse cx="325" cy="145" rx="84" ry="5" fill="#5a6a1a" opacity=".16"/><rect x="249" y="105" width="152" height="34" fill="url(#a1b)"/><rect x="249" y="105" width="152" height="3" fill="#fff" opacity=".35"/>`,
-    2: () => { let s = ''; for (let x = 36; x < 720; x += 64) for (const y of [26, 74]) s += st8(x + (y > 40 ? 32 : 0), y, 11, '#f6d675', .13); return `<defs>${lg('a2p', '#fffcf0', '#f8efd2', 1)}${lg('a2h', '#06382a', '#14845c')}${lg('a2g', '#f8dc82', '#c4912a')}</defs>
-<rect width="720" height="335" fill="url(#a2p)"/><rect width="720" height="100" fill="url(#a2h)"/>${s}
-<path d="M640 100V64L646 54 652 64V100M706 100V64L712 54 718 64V100M658 100C658 72 674 62 682 44 690 62 706 72 706 100Z" fill="#f2d06b"/><path d="M682 18a9 9 0 1 0 7 14 7 7 0 1 1-7-14Z" fill="#f2d06b"/>
-<rect y="100" width="720" height="4" fill="url(#a2g)"/><rect y="107" width="720" height="1.4" fill="#d4a72c"/>
-<circle cx="58" cy="50" r="40" fill="url(#a2g)"/><circle cx="58" cy="50" r="36" fill="#fff"/>
-<rect x="6" y="114" width="708" height="215" rx="12" fill="none" stroke="url(#a2g)" stroke-width="1.8"/><rect x="11" y="119" width="698" height="205" rx="9" fill="none" stroke="#d4a72c" stroke-width=".7" stroke-dasharray="3 3"/>
-<g fill="none" stroke="#c4912a" stroke-width="1.4"><circle cx="672" cy="232" r="52" opacity=".4"/><circle cx="672" cy="232" r="38" opacity=".35"/></g>${st8(672, 232, 26, '#d4a72c', .22)}${st8(672, 232, 13, '#0b6b4a', .2)}
-${st8(24, 308, 8, '#c4912a', .8)}${st8(696, 130, 8, '#c4912a', .8)}${st8(24, 130, 6, '#c4912a', .7)}
-<path d="M0 335V324C120 314 240 332 360 324 480 316 600 332 720 322V335Z" fill="url(#a2h)"/><path d="M0 335V330C150 322 270 336 400 329 540 322 640 334 720 328V335Z" fill="url(#a2g)" opacity=".9"/>
-<path d="M243 122L257 106H393L407 122 393 138H257Z" fill="url(#a2g)"/><path d="M251 122L260 111H390L399 122 390 133H260Z" fill="none" stroke="#06382a" stroke-width="1" opacity=".5"/>` },
-    3: () => `<defs>${lg('a3p', '#f4fcff', '#e0f3fc', 1)}${lg('a3h', '#0d5fa6', '#3cb6e8')}${lg('a3b', '#1e88c9', '#6fd0f0')}</defs>
-<rect width="720" height="335" fill="url(#a3p)"/>
-<path d="M0 0H720V106C650 120 590 112 530 104 450 94 390 114 310 112 230 110 170 96 100 104 56 108 22 114 0 110Z" fill="#7fd0f0" opacity=".6"/>
-<path d="M0 0H720V92C640 108 580 100 520 94 440 86 380 104 300 102 220 100 160 88 90 96 50 100 20 104 0 100Z" fill="url(#a3h)"/>
-<path d="M0 60C100 40 180 76 300 58 420 40 520 74 720 50V0H0Z" fill="#fff" opacity=".08"/>
-<circle cx="55" cy="47" r="39" fill="#fff"/><circle cx="55" cy="47" r="39" fill="none" stroke="#7fd0f0" stroke-width="3"/>
-${[[640, 30, 9], [668, 56, 5], [690, 24, 6], [706, 66, 11], [612, 66, 4], [560, 20, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".35"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .25}" fill="#fff" opacity=".8"/>`).join('')}
-<path d="M0 335V312C60 296 120 322 190 312 270 300 330 326 400 316 480 304 540 328 620 314 670 306 700 312 720 306V335Z" fill="#7fd0f0" opacity=".6"/>
-<path d="M0 335V322C80 308 150 332 230 322 320 310 380 334 470 324 560 314 640 332 720 318V335Z" fill="url(#a3b)"/>
-<path d="M640 252C660 232 690 232 708 252 690 272 660 272 640 252ZM708 252L724 236V268Z" fill="#2aa5d8" opacity=".55"/><circle cx="660" cy="248" r="2.6" fill="#fff"/>
-<path d="M600 290C614 276 636 276 648 290 636 304 614 304 600 290ZM648 290L660 280V300Z" fill="#0d5fa6" opacity=".4"/>
-${[[690, 200, 7], [706, 178, 4], [676, 170, 5], [604, 232, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#3cb6e8" stroke-width="1.6" opacity=".7"/>`).join('')}
-<path d="M240 122L254 106H396L410 122 396 138H254Z" fill="#0f4c81"/><path d="M240 122L254 106H396L410 122 396 138H254Z" fill="none" stroke="#7fd0f0" stroke-width="1.4" transform="translate(0 0)"/>`,
-    4: () => `<defs>${lg('a4p', '#fff9f7', '#ffe9ee', 1)}${lg('a4h', '#f6bccb', '#fde3ea')}</defs>
-<rect width="720" height="335" fill="url(#a4p)"/>
-<path d="M0 16C120 4 240 30 360 16 480 2 600 28 720 12V98C600 110 480 90 360 100 240 112 120 90 0 102Z" fill="url(#a4h)"/>
-<path d="M0 30C120 20 240 44 360 30 480 18 600 40 720 26" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none"/>
-<circle cx="91" cy="50" r="35" fill="#fff"/><circle cx="91" cy="50" r="35" fill="none" stroke="#d1708f" stroke-width="2"/>
-${lf(30, 8, 70, .9, '#6dae2a', '#3d8a1b')}${lf(44, 40, 30, .9, '#8cc63f', '#4f9a1e')}${lf(6, 66, 10, .8, '#5fa51f', '#2f7d1f')}${rose(14, 28, 26, '#d6336c', '#a61e4d', '#ffd43b')}${rose(44, 10, 17, '#f783ac', '#d6336c', '#fff3bf')}
-${lf(700, 30, -150, 1, '#6dae2a', '#3d8a1b')}${lf(640, 20, -30, .9, '#8cc63f', '#4f9a1e')}${rose(674, 36, 26, '#d6336c', '#a61e4d', '#ffd43b')}${rose(710, 74, 20, '#f783ac', '#d6336c', '#fff3bf')}${rose(636, 70, 15, '#ffa8c5', '#e64980', '#fff3bf')}
-<path d="M720 190C680 200 640 236 640 290" stroke="#5f8f2a" stroke-width="3" fill="none"/><path d="M590 335C620 300 670 296 720 250" stroke="#5f8f2a" stroke-width="2.6" fill="none"/>
-${lf(700, 205, 160, 1.1, '#6dae2a', '#3d8a1b')}${lf(650, 250, 120, 1, '#8cc63f', '#4f9a1e')}${lf(668, 300, -150, 1, '#6dae2a', '#3d8a1b')}${lf(604, 320, -40, .9, '#8cc63f', '#4f9a1e')}${rose(690, 262, 33, '#d6336c', '#a61e4d', '#ffd43b')}${rose(634, 300, 24, '#f783ac', '#d6336c', '#fff3bf')}${rose(706, 208, 18, '#ffa8c5', '#e64980', '#fff3bf')}
-${lf(0, 296, -50, .9, '#8cc63f', '#4f9a1e')}${lf(18, 335, -70, .9, '#6dae2a', '#3d8a1b')}${rose(12, 318, 24, '#f783ac', '#d6336c', '#fff3bf')}
-<path d="M236 106H414L400 122 414 138H236L250 122Z" fill="#8c1d40"/><path d="M236 106H414L400 122 414 138H236L250 122Z" fill="none" stroke="#f3a6bd" stroke-width="1.2" transform="translate(0 0)" opacity=".7"/>`,
-    5: () => { let r = ''; for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7, c = Math.cos(a), s = Math.sin(a); r += `<path d="M${(668 + c * 32).toFixed(1)} ${(48 + s * 32).toFixed(1)}L${(668 + c * 45).toFixed(1)} ${(48 + s * 45).toFixed(1)}" stroke="#ff8f00" stroke-width="3.4" stroke-linecap="round"/>` } return `<defs>${lg('a5p', '#fffaf0', '#fff1dc', 1)}${lg('a5h', '#ff9f1c', '#ffd166')}${lg('a5s', '#ffe082', '#ffb300', 1)}${lg('a5r', '#e8590c', '#9c2b05')}</defs>
-<rect width="720" height="335" fill="url(#a5p)"/>
-<path d="M0 12C60 2 140 22 220 8 320-6 420 18 520 6 600-2 660 10 720 4V92C650 106 560 84 470 98 360 114 250 88 140 100 80 108 30 96 0 102Z" fill="url(#a5h)"/>
-<path d="M0 40C110 28 200 52 330 38 450 26 560 50 720 34" stroke="#fff" stroke-opacity=".4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M0 70C100 62 220 82 340 68 460 56 580 78 720 64" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M20 88C120 82 200 96 300 88" stroke="#c2410c" stroke-opacity=".25" stroke-width="2" fill="none"/>
-<path d="M0 0H60C48 30 20 50 0 54Z" fill="#e8590c" opacity=".75"/>
-${r}<circle cx="668" cy="48" r="27" fill="url(#a5s)"/><circle cx="668" cy="48" r="27" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
-<circle cx="54" cy="50" r="35" fill="#fff"/><circle cx="54" cy="50" r="35" fill="none" stroke="#e8590c" stroke-width="3"/>
-<path d="M0 270C30 262 56 282 50 306 46 326 20 332 0 335Z" fill="#ffb347" opacity=".5"/><path d="M0 296C20 290 34 304 30 322 28 332 14 335 0 335Z" fill="#e8590c" opacity=".55"/><circle cx="22" cy="300" r="10" fill="#ffd166" opacity=".8"/>
-<path d="M722 150C650 150 588 190 608 250 624 296 690 296 722 272" fill="none" stroke="url(#a5r)" stroke-width="17" stroke-linecap="round"/><path d="M722 168C666 170 622 200 634 244 646 276 690 278 722 258" fill="none" stroke="#ffb347" stroke-width="7" stroke-linecap="round"/><path d="M722 196C690 192 668 208 674 230" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
-<path d="M580 335C600 312 650 312 720 318V335Z" fill="#c2410c" opacity=".85"/>
-<path d="M244 118C246 108 262 104 290 106 320 103 360 104 392 105 404 107 408 114 404 124 408 134 398 140 380 138 340 142 300 139 262 140 248 140 240 130 244 118Z" fill="url(#a5r)"/><path d="M256 112C300 108 340 110 392 110" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" fill="none"/>` },
-    6: () => `<defs>${lg('a6p', '#fbfaff', '#f0edff', 1)}${lg('a6v', '#4c2fb5', '#8e6cf0')}${lg('a6t', '#0d9488', '#2dd4bf')}</defs>
-<rect width="720" height="335" fill="url(#a6p)"/>
-<path d="M0 0H76L44 102H0Z" fill="url(#a6v)"/><path d="M76 0H96L64 102H44Z" fill="url(#a6t)"/><path d="M96 0H104L72 102H64Z" fill="#fbbf24"/>
-<path d="M720 0H626L654 102H720Z" fill="url(#a6v)"/><path d="M626 0H606L634 102H654Z" fill="url(#a6t)"/><path d="M606 0H598L626 102H634Z" fill="#fbbf24"/>
-<path d="M0 100H720" stroke="#8e6cf0" stroke-width="1.4" stroke-opacity=".35"/>
-<circle cx="128" cy="50" r="35" fill="#fff"/><circle cx="128" cy="50" r="35" fill="none" stroke="#8e6cf0" stroke-width="2.6"/>
-${Array.from({ length: 20 }, (_, i) => `<circle cx="${620 + (i % 5) * 18}" cy="${130 + Math.floor(i / 5) * 18}" r="3" fill="#2dd4bf" opacity="${(.7 - Math.floor(i / 5) * .12).toFixed(2)}"/>`).join('')}
-<path d="M720 335V206L630 335Z" fill="url(#a6v)" opacity=".92"/><path d="M720 335V262L668 335Z" fill="url(#a6t)"/><path d="M720 335V300L698 335Z" fill="#fbbf24"/>
-<path d="M0 335V268L66 335Z" fill="url(#a6t)" opacity=".9"/><path d="M0 335V298L36 335Z" fill="url(#a6v)"/>
-<path d="M0 218L18 242 0 266Z" fill="#fbbf24" opacity=".8"/>
-<path d="M246 106H406L394 138H234Z" fill="url(#a6v)"/><path d="M406 106L416 106 404 138H394Z" fill="url(#a6t)"/>` };
-  const DON_W = { 1: 246, 2: 356, 3: 346, 4: 322, 5: 332, 6: 272 };
-  const DON_EM = { 1: '#2f8f2a', 2: '#0b6b4a', 3: '#1e88c9', 4: '#a61e4d', 5: '#d9480f', 6: '#5b3cc4' };
-  const emblem = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="100%" height="100%"><circle cx="30" cy="30" r="27" fill="none" stroke="${c}" stroke-width="3"/><circle cx="30" cy="19" r="5.2" fill="${c}"/><path d="M12 36C20 30 26 31 30 35 34 31 40 30 48 36V45C40 40 34 41 30 45 26 41 20 40 12 45Z" fill="${c}"/></svg>`;
-  const b2 = x => String(x == null ? '' : x).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-  window.donRcptHtml = (t, sn) => {
-    t = t || {}; const I = S.info || {}, al = rcAl(I), amt = +t.amt || 0, n = sn || rcDs(I), z = rcZoom(I), W = DON_W[n];
-    const nm = String(S.inst || ''), en = String(I.en || ''), nl = Math.max([...nm].length, 1), el = Math.max([...en].length, 1);
-    const fs = Math.max(18, Math.min(36, Math.round(W / (nl * .62)))), fe = Math.max(11, Math.min(21, Math.round(W / (el * .62))));
-    const D = String(t.date || ''), dg = D.length >= 10 ? [D[8], D[9], D[5], D[6], D[2], D[3]].map(x => b2(x)) : ['', '', '', '', '', ''];
-    const pur = String(t.cat || '') + (t.note ? ' — ' + t.note : ''), pf = pur.length > 52 ? 11.5 : pur.length > 34 ? 13.5 : 16.5;
-    const amS = tk(amt), af = amS.length > 11 ? 13 : amS.length > 8 ? 15 : 17;
-    const bx = a => a.map(x => `<span>${x}</span>`).join('');
-    return `<div class="dr d${n}" style="--z:${z}"><svg class="dr-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 335" width="720" height="335">${ART[n]()}</svg>
-<div class="dr-lg">${I.logo ? `<img src="${esc(I.logo)}" alt="">` : emblem(DON_EM[n])}</div>
-<div class="dr-nm">${I.ar ? `<div class="ar" dir="rtl">${esc(I.ar)}</div>` : ''}<h1 style="font-size:${fs}px">${esc(nm)}</h1>${en ? `<div class="en" style="font-size:${fe}px">${esc(en)}</div>` : ''}</div>
-<div class="dr-ad">${I.addr ? `<div>${esc(I.addr)}</div>` : ''}${I.ph ? `<div>মোবাইল : ${esc(b2(I.ph))}</div>` : ''}</div>
-<div class="dr-ti">প্রাপ্তি রশিদ</div>
-<div class="dr-no"><i>নং :</i><b>${esc(b2(t.no || ''))}</b></div>
-<div class="dr-dt"><i>তারিখ :</i><em>${bx(dg.slice(0, 2))}</em><em>${bx(dg.slice(2, 4))}</em><em>${bx(dg.slice(4))}</em></div>
-<div class="dr-r" style="top:138px"><i>নাম/Name :</i><b style="text-align:${al}">${esc(t.who || '')}</b></div>
-<div class="dr-r" style="top:174px"><i>ঠিকানা/Address :</i><b style="text-align:${al}">${esc(t.addr || '')}</b></div>
-<div class="dr-r dr-tk" style="top:208px"><i>টাকা/Taka :</i><span class="dr-amt" style="font-size:${af}px">${amS}</span><i>বাবদ/Purpose :</i><b style="text-align:${al};font-size:${pf}px">${esc(pur)}</b></div>
-<div class="dr-r" style="top:250px"><i>কথায়/In Words :</i><b style="text-align:${al}">${takaW(amt)} টাকা মাত্র</b></div>
-<div class="dr-sg" style="left:140px;width:250px"><i>গ্রহণকারী/Receiver :</i><span></span></div>
-<div class="dr-sg" style="left:405px;width:174px"><i>আদায়কারী/Collector :</i><span></span></div>
-${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : ''}</div>`;
+    /* ১ — ডিফল্ট: ফুলেল ঢেউখেলানো নীল */
+    1: () => `<defs>${lg('a1b', '#ffffff', '#d3eafa', 1)}${lg('a1r', '#0b4a8f', '#1d6fc4')}${lg('a1s', '#1e88e5', '#5bc0f8')}</defs>
+<rect width="720" height="330" fill="url(#a1b)"/>
+<g opacity=".18" fill="none" stroke="#5b8fc9" stroke-width="1.4"><circle cx="704" cy="215" r="62"/><circle cx="704" cy="215" r="44"/><circle cx="668" cy="150" r="30"/></g>${st8(704, 215, 28, '#8fb3d9', .2)}${st8(16, 252, 22, '#a6cdee', .28)}
+<rect x="92" y="48" width="420" height="42" rx="8" fill="#fff" opacity=".93"/>
+${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9cc8f2')}${lf(18, 28, -62, 1, '#6aa6e6', '#2d6fc0')}${lf(30, 84, -8, .9, '#e08fb6', '#f5c4d9')}${lf(44, 12, -108, .85, '#e8a1c1', '#c8527f')}${lf(10, 96, 20, .8, '#e8a1c1', '#c8527f')}
+<path d="M0 106H720" stroke="#6fb3d9" stroke-width="1.3"/>
+<rect x="24" y="280" width="640" height="34" rx="17" fill="#bfe3fa"/>
+<rect y="316" width="360" height="14" fill="url(#a1r)"/><rect x="360" y="316" width="360" height="14" fill="url(#a1s)"/>
+<path d="M527 20a6.5 6.5 0 0 1 6.5 6.5c0 5-6.5 11-6.5 11s-6.5-6-6.5-11A6.5 6.5 0 0 1 527 20z" fill="#8a96a3"/><circle cx="527" cy="26.5" r="2.3" fill="#fff"/>`,
+    /* ২ — গোল্ডেন ক্রিম */
+    2: () => `<defs>${lg('a2b', '#fff8e3', '#f6e0a4', 1)}${lg('a2g', '#f2d27a', '#b98a22')}</defs>
+<rect width="720" height="330" fill="url(#a2b)"/>${st8(636, 196, 42, '#c4912a', .1)}${st8(636, 196, 22, '#c4912a', .1)}
+<rect x="6" y="6" width="708" height="318" rx="12" fill="none" stroke="url(#a2g)" stroke-width="2.2"/>
+<rect x="12" y="12" width="696" height="306" rx="9" fill="none" stroke="#d4a72c" stroke-width=".8" stroke-dasharray="3 3"/>
+<rect x="30" y="106" width="660" height="1.8" fill="url(#a2g)"/><rect x="30" y="278" width="660" height="1.8" fill="url(#a2g)"/>`,
+    /* ৩ — আধুনিক নীল */
+    3: () => `<defs>${lg('a3h', '#0a2a63', '#2166c9')}${lg('a3b', '#fafcff', '#e8f1fc', 1)}</defs>
+<rect width="720" height="330" fill="url(#a3b)"/>
+<rect width="720" height="98" fill="url(#a3h)"/><circle cx="650" cy="14" r="92" fill="#fff" opacity=".06"/><circle cx="96" cy="104" r="70" fill="#fff" opacity=".05"/>
+<rect y="98" width="720" height="3" fill="#38bdf8"/>
+<rect y="276" width="720" height="42" fill="#e1edfb"/><rect y="276" width="720" height="1.8" fill="#38bdf8"/>
+<rect y="318" width="720" height="12" fill="#0a2a63"/>`,
+    /* ৪ — ইসলামিক সবুজ */
+    4: () => `<defs>${lg('a4h', '#08502f', '#14854f')}</defs>
+<rect width="720" height="330" fill="#e9f6ee"/><rect width="720" height="100" fill="url(#a4h)"/>${stars('#f2d06b', .13, 24, 72)}
+<rect y="100" width="720" height="3" fill="#e0b84a"/>
+<rect x="20" y="112" width="680" height="156" rx="10" fill="#f4fbf7" stroke="#cfe6da"/>
+<rect y="276" width="720" height="42" fill="#d3eadb"/><rect y="318" width="720" height="12" fill="#08502f"/>`,
+    /* ৫ — মিনিমাল */
+    5: () => `<rect width="720" height="330" fill="#fff"/>
+<rect width="720" height="9" fill="#8b1a2b"/><rect y="321" width="720" height="9" fill="#8b1a2b"/>
+<rect x="10" y="14" width="700" height="300" fill="none" stroke="#555" stroke-width="1.2"/>
+<path d="M10 106H710M10 276H710" stroke="#555" stroke-width="1.2"/>`
   };
+  const DON_EM = { 2: '#c4912a', 3: '#ffffff', 4: '#f2d06b', 5: '#8b1a2b' };
+  const emblem = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="100%" height="100%"><g fill="none" stroke="${c}" stroke-width="3.2" stroke-linejoin="round"><rect x="13" y="13" width="34" height="34"/><rect x="13" y="13" width="34" height="34" transform="rotate(45 30 30)"/></g><circle cx="30" cy="30" r="8" fill="none" stroke="${c}" stroke-width="2.6"/></svg>`;
+  const b2 = x => String(x == null ? '' : x).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const DON_NOTE = 'বিঃদ্রঃ অনুদান দেয়ার পর রিসিট বুঝে নেওয়ার অনুরোধ রইল।';
+  /* ================= রিসিট ডিজাইন ইঞ্জিন — প্রতিটি লেখা/ছবি সরানো, ছোট-বড়, ফন্ট বদলানো যায় ================= */
+  const FFS = [['', 'ডিফল্ট ফন্ট', ''], ['sl', 'সোলায়মান লিপি', "'SolaimanLipi',sans-serif"], ['ns', 'নোটো সান্স বাংলা', "'Noto Sans Bengali',sans-serif"], ['nr', 'নোটো সেরিফ বাংলা', "'Noto Serif Bengali','SolaimanLipi',serif"]].concat(Array.from({ length: 13 }, (_, i) => ['nf' + (i + 1), 'নামের ফন্ট ' + bn(i + 1), "'NF" + (i + 1) + "','SolaimanLipi',sans-serif"]));
+  FFS.push(['ar', 'আরবি ফন্ট (আমিরি/নাস্খ)', "'Amiri','Scheherazade New','Noto Naskh Arabic','Traditional Arabic',serif"]);
+  const FF = {}; FFS.forEach(f => { FF[f[0]] = f[2] });
+  const FSM = {};
+  const LS = tid => { S.info = S.info || {}; const R = S.info.rcL = S.info.rcL || {}; const L = R[tid] = R[tid] || {}; L.ov = L.ov || {}; L.cu = L.cu || []; L.img = L.img || {}; if (/^sal\d?$/.test(tid) && L.v !== 2) { L.ov = {}; L.cu = []; L.img = {}; delete L.col; L.v = 2 } return L };
+  const setP = (tid, id, k, v) => { const L = LS(tid), c = L.cu.find(x => x.id == id); if (c) c[k] = v; else (L.ov[id] = L.ov[id] || {})[k] = v; try { save() } catch (e) { } };
+  const mkLay = (def, tid) => { const L = LS(tid); return def.map(d => Object.assign({}, d, L.ov[d.id] || {})).concat(L.cu.map(c => Object.assign({}, c, { cu: 1 }))) };
+  const EMB = n => 'data:image/svg+xml;utf8,' + encodeURIComponent(emblem(DON_EM[n] || '#8b1a2b'));
+  const imgSrc = (tid, src) => { const I = S.info || {}, im = LS(tid).img || {}; if (im[src]) return im[src]; if (src == 'lg') return I.logo || (/^don[2-5]$/.test(tid) ? EMB(+tid.slice(3)) : ''); if (src == 'wm') return (LS(tid).img || {}).lg || I.logo || ''; if (src == 'sg') return I.rcSig || ''; if (src == 'bg') return im.bg || SAL_BGS[salOf(tid) - 1] || SAL_BGS[0]; return '' };
+  const subT = (tx, D, vb) => {
+    const out = [];
+    for (const ln of String(tx == null ? '' : tx).split('\n')) {
+      const ks = [...ln.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+      if (ks.length && ks.every(k => !String(D[k] == null ? '' : D[k]).trim())) continue;
+      out.push(esc(ln).replace(/\{(\w+)\}/g, (m, k) => k in D ? (vb ? '<b>' + esc(D[k]) + '</b>' : esc(D[k])) : m));
+    }
+    return out.join('\n');
+  };
+  const plainT = (tx, D) => String(tx || '').replace(/\{(\w+)\}/g, (m, k) => D[k] == null ? '' : D[k]);
+  const effFs = (e, D, tid) => {
+    let fs = e.fs, len = [...plainT(e.tx, D)].length || 1;
+    if (fs === 'auto' || fs == null) fs = Math.max(16, Math.min(e.fm || 30, Math.round((e.w || 400) / (len * .5))));
+    else if (e.sa) fs = Math.round(fs * (len > e.sa[1] ? .77 : len > e.sa[0] ? .87 : 1) * 2) / 2;
+    FSM[tid + ':' + e.id] = fs; return fs;
+  };
+  const eSt = (e, fs) => {
+    let s = `left:${e.x}px;top:${e.y}px;`;
+    if (e.w != null) s += `width:${e.w}px;`; if (e.h != null) s += `height:${e.h}px;`; if (fs) s += `font-size:${fs}px;`;
+    if (FF[e.ff]) s += `font-family:${FF[e.ff]};`; if (e.c) s += `color:${e.c};`;
+    if (e.b) s += 'font-weight:700;'; else if (e.b === 0 && e.cu) s += 'font-weight:400;';
+    if (e.bg) s += `background:${e.bg};`; if (e.bd) s += `border:${e.bd};`; if (e.r != null) s += `border-radius:${e.r}px;`;
+    if (e.bt) s += 'border-top:1.3px solid currentColor;'; if (e.pd) s += `padding:${e.pd};`; if (e.op != null) s += `opacity:${e.op};`;
+    if (e.hide) s += 'opacity:.28;'; return s;
+  };
+  const jf = a => a == 'center' ? 'center' : a == 'right' ? 'flex-end' : 'flex-start';
+  const elHtml = (e, D, o, tid, ctx) => {
+    if (e.hide && !o.ed) return '';
+    const sel = o.sel == e.id ? ' sel' : '', dd = `data-id="${esc(e.id)}"`;
+    if (e.k == 'fg') return ctx.fg || '';
+    if (e.k == 'i') {
+      const src = imgSrc(tid, e.src);
+      if (!src) return o.ed ? `<div class="dz-e dz-ph${sel}" ${dd} style="${eSt(e)}"><span>${esc(e.nm || 'ছবি')}</span></div>` : '';
+      return `<div class="dz-e dz-im${sel}" ${dd} style="${eSt(e)}"><img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:${e.fit || 'contain'}">${e.fade ? `<i class="dz-fd ${e.fade}"></i>` : ''}</div>`;
+    }
+    if (e.k == 'dt') {
+      const dg = D.dg || [], bx = a => a.map(x => `<span>${x}</span>`).join('');
+      return `<div class="dz-e dz-dt${sel}${e.c ? ' dz-cc' : ''}" ${dd} style="${eSt(e, e.fs || 15)}"><i>${esc(e.lb || '')}</i><em>${bx(dg.slice(0, 2))}</em><em>${bx(dg.slice(2, 4))}</em><em>${bx(dg.slice(4))}</em></div>`;
+    }
+    if (e.k == 'nb') return `<div class="dz-e dz-dt dz-nb${sel}${e.c ? ' dz-cc' : ''}" ${dd} style="${eSt(e, e.fs || 15)}"><i>${esc(e.lb || '')}</i><em>${Array.from(String(D.no || '')).map(x => `<span>${esc(x)}</span>`).join('')}</em></div>`;
+    if (e.k == 'tbl') return ctx.tbl(e, sel, dd);
+    if (e.k == 'stb') return ctx.stb ? ctx.stb(e, sel, dd) : '';
+    if (e.k == 'dtb') return ctx.dtb ? ctx.dtb(e, sel, dd) : '';
+    const fs = effFs(e, D, tid);
+    if (e.k == 'f') {
+      return `<div class="dz-e dz-f${e.ul ? ' dz-ul' : ''}${e.c ? ' dz-cc' : ''}${sel}" ${dd} style="${eSt(e, fs)}"><i style="${e.lw ? `flex:0 0 ${e.lw}px` : ''}">${esc(e.lb || '')}</i><b style="text-align:${e.al || o.al || 'left'}">${subT(e.tx, D, 0)}</b></div>`;
+    }
+    const h = subT(e.tx, D, e.vb); if (!h && !o.ed) return '';
+    const al = e.al || 'left', fx = e.h != null ? `display:flex;align-items:center;justify-content:${jf(al)};` : '';
+    return `<div class="dz-e${sel}" ${dd} style="${eSt(e, fs)}text-align:${al};${fx}white-space:${e.nw ? 'nowrap' : 'pre-line'}"><span>${h || '—'}</span></div>`;
+  };
+  /* ---------- বেতন আদায়ের রশিদ (শিক্ষার্থী) ---------- */
+  const SAL_H = 1019, SAL_PR = '#17358f', SAL_BGS = ['designs/sal-bg1.jpg', 'designs/sal-bg2.jpg', 'designs/sal-bg3.jpg'], SAL_PRS = ['#17358f', '#7a0000', '#7a0000'], SAL_NM = ['নীল ডিজাইন (ডিফল্ট)', 'সবুজ-ক্রিম ডিজাইন', 'সাদা ডিজাইন'];
+  const salN = () => { const n = +((S.info || {}).rcSal); return n >= 1 && n <= 3 ? n : 1 };
+  const salTid = n => n == 1 ? 'sal' : 'sal' + n;
+  const salOf = tid => tid == 'sal' ? 1 : (+String(tid).slice(3) || 1);
+  const SAL_R = RCL.map((x, i) => i == 2 ? 'পরীক্ষার ফি' : i == 4 ? 'ভর্তি ফি' : x);
+  const SAL_TL = () => ({ h: ['ক্র: নং', 'বিবরণ', 'টাকা'], r: SAL_R.slice(), tot: 'সর্বমোট টাকার পরিমাণ:', wd: 'কথায় :' });
+  /* নতুন নকশা: হেডার, ব্যাকগ্রাউন্ড, "বেতন আদায়ের রসিদ" ব্যানার ও নাম-ছকের ফ্রেম ছবিতে (designs/sal-bg.jpg) আছে; এখানে শুধু মান বসে */
+  const SAL_DEF = n => {
+    n = n || 1; const o = n == 1 ? 0 : 1, dy = o ? 48 : 0;
+    const H1 = [
+      { id: 'lg', nm: 'লোগো', k: 'i', src: 'lg', fit: 'contain', x: 14, y: 8, w: 112, h: 112, bg: '#fff', r: 14 },
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 135, y: 4, w: 575, fs: 'auto', fm: 42, b: 1, c: '#fff', ff: 'ar', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 135, y: 62, w: 575, fs: 'auto', fm: 44, b: 1, c: '#ffe600', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা ও মোবাইল', k: 't', tx: '{iad}  মোবাইল: {ph}', x: 15, y: 130, w: 690, fs: 'auto', fm: 22, c: '#fff', al: 'center', nw: 1 }
+    ];
+    const H2 = [
+      { id: 'lg', nm: 'লোগো (ঐচ্ছিক)', k: 'i', src: 'lg', fit: 'contain', x: 20, y: 14, w: 80, h: 80, hide: 1 },
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 60, y: 6, w: 600, fs: 'auto', fm: 48, b: 1, c: '#2a0f80', ff: 'ar', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 40, y: 68, w: 640, fs: 'auto', fm: 42, b: 1, c: '#2a0f80', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা', k: 't', tx: '{iad}', x: 20, y: 114, w: 680, fs: 'auto', fm: 24, b: 1, c: '#111', al: 'center', nw: 1 },
+      { id: 'ph', nm: 'মোবাইল নম্বর', k: 't', tx: 'মোবাইল : {ph}', x: 20, y: 148, w: 680, fs: 'auto', fm: 24, c: '#111', al: 'center', nw: 1 },
+      { id: 'es', nm: 'স্থাপিত সাল (ঐচ্ছিক)', k: 't', tx: '{est}', x: 20, y: 182, w: 680, fs: 'auto', fm: 22, b: 1, c: '#111', al: 'center', nw: 1 }
+    ];
+    return (o ? H2 : H1).concat([
+      { id: 'rnl', nm: 'রিসিট নং (লেখা)', k: 't', tx: 'রিসিট নং:', x: 7, y: o ? 240 : 203, w: 160, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
+      { id: 'dtl', nm: 'তারিখ (লেখা)', k: 't', tx: 'তারিখ:', x: 568, y: o ? 240 : 203, w: 120, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
+      { id: 'no', nm: 'রিসিট নং (মান)', k: 't', tx: '{no}', x: 7, y: o ? 264 : 227, w: 160, h: 24, fs: 17, b: 1, c: 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
+      { id: 'dt', nm: 'তারিখ (মান)', k: 't', tx: '{date}', x: 568, y: o ? 264 : 227, w: 120, h: 24, fs: 17, b: 1, c: 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
+      { id: 'st', nm: 'শিক্ষার্থীর তথ্যের ছক', k: 'stb', x: 12, y: o ? 322 : 257, w: 689, fs: 19 },
+      { id: 'tb', nm: 'বিবরণের ছক (টেবিল)', k: 'tbl', x: 16, y: 362 + dy, w: 683, fs: 18, tl: SAL_TL() },
+      { id: 'nt', nm: 'নিচের লেখা (বিঃদ্রঃ)', k: 't', tx: 'বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।', x: 16, y: 774 + (o ? 32 : 0), w: 683, h: 44, fs: 17.5, c: '#fff', bg: 'var(--pr)', r: 10, al: 'center' },
+      { id: 'mt', nm: 'পরিশোধের মাধ্যম', k: 't', tx: 'পরিশোধের মাধ্যম: {mt}', x: 140, y: 846 + (o ? 22 : 0), w: 440, h: 46, fs: 17.5, b: 1, c: '#fff', bg: 'var(--pr)', bd: '2.5px solid #d9a82b', r: 20, al: 'center' },
+      { id: 's1', nm: 'মুহতামিমের স্বাক্ষর', k: 't', tx: 'মুহতামিমের স্বাক্ষর', x: 50, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' },
+      { id: 's2', nm: 'আদায়কারীর স্বাক্ষর', k: 't', tx: 'আদায়কারীর স্বাক্ষর', x: 470, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' }
+    ]);
+  };
+  const SAL_BG = () => `<defs>${lg('s1', '#cfe7f8', '#f3f9fe', 1)}${lg('sg', '#4db848', '#2f9e44')}</defs>
+<rect width="720" height="882" fill="url(#s1)"/>
+<g fill="#fff" opacity=".6"><ellipse cx="90" cy="60" rx="90" ry="22"/><ellipse cx="330" cy="40" rx="110" ry="18"/><ellipse cx="610" cy="110" rx="100" ry="20"/><ellipse cx="200" cy="150" rx="120" ry="16"/></g>
+${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9a2c')}${lf(-4, 70, 5, 1.1, '#4d9f33', '#2f7d22')}${lf(40, 4, 60, 1.1, '#8fd05a', '#46a32c')}${lf(722, 692, 200, 1.5, '#5fae3b', '#3b8a2a')}${lf(722, 730, 215, 1.2, '#7cc24a', '#3f9a2c')}
+<g fill="none" stroke="#2a6fc4" stroke-linecap="round"><path d="M0 176C70 166 130 176 190 182" stroke-width="2.6"/><path d="M0 184C70 176 130 186 190 190" stroke-width="1.4" opacity=".6"/><path d="M530 182C590 176 650 166 720 176" stroke-width="2.6"/><path d="M530 190C590 186 650 176 720 184" stroke-width="1.4" opacity=".6"/></g>
+<rect x="12" y="190" width="696" height="520" rx="18" fill="#fff" fill-opacity=".93" stroke="#2f78d0" stroke-width="1.6"/>
+<rect x="26" y="230" width="668" height="34" rx="8" fill="#e6f1fc" stroke="#9cc3ea"/><path d="M440 236V258" stroke="#333" stroke-width="1.4"/>
+<path d="M26 302H694" stroke="#2f78d0" stroke-width="1.2"/>`;
+  const SAL_FG = () => `<svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 882" width="720" height="882" style="pointer-events:none"><path d="M0 800C150 790 260 840 420 850S640 820 720 790V882H0Z" fill="#4db848"/><path d="M0 830C160 815 300 855 460 852S660 830 720 812V882H0Z" fill="#1e88e5"/><path d="M0 858C200 842 360 872 540 862S680 850 720 846V882H0Z" style="fill:var(--pr)"/></svg>`;
+  /* মূল রং থেকে গাঢ় (বর্ডার/লেখা) ও হালকা (সারির ব্যাকগ্রাউন্ড) শেড — এক রং বদলালে পুরো রিসিট বদলায় */
+  const rcShade = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return ''; const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, hx = v => ('0' + Math.round(v).toString(16)).slice(-2);
+    const dk = k => '#' + hx(r * k) + hx(g * k) + hx(b * k), lt = k => '#' + hx(r + (255 - r) * k) + hx(g + (255 - g) * k) + hx(b + (255 - b) * k); return `--pd:${dk(.55)};--pl:${lt(.86)};` };
+  /* "বেতন আদায়ের রসিদ" ব্যানার: আগে ছবির অংশ ছিল (রং বদলাত না); এখন ভেক্টর, মূল রঙের সাথে একসাথে বদলায় */
+  const SAL_BN = () => `<svg class="dz-bn" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 835 197" width="371" height="87.5" style="position:absolute;left:175px;top:222px;pointer-events:none;display:block"><polygon points="0,89 0,107 6,124 19,139 32,149 33,174 37,177 57,178 58,192 62,196 771,196 776,190 777,177 798,177 800,175 801,149 814,139 825,127 832,114 834,104 833,86 826,70 813,56 801,47 800,22 796,19 777,18 775,16 775,5 773,1 769,0 62,1 59,4 59,14 57,18 38,19 34,22 33,46 19,57 6,72" style="fill:var(--pr)"/><polygon points="14,89 21,73 34,60 46,52 46,32 50,28 64,29 70,27 72,22 71,13 73,10 77,9 755,9 762,13 762,27 768,29 783,28 786,30 786,50 791,56 799,60 814,76 819,90 819,106 814,119 806,129 787,143 786,166 763,168 760,185 102,186 74,185 70,168 47,166 47,145 43,140 34,135 18,117 14,107" fill="#fff"/><polygon points="25,92 25,106 31,118 40,128 58,139 58,155 60,158 83,160 83,174 85,177 748,177 750,175 750,160 752,158 773,158 776,151 776,139 799,123 808,106 808,91 805,82 792,67 776,58 775,40 769,37 751,37 749,33 749,21 741,18 86,19 84,22 84,35 80,38 66,37 59,39 59,53 57,58 39,69 32,76" style="fill:var(--pr)"/><text x="417" y="114" text-anchor="middle" fill="#fff" font-weight="700" font-size="78" textLength="650" lengthAdjust="spacingAndGlyphs" style="font-family:inherit">বেতন আদায়ের রসিদ</text></svg>`;
+  window.rcptHtml = (L, s, o) => {
+    o = o || {}; s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I), SN = salN(), tid = salTid(SN), LY = LS(tid);
+    const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid;
+    const D = { inst: S.inst || '', ar: I.ar || '', iad: I.addr || '', ph: I.ph || '', est: I.est || '', no: String(t0.no || '—'), date: t0.date ? dt(t0.date) : '—', name: s.name || t0.who || '', dept: s.dept || s.div || '', roll: String(s.roll || ''), sid: String(s.sno || ''), father: s.father || '', cls: s.cls || '', mt: meth + (trx ? (meth ? ' · ' : '') + 'TrxID: ' + trx : '') };
+    const cb = (t, on) => `<span class="dz-cbw">${esc(t)}<span class="dz-cb">${on ? '✓' : ''}</span></span>`;
+    const EX = L.filter(t => (t.ftype || 'salary') === 'exam'), exOn = [EX.some(t => t.tm == 1 || /প্রথম|১ম/.test(t.exName || '')), EX.some(t => t.tm == 2 || /দ্বিতীয়|২য়/.test(t.exName || '')), EX.some(t => t.tm == 3 || /বার্ষিক/.test(t.exName || ''))];
+    const AD = L.filter(t => (t.ftype || 'salary') !== 'salary' && (t.ftype || '') !== 'exam' && !/ফরম/.test(String(t.cat || '') + ' ' + String(t.note || '')) && /ভর্তি/.test(String(t.cat || '') + ' ' + String(t.note || ''))), key = t => String(t.cat || '') + ' ' + String(t.note || ''), adRe = AD.some(t => /পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t))), adNew = AD.some(t => !/পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t)) || /নতুন/.test(key(t)));
+    const lab = (i, r, tl) => {
+      const cu = tl.r[i] && tl.r[i] !== RCL[i] ? tl.r[i] : null, d = r.d.join(', ');
+      if (i == 0 || i == 1) return esc((d ? d + ' ' : '') + (cu || RCL[i]));
+      if (i == 2) return esc(tl.r[2] || SAL_R[2]) + ' ' + cb('প্রথম ফি', exOn[0]) + cb('দ্বিতীয় ফি', exOn[1]) + cb('বার্ষিক ফি', exOn[2]);
+      if (i == 4) return esc(tl.r[4] || SAL_R[4]) + ' ' + cb('নতুন ভর্তি', adNew) + cb('পুনর্ভর্তি', adRe);
+      if (i == 6) return esc(cu ? cu + (d ? ' — ' + d : '') : (d ? 'বিবিধ — ' + d : 'বিবিধ'));
+      return esc(cu || RCL[i]);
+    };
+    const tbl = (e, sel, dd) => {
+      const tl = Object.assign(SAL_TL(), e.tl || {}), rh = Math.round(38 * (e.fs || 18) / 18);
+      return `<div class="dz-e dz-tb${sel}" ${dd} style="${eSt(e, e.fs || 18)}"><table><colgroup><col style="width:9%"><col style="width:76%"><col style="width:15%"></colgroup><thead><tr style="height:${rh}px"><th>${esc(tl.h[0])}</th><th>${esc(tl.h[1])}</th><th>${esc(tl.h[2])}</th></tr></thead><tbody>${R.map((r, i) => `<tr class="${r.u ? 'u' : ''}" style="height:${rh}px"><td>${bn(String(i + 1).padStart(2, '0'))}</td><td style="text-align:${al}"><span class="dz-star">★</span>${lab(i, r, tl)}</td><td>${r.u ? tk(r.a) : ''}</td></tr>`).join('')}</tbody><tfoot><tr class="tt" style="height:${rh}px"><td colspan="2">${esc(tl.tot)}</td><td>${tk(tot)}</td></tr><tr class="wd" style="height:${rh - 2}px"><td colspan="3">${esc(tl.wd)} ${takaW(tot)} টাকা মাত্র।</td></tr></tfoot></table></div>`;
+    };
+    const stb = (e, sel, dd) => {
+      const c = (l, v, sp) => `<td class="l">${l}</td><td class="v"${sp ? ' colspan="2"' : ''}>${esc(v)}</td>`;
+      return `<div class="dz-e dz-st${sel}" ${dd} style="${eSt(e, e.fs || 19)}"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:16%"></colgroup><tr>${c('শিক্ষার্থীর নাম:', D.name, 1)}${c('পিতার নাম:', D.father, 1)}</tr><tr>${c('রোল নং:', D.roll)}${c('আইডি নং:', D.sid)}${c('শ্রেণি:', D.cls)}</tr></table></div>`;
+    };
+    const els = mkLay(SAL_DEF(SN), tid), ctx = { fg: '', tbl, stb }, oo = { ed: o.ed, sel: o.sel, al };
+    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${SN >= 2 && !(LS(tid).img || {}).bg ? SAL_BN() : ''}${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
+  };
+  /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
+  const donDef = n => {
+    const hd = n == 5 ? 10 : 0, adX = n == 2 || n == 5 ? 496 : 516, nx = n == 1 ? 92 : 96, nw = n == 1 ? 420 : 412;
+    return [
+      Object.assign({ id: 'lg', nm: 'লোগো', k: 'i', src: 'lg', fit: 'contain' }, n == 1 ? { x: 14, y: 14, w: 66, h: 66 } : { x: 22, y: 16 + hd / 2, w: 68, h: 68 }),
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: nx, y: 18 + hd, w: nw, fs: 21, b: 1, c: 'var(--ar)', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: nx, y: (n == 1 ? 50 : 46) + hd, w: nw, fs: 'auto', b: 1, c: 'var(--nm)', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা ও মোবাইল (উপরে)', k: 't', tx: '{iad}\nমোবাঃ {ph}', x: adX, y: 36, w: 190, fs: 12.5, sa: [44, 999], b: 1, c: 'var(--ad)', bg: 'var(--abg)', bd: '1px solid var(--abd)', r: 4, pd: '5px 10px' },
+      { id: 'no', nm: 'রিসিট নং (ঘরসহ)', k: 'nb', lb: 'রিসিট নং :', x: 40, y: 114, fs: 15 },
+      { id: 'dt', nm: 'তারিখ (ঘরসহ)', k: 'dt', lb: 'তারিখ :', x: 462, y: 114, fs: 15 },
+      { id: 'dtb', nm: 'দাতার তথ্যের ছক', k: 'dtb', x: 40, y: 148, w: 646, fs: 15 },
+      { id: 'ft', nm: 'নিচের বিঃদ্রঃ লেখা', k: 't', tx: '{fn}', x: 40, y: 281, w: 470, h: 32, fs: 14.5, sa: [62, 80], c: 'var(--lb)', nw: 1 },
+      { id: 'sl', nm: 'স্বাক্ষর লেখা', k: 't', tx: 'স্বাক্ষরঃ-', x: 526, y: 281, w: 60, h: 32, fs: 15, c: 'var(--lb)', nw: 1 },
+      { id: 'sg', nm: 'স্বাক্ষরের ছবি', k: 'i', src: 'sg', x: 584, y: 268, w: 110, h: 46, fit: 'contain' }
+    ];
+  };
+  window.donRcptHtml = (t, sn, o) => {
+    o = o || {}; t = t || {}; const I = S.info || {}, al = rcAl(I), amt = +t.amt || 0, n = sn || rcDs(I), tid = 'don' + n;
+    const dd = String(t.date || ''), dg = dd.length >= 10 ? [dd[8], dd[9], dd[5], dd[6], dd[2], dd[3]].map(x => b2(x)) : ['', '', '', '', '', ''];
+    const D = { inst: S.inst || '', ar: I.ar || '', iad: String(I.addr || '').trim(), ph: b2(String(I.ph || '').trim()), no: b2(t.no || ''), who: String(t.who || ''), method: t.method || '', addr: String(t.addr || ''), cat: String(t.cat || '') + (t.note ? ' — ' + t.note : ''), words: takaW(amt) + ' টাকা মাত্র', am: b2(amt.toLocaleString('en-IN')) + '/-', fn: String(I.rcNote || '').trim() || DON_NOTE, dg };
+    const dtb = (e, sel, dd) => {
+      const c = (l, v) => `<td class="l">${l}</td><td class="v">${esc(v)}</td>`;
+      return `<div class="dz-e dz-dtb${sel}" ${dd} style="${eSt(e, e.fs || 15)}"><table><colgroup><col style="width:15%"><col style="width:36%"><col style="width:11%"><col style="width:38%"></colgroup><tr>${c('দাতার নাম', D.who)}${c('মাধ্যম', D.method)}</tr><tr>${c('ঠিকানা', D.addr)}${c('খাত', D.cat)}</tr><tr>${c('পরিমাণ কথায়', D.words)}${c('অংকে', D.am)}</tr></table></div>`;
+    };
+    const els = mkLay(donDef(n), tid), oo = { ed: o.ed, sel: o.sel, al };
+    return `<div class="dz d${n}${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)}"><svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" style="pointer-events:none">${ART[n]()}</svg>${els.map(e => elHtml(e, D, oo, tid, { dtb })).join('')}</div>`;
+  };
+  /* ---------- সেটিংসের ডিজাইন এডিটর ---------- */
+  const SEL = { sal: '', don: '' };
+  const tidOf = ty => ty == 'sal' ? salTid(salN()) : 'don' + rcDs();
+  const defOf = ty => ty == 'sal' ? SAL_DEF(salN()) : donDef(rcDs());
+  const curEl = ty => { const id = SEL[ty]; return id ? mkLay(defOf(ty), tidOf(ty)).find(e => e.id == id) : null };
+  const SAL_SAMPLE = () => ({ L: [{ no: '১০১', date: today(), amt: 500, month: today().slice(0, 7), ftype: 'salary', method: 'নগদ' }], s: { name: 'নমুনা শিক্ষার্থী', cls: '২য় শ্রেণী', roll: '১২', sno: '৫', dept: 'হিফজ' } });
+  const PH = { sal: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {est} স্থাপিত সাল · {no} রিসিট নং · {date} তারিখ · {name} নাম · {father} পিতা · {sid} আইডি · {roll} রোল · {cls} শ্রেণী · {mt} মাধ্যম', don: '{inst} মাদরাসার নাম · {ar} আরবি নাম · {iad} ঠিকানা · {ph} মোবাইল · {no} নং · {who} দাতা · {addr} দাতার ঠিকানা · {method} মাধ্যম · {cat} খাত · {words} কথায় · {am} অংকে · {fn} নিচের লেখা' };
+  const rcEdIn = ty => {
+    const tid = tidOf(ty), L = LS(tid), isS = ty == 'sal', H = isS ? SAL_H : 330, e = curEl(ty);
+    if (SEL[ty] && !e) SEL[ty] = '';
+    const k = Math.min(1, (Math.min(document.documentElement.clientWidth || 400, 760) - 46) / 720);
+    const pv = isS ? (() => { const x = SAL_SAMPLE(); return rcptHtml(x.L, x.s, { ed: 1, sel: SEL[ty] }) })() : donRcptHtml(DON_SAMPLE(), null, { ed: 1, sel: SEL[ty] });
+    const A = (f, a, lbl, cls) => `<button type="button" class="btn s ${cls || 'o'}" onclick="${f}('${ty}'${a ? ',' + a : ''})">${lbl}</button>`;
+    let tb;
+    if (!e) tb = '<p class="em" style="text-align:left">কোনো লেখা বা ছবিতে একবার ট্যাপ করুন — নির্বাচন হবে। নির্বাচিত লেখা আঙুল দিয়ে টেনে সরানো যাবে, নিচের বাটন দিয়েও সূক্ষ্মভাবে সরানো, ছোট-বড়, ফন্ট ও রং বদলানো যাবে।</p>';
+    else {
+      const fs = FSM[tid + ':' + e.id] || e.fs || 15, isI = e.k == 'i', isT = e.k == 't' || e.k == 'f', S1 = (key, d, l) => A('rcEdN', `'${key}',${d}`, l);
+      const tl = e.k == 'tbl' ? Object.assign(SAL_TL(), e.tl || {}) : null;
+      tb = `<div class="rce-nm">নির্বাচিত: <b>${esc(e.nm || 'নতুন লেখা')}</b></div>
+${e.k == 't' ? `<label>লেখা<textarea rows="2" onchange="rcEdSet('${ty}','tx',this.value)">${esc(e.tx || '')}</textarea></label>` : ''}
+${e.k == 'f' ? `<label>নাম (লেবেল)<input value="${esc(e.lb || '')}" onchange="rcEdSet('${ty}','lb',this.value)"></label><label>মান<input value="${esc(e.tx || '')}" onchange="rcEdSet('${ty}','tx',this.value)"></label>` : ''}
+${e.k == 'dt' || e.k == 'nb' ? `<label>নাম (লেবেল)<input value="${esc(e.lb || '')}" onchange="rcEdSet('${ty}','lb',this.value)"></label>` : ''}
+${isT ? `<small class="rce-ph">ব্যবহারযোগ্য চিহ্ন: ${PH[ty]}</small>` : ''}
+${isI ? `<label>ছবি বদলান<input type="file" accept="image/*" onchange="rcEdImg('${ty}',this)"></label><div class="rce-rw">${A('rcEdImgDel', '', 'ছবি মুছে ডিফল্টে ফিরুন')}</div>` : ''}
+${!isI ? `<div class="rce-rw"><span>লেখার সাইজ</span>${S1('fs', -1, 'A−')}<b>${bn(fs)}</b>${S1('fs', 1, 'A+')}${e.k != 'dt' && e.k != 'nb' ? `<span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}` : ''}</div>` : `<div class="rce-rw"><span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}<span>উচ্চতা</span>${S1('h', -10, '−')}${S1('h', 10, '+')}</div>`}
+<div class="rce-rw"><span>সরান</span>${A('rcEdM', '-2,0', '◀')}${A('rcEdM', '0,-2', '▲')}${A('rcEdM', '0,2', '▼')}${A('rcEdM', '2,0', '▶')}${A('rcEdM', '-10,0', '⏪')}${A('rcEdM', '0,-10', '⏫')}${A('rcEdM', '0,10', '⏬')}${A('rcEdM', '10,0', '⏩')}</div>
+${!isI && e.k != 'tbl' ? `<div class="rce-rw"><select onchange="rcEdSet('${ty}','ff',this.value)">${FFS.map(f => `<option value="${f[0]}" ${(e.ff || '') == f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select>${A('rcEdTog', "'b'", e.b ? '<b>B</b> বোল্ড ✓' : '<b>B</b> বোল্ড', e.b ? '' : 'o')}</div>
+<div class="rce-rw">${[['left', '⬅'], ['center', '↔'], ['right', '➡']].map(a => A('rcEdSet', `'al','${a[0]}'`, a[1], (e.al || 'left') == a[0] ? '' : 'o')).join('')}<input type="color" value="${/^#[0-9a-f]{6}$/i.test(e.c || '') ? e.c : '#000000'}" onchange="rcEdSet('${ty}','c',this.value)">${A('rcEdSet', "'c',''", 'রং মুছুন')}</div>` : ''}
+${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</small>${[0, 1, 2].map(i => `<input value="${esc(tl.h[i])}" onchange="rcEdTl('${ty}','h',${i},this.value)">`).join('')}${tl.r.map((x, i) => `<input value="${esc(x)}" onchange="rcEdTl('${ty}','r',${i},this.value)">`).join('')}<input value="${esc(tl.tot)}" onchange="rcEdTl('${ty}','tot',0,this.value)"><input value="${esc(tl.wd)}" onchange="rcEdTl('${ty}','wd',0,this.value)"></div>` : ''}
+<div class="rce-rw">${A('rcEdTog', "'hide'", e.hide ? '👁 দেখান' : '🙈 লুকান')}${e.cu ? A('rcEdDel', '', '🗑 মুছুন') : A('rcEdOne', '', '↺ এটি ডিফল্টে')}</div>`;
+    }
+    return `<b>${isS ? '🧾 বেতন আদায়ের রশিদ সেটিংস' : '💰 দান / আয়ের রিসিট সেটিংস'}</b>
+${isS ? `<label>ডিজাইন (৩টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${salPicker()}` : `<label>ডিজাইন (৫টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${donRcptPicker()}`}
+<div class="rce" data-t="${ty}" style="width:${Math.round(720 * k)}px;height:${Math.round(H * k)}px"><div style="width:720px;height:${H}px;transform:scale(${k});transform-origin:0 0" data-k="${k}">${pv}</div></div>
+<div class="rce-tb">${tb}</div>
+<div class="rce-rw">${A('rcEdAdd', '', '＋ নতুন লেখা যোগ', '')}${A('rcEdReset', '', '↺ সব ডিফল্টে ফিরুন')}${isS ? `<span>মূল রং</span><input type="color" value="${L.col || SAL_PRS[salN() - 1]}" onchange="rcEdCol(this.value)">` : ''}</div>
+${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডের ডিজাইন ছবি (ব্যানার ও নামের ছক এতে আছে; নাম, ঠিকানা, মোবাইল, লোগো আলাদা লেখা) — নিজের ডিজাইন দিলে বদলে যাবে</small><input type="file" accept="image/*" onchange="rcEdBg(this)">${L.img && L.img.bg ? A('rcEdBgDel', '', 'আসল ডিজাইনে ফিরুন') : ''}</div>` : ''}
+<p class="em" style="text-align:left">${isS ? 'মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে আসে। প্রতিটি লেখা ট্যাপ করে সরানো, ছোট-বড়, রং ও ফন্ট বদলানো যায়, আর "লেখা" ঘরে নিজের মতো সরাসরি লিখেও দেওয়া যায় (যেমন: স্থাপিত: ২০২৫ ঈসাব্দ)।' : 'মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে বদলাবে।'}</p>`;
+  };
+  window.salPicker = () => `<div class="rc-pk" role="group" aria-label="বেতন রিসিটের ডিজাইন">${SAL_NM.map((x, i) => `<button type="button" class="${salN() == i + 1 ? 'on' : ''}" onclick="salStyle(${i + 1})">${bn(i + 1)}. ${x}</button>`).join('')}</div>`;
+  window.salStyle = n => { S.info = S.info || {}; S.info.rcSal = n; SEL.sal = ''; try { save() } catch (e) { } rcEdRefresh('sal') };
+  const rcEdRefresh = ty => { const c = document.querySelector('.rce-card[data-k="' + ty + '"]'); if (c) c.innerHTML = rcEdIn(ty) };
+  window.rcEdUI = ty => `<div class="card rce-card" data-k="${ty}">${rcEdIn(ty)}</div>`;
+  const chg = (ty, f) => { const e = curEl(ty); if (!e) return; f(e, tidOf(ty)); rcEdRefresh(ty) };
+  window.rcEdSet = (ty, k, v) => chg(ty, (e, t) => setP(t, e.id, k, v));
+  window.rcEdTog = (ty, k) => chg(ty, (e, t) => setP(t, e.id, k, e[k] ? 0 : 1));
+  window.rcEdN = (ty, k, d) => chg(ty, (e, t) => { let v = k == 'fs' ? (FSM[t + ':' + e.id] || e.fs || 15) : (e[k] || (k == 'h' ? 30 : 100)); v = Math.round((+v + d) * 10) / 10; v = Math.max(k == 'fs' ? 6 : 10, v); setP(t, e.id, k, v); if (k == 'fs') setP(t, e.id, 'sa', 0) });
+  window.rcEdM = (ty, dx, dy) => chg(ty, (e, t) => { setP(t, e.id, 'x', Math.round((+e.x + dx) * 10) / 10); setP(t, e.id, 'y', Math.round((+e.y + dy) * 10) / 10) });
+  window.rcEdTl = (ty, g, i, v) => chg(ty, (e, t) => { const tl = Object.assign(SAL_TL(), e.tl || {}); tl.h = tl.h.slice(); tl.r = tl.r.slice(); if (g == 'h' || g == 'r') tl[g][i] = v; else tl[g] = v; setP(t, e.id, 'tl', tl) });
+  window.rcEdDel = ty => chg(ty, (e, t) => { const L = LS(t); L.cu = L.cu.filter(x => x.id != e.id); SEL[ty] = ''; try { save() } catch (x) { } });
+  window.rcEdOne = ty => chg(ty, (e, t) => { delete LS(t).ov[e.id]; try { save() } catch (x) { } });
+  window.rcEdAdd = ty => { const t = tidOf(ty), id = 'u' + Date.now().toString(36); LS(t).cu.push({ id, nm: 'নতুন লেখা', k: 't', tx: 'নতুন লেখা', x: 60, y: 60, w: 200, fs: 16, c: '#222' }); SEL[ty] = id; try { save() } catch (e) { } rcEdRefresh(ty) };
+  window.rcEdReset = ty => { if (!confirm('এই রিসিটের সব পরিবর্তন (লেখা, অবস্থান, ছবি, রং) মুছে ডিফল্টে ফিরবে। এগিয়ে যাবেন?')) return; const R = (S.info = S.info || {}).rcL = S.info.rcL || {}; delete R[tidOf(ty)]; SEL[ty] = ''; try { save() } catch (e) { } rcEdRefresh(ty) };
+  window.rcEdCol = v => { LS(tidOf('sal')).col = v; try { save() } catch (e) { } rcEdRefresh('sal') };
+  window.rcEdImg = async (ty, inp) => {
+    const e = curEl(ty); if (!e || !inp.files[0]) return; const big = e.src == 'tr' || e.src == 'bt', g = await imgFit(inp.files[0], big ? 'img' : 'logo', big ? 1 : 2);
+    if (!g) { inp.value = ''; return } LS(tidOf(ty)).img[e.src] = g; try { save() } catch (x) { } rcEdRefresh(ty);
+  };
+  window.rcEdBg = async inp => { if (!inp.files[0]) return; const g = await imgFit(inp.files[0], 'img', 1); if (!g) { inp.value = ''; return } LS(tidOf('sal')).img.bg = g; try { save() } catch (x) { } rcEdRefresh('sal') };
+  window.rcEdBgDel = () => { delete LS(tidOf('sal')).img.bg; try { save() } catch (x) { } rcEdRefresh('sal') };
+  window.rcEdImgDel = ty => chg(ty, (e, t) => { delete LS(t).img[e.src]; try { save() } catch (x) { } });
+  /* টেনে সরানো: প্রথম ট্যাপে নির্বাচন, নির্বাচিতটি আবার ধরে টানলে সরে */
+  if (!window.__rcDrag) {
+    window.__rcDrag = 1; let dr = null;
+    document.addEventListener('pointerdown', ev => {
+      const el = ev.target.closest && ev.target.closest('.rce [data-id]'); if (!el) return;
+      const box = el.closest('.rce'), ty = box.dataset.t, id = el.dataset.id;
+      if (SEL[ty] !== id) { SEL[ty] = id; rcEdRefresh(ty); return }
+      const e = curEl(ty); if (!e) return; const k = +box.firstChild.dataset.k || 1;
+      dr = { ty, el, x0: +e.x, y0: +e.y, sx: ev.clientX, sy: ev.clientY, k, id }; try { el.setPointerCapture(ev.pointerId) } catch (x) { } ev.preventDefault();
+    });
+    document.addEventListener('pointermove', ev => { if (!dr) return; dr.dx = (ev.clientX - dr.sx) / dr.k; dr.dy = (ev.clientY - dr.sy) / dr.k; dr.el.style.left = (dr.x0 + dr.dx) + 'px'; dr.el.style.top = (dr.y0 + dr.dy) + 'px' });
+    const up = () => { if (!dr) return; const d = dr; dr = null; if (d.dx == null) return; const t = tidOf(d.ty); setP(t, d.id, 'x', Math.round(d.x0 + d.dx)); setP(t, d.id, 'y', Math.round(d.y0 + d.dy)); rcEdRefresh(d.ty) };
+    document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  }
   window.donRcptPdf = async () => {
     const t = window.__donT || {}; if (!t.id) return;
     const no = String(t.no || '').replace(/[^A-Za-z0-9_-]/g, '') || today();
@@ -244,6 +426,7 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
   const mch = (P, pay) => {
     const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
     (P.fees || []).forEach(t => { if ((t.ftype || 'salary') != 'salary' && t.tm && String(t.tfy) == y) TF[t.tm] = (TF[t.tm] || 0) + (+t.amt || 0) });
+    const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || String(t.date || '').slice(0, 4)) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
     const mcell = i => {
       const n = MS[i], m = y + '-' + String(i + 1).padStart(2, '0'), pd = AD[m] || 0;
       const c = !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';
@@ -256,8 +439,10 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
       for (let k = 0; k < 4; k++) h += mcell(g * 4 + k);
       const n = g + 1, pd = TF[n] || 0, started = cm >= y + '-' + String(g * 4 + 1).padStart(2, '0'), c = pd > 0 ? 'g' : started ? 'r' : 'f', ic = pd > 0 ? '✔' : started ? '✖' : '·';
       h += pd > 0 ? `<button type="button" class="${c} clk ft" onclick="sxRcT(${n})"><small>ফি ${TRL[g]}</small><i>${ic}</i></button>` : `<div class="${c} ft"><small>ফি ${TRL[g]}</small><i>${ic}</i></div>`;
+      const hp = HF[n] || 0, hc = hp > 0 ? (HS && hp < HS ? 'p' : 'g') : started ? 'r' : 'f', hi = hp > 0 ? (HS && hp < HS ? '◐' : '✔') : started ? '✖' : '·';
+      h += `<div class="${hc} ft hs"><small>আবাসন ${TRL[g]}</small><i>${hi}</i></div>`;
     }
-    return '<div class="sx-mc t5">' + h + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span><span class="ft">ফি = পরীক্ষার ফি</span></div>';
+    return '<div class="sx-mc t6">' + h + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span></div><div class="sx-lg sx-lg2"><span class="ft">ফি = পরীক্ষার ফি</span><span class="ft">আবাসন = হোস্টেল ফি</span></div>';
   };
 
   /* ---------- হোম ---------- */
@@ -267,15 +452,15 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
     const R = (P.results || []).filter(r => r.pub), last = R[R.length - 1];
     const td = D7[new Date().getDay()], TC = (P.rt || []).filter(r => r.day == td).sort((a, b) => String(a.time).localeCompare(String(b.time)));
     const N = (S.notices || []).filter(x => x.to != 'শিক্ষক').slice(0, 3);
-    const HW = hwFor(P).filter(h => !h.due || h.due >= today()).slice(0, 3);
+    const HWA = hwFor(P), HWL = hwLast(HWA), HW = HWA.filter(h => String(h.date || '').slice(0, 10) == HWL).slice(0, 3);
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
-    const Q = [['routine', '⏰', 'রুটিন', '#0ea5e9', 'ক্লাস ও পরীক্ষার রুটিন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['homework', '📚', 'হোমওয়ার্ক', '#f97316', 'বাড়ির কাজ'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['inst', '🏫', 'প্রতিষ্ঠান তথ্য', '#0891b2', 'মাদরাসার পরিচিতি'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['support', '🎧', 'লাইভ সাপোর্ট', '#06b6d4', 'কল ও মেসেজ করুন']];
+    const Q = [['routine', '⏰', 'রুটিন', '#0ea5e9', 'ক্লাস ও পরীক্ষার রুটিন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['donate', '🤲', 'অনুদান দিন', '#16a34a', 'মাদরাসায় অনুদান দিন'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['inst', '🏫', 'প্রতিষ্ঠান তথ্য', '#0891b2', 'মাদরাসার পরিচিতি'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['support', '🎧', 'লাইভ সাপোর্ট', '#06b6d4', 'কল ও মেসেজ করুন']];
     const MB = prev ? '<span class="sx-mb" aria-hidden="true">' + MENU_SVG + '</span>' : `<button type="button" class="sx-mb" aria-label="মেনু খুলুন" onclick="document.body.classList.toggle('nav')">${MENU_SVG}</button>`;
     const un = prev ? 0 : ntUnread(), BELL = prev ? '<span class="sx-mb sx-bell" aria-hidden="true">' + BELL_SVG + '</span>' : `<button type="button" class="sx-mb sx-bell" aria-label="নোটিফিকেশন" onclick="nav('notifs')">${BELL_SVG}${un ? `<b class="sx-bd">${un > 9 ? '৯+' : bn(un)}</b>` : ''}</button>`;
     return `<div class="sx-hero"><div class="sx-top"><div class="sx-in">${esc(S.inst || '')}</div>${BELL}</div><img alt="" width="1" height="1" style="display:none" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" onload="sxFit()">
-    <div class="sx-pr"><div class="sx-av">${av(s)}</div><div class="sx-pn"><b>${esc(s.name || '')}</b>${s.father ? `<small>পিতা: ${esc(s.father)}</small>` : ''}
+    <div class="sx-pr"><div class="sx-av">${av(s)}</div><div class="sx-pn"><b>${esc(s.name || '')}</b>${s.father ? `<small class="sx-fn">পিতা: ${esc(s.father)}</small>` : ''}
     <div class="sx-ch"><span>🏫 ${esc(s.cls || '—')}</span>${s.roll ? `<span>রোল ${esc(s.roll)}</span>` : ''}${s.sno ? `<span>আইডি ${esc(s.sno)}</span>` : ''}</div></div></div></div>
   <div class="sx-g2">
     ${T('att', 'sx-s', `<span class="sx-ic" style="--c1:#10b981">👥</span><small>উপস্থিতি</small><b class="${pct == null ? '' : pct >= 75 ? 'g' : 'rd'}">${pct == null ? '—' : bn(Math.round(pct)) + '%'}</b>`)}
@@ -288,14 +473,14 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
   ${HW.length ? `<h3 class="sx-h"><span>📚 হোমওয়ার্ক</span>${L('homework', 'সব দেখুন')}</h3><div class="sx-c">${HW.map(h => `<div class="sx-nt"><div><b>${esc(h.sub)} — ${esc(h.t)}</b></div><span class="sx-dt">${h.due ? dt(h.due) : ''}</span></div>`).join('')}</div>` : ''}
   ${TC.length ? `<h3 class="sx-h"><span>⏰ আজকের ক্লাস (${td})</span>${L('routine', 'পুরো রুটিন')}</h3><div class="sx-c">${TC.map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.time || '')}</span><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div></div>`).join('')}</div>` : ''}
   <h3 class="sx-h"><span>📢 সর্বশেষ নোটিশ</span>${L('notices', 'সব দেখুন')}</h3>
-  <div class="sx-c">${N.map(n => `<div class="sx-nt nt2"><div><b>${esc(n.t)}</b><span class="sx-dt">${dt(n.date)}</span><small>${esc(n.b || '')}</small></div></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>
+  <div class="sx-c">${N.map(n => `<div class="sx-nt"><div><b>${esc(n.t)}</b><small>${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>
   ${ER.length ? `<h3 class="sx-h"><span>📝 আসন্ন পরীক্ষা</span></h3><div class="sx-c">${ER.map(r => `<div class="sx-nt"><div><b>${esc(r.sub || '')}</b><small>${esc(r.exam || '')}</small></div><span class="sx-dt">${dt(r.date)}<br>${D7[new Date(r.date + 'T00:00').getDay()]}</span></div>`).join('')}</div>` : ''}`;
   };
 
   SPG.dash = () => W(spP().s && spP().s.id ? stuHome(spP()) : em('🎒', 'আপনার অ্যাকাউন্টের সাথে কোনো শিক্ষার্থী যুক্ত নেই। অ্যাডমিনের সাথে যোগাযোগ করুন।'));
 
   /* ---------- নোটিশ ---------- */
-  SPG.notices = () => W(`<div class="sx-c">${(S.notices || []).filter(x => x.to != 'শিক্ষক').map(n => `<div class="sx-nt nt2"><div><b>📢 ${esc(n.t)}</b><span class="sx-dt">${dt(n.date)}</span><small style="white-space:pre-line">${esc(n.b || '')}</small></div></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>`);
+  SPG.notices = () => W(`<div class="sx-c">${(S.notices || []).filter(x => x.to != 'শিক্ষক').map(n => `<div class="sx-nt"><div><b>📢 ${esc(n.t)}</b><small style="white-space:pre-line">${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>`);
 
   /* ---------- ফলাফল ---------- */
   SPG.exams = () => W((S._portal || []).map((r, i) => {
@@ -410,9 +595,15 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
   if (!PG.homework) PG.homework = () => '';
   SPG.homework = () => {
     const H = hwFor(spP()), td = today(), card = h => `<div class="sx-c sx-hw"><div class="sx-hh"><span class="sx-pill">${esc(h.sub)}</span>${h.due ? `<span class="sx-tag ${h.due == td ? 'y' : 'g'}">জমা: ${dt(h.due)}</span>` : ''}</div><b>${esc(h.t)}</b>${h.b ? `<p>${esc(h.b).replace(/\n/g, '<br>')}</p>` : ''}<small>দেওয়া হয়েছে ${dt(h.date)}</small></div>`;
-    const cur = H.filter(h => !h.due || h.due >= td).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')), old = H.filter(h => h.due && h.due < td).sort((a, b) => b.due.localeCompare(a.due)).slice(0, 15);
-    return W(`<h3 class="sx-h"><span>📚 চলমান হোমওয়ার্ক</span></h3>${cur.map(card).join('') || `<div class="sx-c">${em('🎉', 'এখন কোনো হোমওয়ার্ক নেই')}</div>`}${old.length ? `<h3 class="sx-h"><span>🗂️ আগের হোমওয়ার্ক</span></h3>${old.map(card).join('')}` : ''}`);
+    const lt = hwLast(H), sel = /^\d{4}-\d{2}-\d{2}$/.test(hwD) ? hwD : (lt || td), isT = !hwD;
+    const day = H.filter(h => String(h.date || '').slice(0, 10) == sel).sort((a, b) => (a.sub || '').localeCompare(b.sub || ''));
+    const cal = `<div class="sx-c" style="padding:12px"><div style="display:flex;gap:8px;align-items:center"><button type="button" class="sx-tag g" style="border:0;font:inherit;padding:10px 14px;cursor:pointer" onclick="sxHwD(-1)">◀</button><label style="flex:1;margin:0;text-align:center"><small style="display:block;color:var(--m)">📅 তারিখ বেছে নিন</small><input type="date" value="${sel}" max="${td}" onchange="sxHwSet(this.value)" style="width:100%;text-align:center;font:inherit;font-weight:700;padding:8px;border-radius:12px;border:1px solid var(--b);background:var(--c);color:var(--t)"></label><button type="button" class="sx-tag g" style="border:0;font:inherit;padding:10px 14px;cursor:pointer;${isT ? 'opacity:.4' : ''}" onclick="sxHwD(1)">▶</button></div>${isT ? '' : `<button type="button" class="sx-tag y" style="border:0;font:inherit;margin-top:10px;width:100%;padding:10px;cursor:pointer" onclick="sxHwSet('')">সর্বশেষ হোমওয়ার্কে ফিরুন</button>`}</div>`;
+    return W(`${cal}<h3 class="sx-h"><span>${isT ? '📚 চলমান হোমওয়ার্ক' + (lt ? ' <small style="font-weight:400">(' + dt(lt) + ')</small>' : '') : '🗂️ ' + dt(sel) + '-এর হোমওয়ার্ক'}</span></h3>${day.map(card).join('') || `<div class="sx-c">${em(isT ? '🎉' : '📭', isT ? 'এখন কোনো হোমওয়ার্ক নেই' : 'এই তারিখে কোনো হোমওয়ার্ক দেওয়া হয়নি')}</div>`}`);
   };
+  const hwLast = H => H.reduce((m, h) => { const d = String(h.date || '').slice(0, 10); return d && d <= today() && d > m ? d : m }, '');
+  let hwD = '';
+  window.sxHwSet = v => { hwD = v || ''; const y = scrollY; render(); scrollTo(0, y) };
+  window.sxHwD = n => { const t = today(), lt = hwLast(hwFor(spP())), c = /^\d{4}-\d{2}-\d{2}$/.test(hwD) ? hwD : (lt || t), d = new Date(c + 'T00:00:00'); d.setDate(d.getDate() + n); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (k > t) return; sxHwSet(k === lt ? '' : k) };
   SPG.notifs = () => {
     const seen = ntSeen(), all = ntL(), L = all.filter(x => !ntF || x.ty == ntF), un = all.filter(x => x.at > seen).length;
     const td = today(), yd = dkey(Date.now() - 864e5), lab = k => k == td ? 'আজ' : k == yd ? 'গতকাল' : dt(k);
@@ -530,6 +721,93 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
   };
   window.__fpBlock = fpBlock;
 
+
+  /* ================= অনুদান দিন (অভিভাবক → মাদরাসা) ================= */
+  const DPK = () => 'ilmora-dp-' + ((spP().s || {}).id || '');
+  const dpL = () => { try { return JSON.parse(localStorage.getItem(DPK()) || '[]') } catch (e) { return [] } };
+  const dpSave = L => { try { localStorage.setItem(DPK(), JSON.stringify(L.slice(0, 30))) } catch (x) { } };
+  const DNV = {};   /* লেখার সময় পাতা আবার আঁকা হলেও ফর্মের তথ্য হারাবে না */
+  window.sxDnIn = e => { const t = e && e.target; if (t && t.name) DNV[t.name] = t.value };
+  const dnCats = () => { const a = (typeof CI === 'function' ? CI() : []).map(x => String(x || '').trim()).filter(Boolean); return a.length ? a : ['দান'] };
+  const dnAll = () => {
+    const P = spP(), L = dpL().map(x => Object.assign({}, x));
+    (P.dn || []).forEach(x => { const o = L.find(z => z.trx == x.trx); if (o) Object.assign(o, x); else L.push(Object.assign({}, x)) });
+    return L.sort((a, b) => (b.at || b.dt || 0) - (a.at || a.dt || 0));
+  };
+  const dnT = x => ({ id: 'd' + x.trx, no: x.rn || '', date: x.dd || (x.dt ? dkey(x.dt) : today()), who: x.who || '', addr: x.addr || '', amt: +x.amt || 0, cat: x.cat || 'দান', note: '', method: x.mt || '' });
+  window.sxDnRc = trx => {
+    const x = dnAll().find(z => z.trx == trx); if (!x) return;
+    const t = dnT(x); window.__donT = t;
+    mdl('🧾 প্রাপ্তি রশিদ', `<div class="rcw" data-don="1">${donRcptHtml(t)}</div><div class="rc-ac"><button type="button" class="btn" onclick="donRcptPdf()">⬇ ডাউনলোড / শেয়ার</button></div>`, { nopdf: 1 });
+  };
+  window.sxDnSend = async e => {
+    e.preventDefault();
+    if (!navigator.onLine) { toast('ইন্টারনেট দরকার', 1); return false }
+    const f = e.target, s = spP().s || {}, cats = dnCats();
+    const amt = Math.round(+en(f.amt.value)), who = String(f.who.value).trim(), addr = String(f.addr.value).trim(), cat = f.cat.value;
+    const mt = ['বিকাশ', 'নগদ', 'রকেট'].includes(f.mt.value) ? f.mt.value : 'বিকাশ', trx = String(f.trx.value).trim().toUpperCase(), from = en(f.from.value).replace(/[\s-]/g, '');
+    if (!(amt > 0 && amt <= 1000000)) { toast('টাকার পরিমাণ সঠিক নয়', 1); return false }
+    if (!who) { toast('নাম লিখুন', 1); return false }
+    if (!addr) { toast('ঠিকানা লিখুন', 1); return false }
+    if (!cats.includes(cat)) { toast('অনুদানের খাত বেছে নিন', 1); return false }
+    if (!/^[A-Z0-9]{6,30}$/.test(trx)) { toast('TrxID সঠিক নয় (৬–৩০ ইংরেজি অক্ষর/সংখ্যা)', 1); return false }
+    if (!/^01\d{9}$/.test(from)) { toast('প্রেরকের নম্বর ১১ সংখ্যার হতে হবে (01…)', 1); return false }
+    const b = f.querySelector('button.btn'); b.disabled = true;
+    try {
+      await createDoc('tenants/' + TN + '/dpay/tx_' + trx, { sid: s.id, nm: String(s.name || '').slice(0, 100), cls: String(s.cls || '').slice(0, 60), who: who.slice(0, 100), addr: addr.slice(0, 200), cat: cat.slice(0, 60), amt, trx, from, mt, st: 'pending', at: Date.now() });
+      const L = dpL(); L.unshift({ trx, amt, cat, who, addr, mt, at: Date.now() }); dpSave(L);
+      Object.keys(DNV).forEach(k => delete DNV[k]);
+      toast('অনুদানের অনুরোধ পাঠানো হয়েছে — অ্যাডমিন যাচাই করলে রিসিট পাবেন'); render();
+    } catch (x) { b.disabled = false; toast(x && (x.http == 409 || x.fs == 'ALREADY_EXISTS') ? 'এই TrxID আগেই জমা দেওয়া হয়েছে' : msgOf(x), 1) }
+    return false;
+  };
+  let dpBusy = 0, dpLast = 0;
+  window.sxDnRefresh = async force => {
+    const s = spP().s; if (!s || !s.id || dpBusy || !navigator.onLine || typeof getDoc !== 'function') return;
+    if (!force && Date.now() - dpLast < 20000) return;
+    const L = dpL(), W0 = L.filter(x => !x.st || x.st == 'pending');
+    if (!W0.length) { if (force) toast('কোনো অপেক্ষমাণ অনুরোধ নেই'); return }
+    dpBusy = 1; dpLast = Date.now(); let ch = 0;
+    for (const x of W0) {
+      try {
+        const r = await getDoc('tenants/' + TN + '/dpay/tx_' + x.trx);
+        if (r && r.st && r.st != 'pending') {
+          Object.assign(x, { st: r.st, rn: r.rn || '', rs: r.rs || '', dt: r.dt || 0, dd: r.dd || '' }); ch++;
+          toast(r.st == 'ok' ? '✔ আপনার অনুদান গৃহীত হয়েছে' + (r.rn ? ' — রিসিট নং ' + r.rn : '') : '✖ অনুদানের অনুরোধ বাতিল হয়েছে' + (r.rs ? ': ' + r.rs : ''), r.st == 'no');
+        }
+      } catch (e) { }
+    }
+    dpBusy = 0; dpSave(L);
+    if (ch) { const y = scrollY; render(); scrollTo(0, y) } else if (force) toast('এখনো যাচাই বাকি আছে — একটু পরে আবার দেখুন');
+  };
+  document.addEventListener('visibilitychange', () => { try { if (!document.hidden && isStu() && dpL().some(x => !x.st || x.st == 'pending')) sxDnRefresh() } catch (e) { } });
+  try { if (NAV.every(x => x[0] != 'donate')) NAV.splice(3, 0, ['donate', 'অনুদান দিন', '🤲']); if (!SV.includes('donate')) SV.push('donate') } catch (e) { }
+  if (!PG.donate) PG.donate = () => '';
+  SPG.donate = () => {
+    const s = spP().s || {}, pm = PMS(), cats = dnCats(), L = dnAll(), v = k => esc(DNV[k] || ''), waiting = L.some(x => !x.st || x.st == 'pending');
+    const form = !pm.length ? `<div class="sx-c">${em('📵', 'মাদরাসা এখনো অনলাইনে অনুদান নেওয়ার বিকাশ/নগদ/রকেট নম্বর দেয়নি। অফিসে জমা দিন বা অ্যাডমিনের সাথে যোগাযোগ করুন।')}</div>` :
+      `<form class="sx-c dn-f" onsubmit="return sxDnSend(event)" oninput="sxDnIn(event)" onchange="sxDnIn(event)">
+      <div class="sx-stp"><span>১</span> অনুদানের তথ্য দিন</div>
+      <label>অনুদানের পরিমাণ (৳)<input name="amt" inputmode="numeric" required placeholder="যেমন: ৫০০" value="${v('amt')}"></label>
+      <label>আপনার নাম<input name="who" required maxlength="100" value="${v('who')}"></label>
+      <label>ঠিকানা<input name="addr" required maxlength="200" value="${v('addr')}"></label>
+      <label>কোন খাতে দিচ্ছেন<select name="cat">${cats.map(c => `<option${DNV.cat == c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+      <div class="sx-stp" style="margin-top:14px"><span>২</span> নিচের ${pm.length > 1 ? 'যেকোনো একটি' : ''} নম্বরে <b>Send Money</b> করুন</div>
+      ${pm.map(x => `<div class="sx-bk" style="border-color:${x[2]};background:color-mix(in srgb,${x[2]} 10%,var(--c))"><div><small>${x[0]}</small><br><b>${esc(x[1])}</b></div><button type="button" style="background:${x[2]}" onclick="sxCopy('${esc(x[1])}')">📋 কপি</button></div>`).join('')}
+      <div class="sx-stp" style="margin-top:14px"><span>৩</span> টাকা পাঠানোর পর তথ্য দিন</div>
+      <label>কোন মাধ্যমে পাঠিয়েছেন<select name="mt">${pm.map(x => `<option${DNV.mt == x[0] ? ' selected' : ''}>${x[0]}</option>`).join('')}</select></label>
+      <label>ট্রানজ্যাকশন আইডি (TrxID)<input name="trx" required pattern="[A-Za-z0-9]{6,30}" autocapitalize="characters" autocomplete="off" placeholder="যেমন: 9AB12CD34E" value="${v('trx')}"></label>
+      <label>যে নম্বর থেকে পাঠিয়েছেন<input name="from" inputmode="tel" required placeholder="01XXXXXXXXX" value="${v('from')}"></label>
+      <button class="btn">✅ অনুদানের অনুরোধ পাঠান</button><small>অ্যাডমিন টাকা মিলিয়ে নিশ্চিত করলে রিসিট তৈরি হয়ে এখানে দেখাবে।</small></form>`;
+    const rows = L.slice(0, 20).map(x => {
+      const st = x.st && x.st != 'pending' ? x.st : 'w';
+      const sub = st == 'ok' ? (x.rn ? 'রিসিট নং ' + esc(x.rn) + ' · ' : '') + 'TrxID ' + esc(x.trx) : st == 'no' ? 'TrxID ' + esc(x.trx) + (x.rs ? ' · কারণ: ' + esc(x.rs) : '') : 'TrxID ' + esc(x.trx) + ' · ' + dt(new Date(x.at || Date.now()).toISOString().slice(0, 10));
+      return `<div class="sx-rw"><div><b>${esc(x.cat || 'দান')} · ${tk(x.amt)}</b><small>${sub}</small>${st == 'ok' ? `<button type="button" class="sx-sh" data-keep="1" onclick="sxDnRc('${jx(String(x.trx))}')">🧾 রিসিট দেখুন / PDF</button>` : ''}</div><span class="sx-tag ${st == 'ok' ? 'g' : st == 'no' ? 'r' : 'y'}">${st == 'ok' ? '✔ গৃহীত' : st == 'no' ? '✖ বাতিল' : '⏳ যাচাই বাকি'}</span></div>`;
+    }).join('');
+    return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}"><div class="sx-c sx-dnh"><b>🤲 মাদরাসায় অনুদান দিন</b><small>আপনার অনুদান মাদরাসার নির্ধারিত খাতে ব্যবহৃত হবে। জাযাকাল্লাহু খাইরান।</small></div>${form}
+    ${L.length ? `<h3 class="sx-h"><span>📨 আমার অনুদান</span></h3><div class="sx-c">${rows}${waiting ? `<button type="button" class="btn s o" data-keep="1" style="margin-top:8px" onclick="sxDnRefresh(1)">🔄 অবস্থা দেখুন</button>` : ''}</div>` : ''}</div>`;
+  };
+
   /* ================= রেজাল্ট কার্ড প্রিন্ট ================= */
   window.sxPrintRes = i => {
     const s = spP().s || {}, r = (S._portal || [])[i]; if (!r || !r.pub) return;
@@ -552,15 +830,16 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
   if (typeof PG !== 'undefined' && PG.portal && typeof adminLike === 'function') {
     let busy = 0, last = 0;
     const ok = () => adminLike() && TN && !(CTX && CTX.demo);
-    const pend = () => (window.FPAY || []).filter(x => x.st == 'pending').length;
+    const pend = () => (window.FPAY || []).filter(x => x.st == 'pending').length + (window.DPAY || []).filter(x => x.st == 'pending').length;
     let seen = -1;
     const loadFp = async quiet => {
       if (busy || !ok() || !navigator.onLine || Date.now() - last < 15000) return; busy = 1; last = Date.now();
       const had = window.FPAY !== undefined, n0 = pend();
       try { window.FPERR = ''; window.FPAY = (await listDocs('tenants/' + TN + '/fpay')).map(x => Object.assign(x, { id: x._id })) }
       catch (e) { window.FPERR = msgOf(e) }
+      try { window.DPAY = (await listDocs('tenants/' + TN + '/dpay')).map(x => Object.assign(x, { id: x._id })) } catch (e) { if (window.DPAY === undefined) window.DPAY = []; window.DPERR = msgOf(e) }
       busy = 0;
-      if (had && pend() > n0) toast('🔔 ' + bn(pend() - n0) + 'টি নতুন ফি জমার অনুরোধ এসেছে');
+      if (had && pend() > n0) toast('🔔 ' + bn(pend() - n0) + 'টি নতুন ফি/অনুদানের অনুরোধ এসেছে');
       if (!quiet && page === 'portal') render(); else fpBadge();
     };
     /* লাল বৃত্তে অপেক্ষমাণ অনুরোধের সংখ্যা: সাইড-মেনু, মেনু-বাটন, ট্যাব-শিরোনাম ও ড্যাশবোর্ডের সতর্কবার্তা */
@@ -575,14 +854,14 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
       const mb = document.querySelector('.top button'); if (mb) mb.insertAdjacentHTML('beforeend', b);
       document.title = '(' + bn(n) + ') ' + t;
       const m = document.getElementById('main');
-      if (m && page === 'dash') m.insertAdjacentHTML('afterbegin', `<div id="sxAlert" class="card sx-al" role="button" tabindex="0" onclick="nav('portal')" onkeydown="if(event.key=='Enter')nav('portal')"><b class="sx-nb big">${bn(n)}</b><div><b>💰 ফি জমার অনুরোধ অপেক্ষায় আছে</b><small>টাকা মিলিয়ে যাচাই করতে এখানে চাপুন</small></div><span>›</span></div>`);
+      if (m && page === 'dash') m.insertAdjacentHTML('afterbegin', `<div id="sxAlert" class="card sx-al" role="button" tabindex="0" onclick="nav('portal')" onkeydown="if(event.key=='Enter')nav('portal')"><b class="sx-nb big">${bn(n)}</b><div><b>💰 ফি/অনুদানের অনুরোধ অপেক্ষায় আছে</b><small>টাকা মিলিয়ে যাচাই করতে এখানে চাপুন</small></div><span>›</span></div>`);
     };
     const _R = window.render;
     if (typeof _R === 'function') window.render = function () { const r = _R.apply(this, arguments); try { if (window.FPAY === undefined) loadFp(1); fpBadge() } catch (e) { } return r };
     const poll = () => { if (!document.hidden && ok()) loadFp(1) };
     setInterval(poll, 180000); addEventListener('online', poll); document.addEventListener('visibilitychange', poll); setTimeout(poll, 4000);
     const _ps = window.pubSync;
-    if (typeof _ps === 'function') window.pubSync = async function () { if (window.FPAY === undefined) await loadFp(1); return _ps.apply(this, arguments) };
+    if (typeof _ps === 'function') window.pubSync = async function () { if (window.FPAY === undefined || window.DPAY === undefined) await loadFp(1); return _ps.apply(this, arguments) };
     let FPF = 'pend', FPQ = '', FPN = 30;
     window.fpFilt = v => { FPF = v; FPN = 30; render() };
     window.fpQ = v => { FPQ = String(v || '').trim(); FPN = 30; render() };
@@ -610,6 +889,49 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
       ${G.map(g => `<div class="pt-dh">${new Date(g.k + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>${g.a.map(row).join('')}`).join('') || `<p class="em">${FPF == 'pend' ? 'কোনো নতুন অনুরোধ নেই' : 'কিছু পাওয়া যায়নি'}</p>`}
       ${L.length > shown.length ? `<button class="btn s o" style="width:100%;margin-top:8px" onclick="fpMore()">আরও দেখুন (${bn(L.length - shown.length)}টি বাকি)</button>` : ''}</div>`;
     };
+
+    /* ---------- অনুদানের অনুরোধ (অভিভাবকের পাঠানো) ---------- */
+    let DPF = 'pend', DPN = 30;
+    window.dpFilt = v => { DPF = v; DPN = 30; render() };
+    window.dpMore = () => { DPN += 30; render() };
+    const dpCard = () => {
+      if (!ok() || window.DPAY === undefined) return '';
+      const A = window.DPAY, C = { pend: A.filter(x => x.st == 'pending').length, ok: A.filter(x => x.st == 'ok').length, no: A.filter(x => x.st == 'no').length, all: A.length };
+      const L = A.filter(x => DPF == 'all' || (DPF == 'pend' ? x.st == 'pending' : x.st == DPF)).sort((a, b) => (b.dt || b.at || 0) - (a.dt || a.at || 0));
+      const shown = L.slice(0, DPN);
+      const row = r => `<div class="pt-fp ${r.st}"><div class="pt-fh"><b>🤲 ${esc(r.who)}</b><span class="pt-m ${mk(r.mt)}">${esc(r.mt || 'বিকাশ')}</span></div>
+        <small>${esc(r.addr)} · খাত: ${esc(r.cat)}</small><small>অভিভাবক: ${esc(r.nm)} (${esc(r.cls)})</small>
+        <div class="pt-fa"><b>${tk(r.amt)}</b><span>TrxID: <b>${esc(r.trx)}</b></span></div>
+        <small>প্রেরক ${esc(r.from)} · ${new Date(r.at).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
+        ${r.st == 'pending' ? `<div class="pt-fb"><button class="btn s" onclick="dpOk('${jx(r.id)}')">✔ গ্রহণ</button><button class="btn s o" onclick="dpNo('${jx(r.id)}')">✖ বাতিল</button></div>` : r.st == 'ok' ? `<div class="g pt-fr">✔ গৃহীত — রিসিট ${esc(r.rn || '')}</div>` : `<div class="rd pt-fr">✖ বাতিল${r.rs ? ' — ' + esc(r.rs) : ''}</div>`}</div>`;
+      const F = [['pend', 'অপেক্ষায়'], ['ok', 'গৃহীত'], ['no', 'বাতিল'], ['all', 'সব']];
+      return `<div class="card"><div class="row"><b>🤲 অনুদানের অনুরোধ</b><button class="btn s o" onclick="last0();FPAY=undefined;render()">🔄</button></div>
+      <small style="color:var(--m)">অভিভাবকের পাঠানো TrxID ও টাকা বিকাশ/নগদ/রকেট অ্যাপে মিলিয়ে তারপর "গ্রহণ" চাপুন — প্রাপ্তি রশিদ নিজে তৈরি হবে, আয়ে যোগ হবে ও অভিভাবকের পোর্টালে দেখাবে।</small>
+      ${window.DPERR ? `<p class="em">${esc(window.DPERR)} — Firestore rules আপডেট করেছেন কি?</p>` : ''}
+      <div class="pt-fl">${F.map(f => `<button type="button" class="${f[0] == DPF ? 'on' : ''}" onclick="dpFilt('${f[0]}')">${f[1]} <b>${bn(C[f[0]])}</b></button>`).join('')}</div>
+      ${shown.map(row).join('') || `<p class="em">${DPF == 'pend' ? 'কোনো নতুন অনুরোধ নেই' : 'কিছু পাওয়া যায়নি'}</p>`}
+      ${L.length > shown.length ? `<button class="btn s o" style="width:100%;margin-top:8px" onclick="dpMore()">আরও দেখুন (${bn(L.length - shown.length)}টি বাকি)</button>` : ''}</div>`;
+    };
+    window.__dpCard = () => ok() ? dpCard() : '';
+    window.dpOk = async id => {
+      const r = (window.DPAY || []).find(x => x.id == id); if (!r || r.st != 'pending') return;
+      if (!canW('fees')) return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই');
+      if (S.tx.some(t => t.trxid == r.trx)) return toast('এই TrxID-র রিসিট আগেই হয়েছে', 1);
+      if (!confirm((r.mt || 'বিকাশ') + ' অ্যাপে TrxID ' + r.trx + ' এবং ' + r.amt + ' টাকা মিলিয়ে দেখেছেন? গ্রহণ করলে প্রাপ্তি রশিদ তৈরি হবে।')) return;
+      const no = String(nextNo('in')), dd = today();
+      try { await setDoc('tenants/' + TN + '/dpay/' + r._id, { st: 'ok', rn: no, dt: Date.now(), dd }, ['st', 'rn', 'dt', 'dd']) } catch (x) { return toast(msgOf(x), 1) }
+      Object.assign(r, { st: 'ok', rn: no, dt: Date.now(), dd });
+      feePush({ id: uid(), type: 'in', kind: 'in', cat: r.cat, amt: +r.amt, date: dd, no, who: r.who, addr: r.addr, note: 'অনলাইন ' + (r.mt || 'বিকাশ') + ' — TrxID ' + r.trx + ' · প্রেরক ' + r.from, method: r.mt || 'বিকাশ', fund: FU[0], trxid: r.trx, dsid: r.sid });
+      save(); render(); toast('গৃহীত — রিসিট নং ' + no);
+      try { SY.ph = {}; await pubSync() } catch (x) { }
+    };
+    window.dpNo = async id => {
+      const r = (window.DPAY || []).find(x => x.id == id); if (!r || r.st != 'pending') return;
+      const rs = prompt('বাতিলের কারণ (অভিভাবক দেখতে পাবেন)', 'TrxID বা টাকা মেলেনি'); if (rs === null) return;
+      try { await setDoc('tenants/' + TN + '/dpay/' + r._id, { st: 'no', rs: rs.slice(0, 120), dt: Date.now() }, ['st', 'rs', 'dt']) } catch (x) { return toast(msgOf(x), 1) }
+      Object.assign(r, { st: 'no', rs: rs.slice(0, 120), dt: Date.now() }); render(); toast('বাতিল করা হয়েছে');
+      try { SY.ph = {}; await pubSync() } catch (x) { }
+    };
     window.last0 = () => { last = 0 };
     /* অনলাইন ফি নেওয়ার নম্বর (বিকাশ/নগদ/রকেট): অ্যাডমিন যেকোনো সময় বদলাতে পারেন; খালি রাখলে ওই মাধ্যম শিক্ষার্থীর কাছে দেখাবে না */
     window.fpNumSave = async e => {
@@ -632,7 +954,7 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
       <p class="em" style="text-align:left">এই নম্বরগুলোতে শিক্ষার্থীরা Send Money করে ফি জমা দেবে। যেকোনো সময় বদলাতে পারবেন। যে মাধ্যম দিতে চান না সেটা ফাঁকা রাখুন।</p>
       <form onsubmit="return fpNumSave(event)">${inp('বিকাশ নম্বর', 'bk', `inputmode="tel" placeholder="01XXXXXXXXX" value="${esc(v.bk || '')}"`)}${inp('নগদ নম্বর', 'ng', `inputmode="tel" placeholder="01XXXXXXXXX" value="${esc(v.ng || '')}"`)}${inp('রকেট নম্বর', 'rk', `inputmode="tel" placeholder="01XXXXXXXXX-X" value="${esc(v.rk || '')}"`)}<button class="btn">সংরক্ষণ করুন</button></form></details></div>`;
     };
-    window.__fpCard = fpCard; window.__numCard = () => ok() ? numCard() : ''; window.__fpPend = () => ok() && window.FPAY ? pend() : 0;
+    window.__fpCard = fpCard; window.__numCard = () => ok() ? numCard() : ''; window.__fpPend = () => ok() && (window.FPAY || window.DPAY) ? pend() : 0;
     window.fpOk = async id => {
       const r = (window.FPAY || []).find(x => x.id == id); if (!r || r.st != 'pending') return;
       if (!canW('fees')) return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই');
@@ -673,8 +995,10 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
   const smTel = p => en(String(p || '')).replace(/[^\d+]/g, '');
   const smJ = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.t == 'string' && +x.at > 0) : [] } catch (e) { return [] } };
   const smTm = ms => { const d = new Date(ms); return dt(dkey(ms)) + ' · ' + t12(pad2(d.getHours()) + ':' + pad2(d.getMinutes())) };
-  const smMk = tx => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), t: tx, at: Date.now() });
-  const smBub = (x, fromStu, right) => `<div class="sm-b ${right ? 'me' : 'ad'}"><p>${esc(x.t)}</p><small>${fromStu ? 'শিক্ষার্থী' : 'মাদরাসা'} · ${smTm(x.at)}</small></div>`;
+  const smMk = (tx, im) => { const o = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), t: tx, at: Date.now() }; if (im) o.im = im; return o };
+  const smTrim = q => { q = q.slice(-30); while (q.length > 1 && JSON.stringify(q).length > 300000) q.shift(); return q };
+  const smImOk = v => typeof v == 'string' && v.length < 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v);
+  const smBub = (x, fromStu, right) => `<div class="sm-b ${right ? 'me' : 'ad'}">${smImOk(x.im) ? `<img class="sm-im" src="${x.im}" alt="ছবি" onclick="smZoom(this.src)">` : ''}${x.t ? `<p>${esc(x.t)}</p>` : ''}<small>${fromStu ? 'শিক্ষার্থী' : 'মাদরাসা'} · ${smTm(x.at)}</small></div>`;
   const smMerge = (q, r) => q.map(x => ({ x, st: 1 })).concat(r.map(x => ({ x, st: 0 }))).sort((a, b) => a.x.at - b.x.at);
   const smRead = async path => { try { return await getDoc(path) } catch (e) { if (e && (e.http == 404 || e.fs == 'NOT_FOUND')) return null; throw e } };
 
@@ -698,28 +1022,45 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
     smBusy = 0;
   };
   window.smRefresh = () => { smLoad(true); toast('হালনাগাদ হচ্ছে…') };
+  const smPvH = () => window.SMPIC ? `<div class="sm-pv"><img src="${window.SMPIC}" alt="নির্বাচিত ছবি"><button type="button" class="x" onclick="window.SMPIC='';smPvShow()">✕ ছবি সরান</button></div>` : '';
+  const smPvShow = () => { const e = document.getElementById('smPv'); if (e) e.innerHTML = smPvH() };
+  window.smZoom = src => { if (smImOk(src)) mdl('📷 ছবি', `<img src="${src}" style="width:100%;border-radius:10px;display:block" alt="ছবি">`, { nopdf: 1 }) };
+  window.smPick = inp => {
+    const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    if (!/^image\//.test(f.type)) return toast('শুধু ছবি পাঠানো যায়', 1);
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      let out = '';
+      for (const mx of [800, 640, 520, 420]) { const k = Math.min(1, mx / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); for (const q of [.6, .5, .4]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 70000) { out = d; break } } if (out) break }
+      URL.revokeObjectURL(u);
+      if (!out) return toast('ছবিটি পাঠানোর জন্য অনেক বড়, অন্য ছবি বেছে নিন', 1);
+      window.SMPIC = out; smPvShow();
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); toast('ছবিটি পড়া যায়নি', 1) };
+    im.src = u;
+  };
   let smSending = 0;
   window.smSend = e => {
     e.preventDefault();
     if (smSending) return false;
-    const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600); if (!tx) return false;
+    const f = e.target, tx = String(f.m.value || '').trim().slice(0, 600), pic = window.SMPIC || ''; if (!tx && !pic) return false;
     if (!smOk()) { toast('ডেমো অবস্থায় মেসেজ পাঠানো যায় না', 1); return false }
     if (!navigator.onLine) { toast('ইন্টারনেট নেই — চালু হলে আবার পাঠান', 1); return false }
     const s = spP().s || {}; if (!s.id || !safeId(s.id)) { toast('আপনার অ্যাকাউন্টের সাথে শিক্ষার্থী যুক্ত নেই', 1); return false }
-    const b = f.querySelector('button'), lb = b.textContent, m = smMk(tx), base = SM && Date.now() - smLast < 120000 ? SM : null;
+    const b = f.querySelector('button'), lb = b.textContent, m = smMk(tx, pic), base = SM && Date.now() - smLast < 120000 ? SM : null;
     smSending = 1; b.disabled = true; b.textContent = '⏳ পাঠানো হচ্ছে…';
     /* সাথে সাথে বাবল দেখানো ও বক্স খালি করা — যেন ট্যাপ কাজ করেছে বোঝা যায় */
-    SM = { q: ((SM ? SM.q : [])).concat([m]).slice(-30), r: SM ? SM.r : [] }; f.m.value = ''; smStuShow();
+    SM = { q: smTrim((SM ? SM.q : []).concat([m])), r: SM ? SM.r : [] }; f.m.value = ''; window.SMPIC = ''; smPvShow(); smStuShow();
     (async () => {
       try {
         let q, r;
-        if (base) { q = base.q.concat([m]).slice(-30); r = base.r }
-        else { const d = await smRead(smP() + s.id); q = (d ? smJ(d.q) : []).concat([m]).slice(-30); r = d ? smJ(d.r) : [] }
+        if (base) { q = smTrim(base.q.filter(y => y.id != m.id).concat([m])); r = base.r }
+        else { const d = await smRead(smP() + s.id); q = smTrim((d ? smJ(d.q) : []).concat([m])); r = d ? smJ(d.r) : [] }
         await setDoc(smP() + s.id, { sid: s.id, nm: String(s.name || '').slice(0, 100), cls: String(s.cls || '').slice(0, 60), q: JSON.stringify(q), lq: Date.now(), st: 'new' }, ['sid', 'nm', 'cls', 'q', 'lq', 'st']);
         SM = { q, r }; smLast = Date.now(); smStuShow(); toast('মেসেজ পাঠানো হয়েছে — মাদরাসা উত্তর দিলে এখানে দেখতে পাবেন');
       } catch (x) {
         if (SM) SM = { q: SM.q.filter(y => y.id != m.id), r: SM.r }; smStuShow();
-        const t = document.querySelector('.sm-f textarea'); if (t && !t.value) t.value = tx;
+        const t = document.querySelector('.sm-f textarea'); if (t && !t.value) t.value = tx; if (pic && !window.SMPIC) { window.SMPIC = pic; smPvShow() }
         toast(msgOf(x) + (/PERMISSION/i.test(String(x && (x.fs || x.message))) ? ' — Firestore rules আপডেট করেছেন কি?' : ''), 1);
       }
       smSending = 0; const b2 = document.querySelector('.sm-f button') || b; b2.disabled = false; b2.textContent = lb;
@@ -735,7 +1076,7 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
     <div class="sx-c">${C.length ? C.map(c => { const t = smTel(c.ph); return `<div class="sm-ct"><a class="sm-who" href="tel:${t}"><b>${esc(c.n)}</b>${c.d ? `<small>${esc(c.d)}</small>` : ''}<span class="sm-ph">${esc(c.ph)}</span></a><div class="sm-ac"><a class="sm-call" href="tel:${t}" aria-label="${esc(c.n)}-কে কল করুন">📞<span>কল</span></a><a class="sm-sms" href="sms:${t}" aria-label="${esc(c.n)}-কে এসএমএস করুন">✉️<span>এসএমএস</span></a></div></div>` }).join('') + '<small class="sm-hint">নম্বরে চাপলে ফোনের ডায়াল প্যাড খুলবে</small>' : em('📵', 'মাদরাসা এখনো কোনো নম্বর যোগ করেনি। নিচে মেসেজ লিখে জানান।')}</div>
     <h3 class="sx-h"><span>💬 মেসেজ পাঠান</span><button type="button" class="sx-ln" onclick="smRefresh()">🔄 হালনাগাদ</button></h3>
     <div class="sx-c"><div id="smTh" class="sm-th">${smStuTh()}</div>
-    <form onsubmit="return smSend(event)" class="sm-f"><textarea name="m" rows="3" maxlength="600" required placeholder="আপনার প্রশ্ন বা বিষয় লিখুন…"></textarea><button class="btn" onmousedown="event.preventDefault()">📨 মেসেজ পাঠান</button></form>
+    <form onsubmit="return smSend(event)" class="sm-f"><textarea name="m" rows="3" maxlength="600" placeholder="আপনার প্রশ্ন বা বিষয় লিখুন…"></textarea><label class="btn s o sm-pic">📷 ছবি যোগ করুন<input type="file" accept="image/*" hidden onchange="smPick(this)"></label><div id="smPv">${smPvH()}</div><button class="btn" onmousedown="event.preventDefault()">📨 মেসেজ পাঠান</button></form>
     <small class="sm-hint">মাদরাসার ম্যানেজমেন্ট আপনার মেসেজ দেখে এখানেই উত্তর দেবে। জরুরি হলে উপরের নম্বরে কল করুন।</small></div>`;
     return `<div class="sx" data-keep="1" style="zoom:${ST[gi()]}">${h}</div>`;
   };
@@ -854,4 +1195,30 @@ ${t.method ? `<div class="dr-mt">মাধ্যম: ${esc(t.method)}</div>` : '
     const r = _R5.apply(this, arguments);
     try { if (d) { const t = document.querySelector('.sm-f textarea'); if (t) { t.value = d.v; if (d.f) { t.focus(); t.setSelectionRange(d.s, d.e) } } } } catch (e) { }
     return r } }
+})();
+
+/* ================= পাসওয়ার্ড দেখান/লুকান: সব পাসওয়ার্ড ঘরের পাশে 👁 বাটন (নতুন ঘর যোগ হলেও নিজে থেকে বসবে) ================= */
+(function () {
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 8 11 8a19.9 19.9 0 0 1-3.17 4.19M1 1l22 22"/></svg>';
+  const wrap = i => {
+    if (!i || i.dataset.pwEye || i.type !== 'password') return;
+    i.dataset.pwEye = '1';
+    const w = document.createElement('span'); w.className = 'pw-w';
+    i.parentNode.insertBefore(w, i); w.appendChild(i);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-e'; b.tabIndex = -1;
+    b.setAttribute('aria-label', 'পাসওয়ার্ড দেখান'); b.innerHTML = EYE;
+    b.addEventListener('click', ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const show = i.type === 'password'; i.type = show ? 'text' : 'password';
+      b.innerHTML = show ? OFF : EYE; b.setAttribute('aria-label', show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখান');
+      i.focus({ preventScroll: true }); try { const n = i.value.length; i.setSelectionRange(n, n) } catch (e) { }
+    });
+    w.appendChild(b);
+  };
+  const scan = root => { try { (root || document).querySelectorAll('input[type="password"]:not([data-pw-eye])').forEach(wrap) } catch (e) { } };
+  let tm = 0;
+  const mo = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => scan(), 60) });
+  const start = () => { scan(); mo.observe(document.body, { childList: true, subtree: true }) };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

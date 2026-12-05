@@ -206,6 +206,33 @@ service cloud.firestore {
         allow delete: if isSA() || (writable(t) && isMoney(t));
       }
 
+      // ----- অভিভাবকের অনুদানের অনুরোধ (অ্যাডমিন/হিসাবরক্ষক যাচাই করে প্রাপ্তি রশিদ করেন) -----
+      // ডকুমেন্ট আইডি = tx_<TrxID> তাই একই TrxID দুইবার জমা অসম্ভব; শিক্ষার্থী-লগইন (অভিভাবক) শুধু নিজের sid-তে 'pending' বানাতে পারে
+      match /dpay/{f} {
+        function dpOk() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['sid', 'nm', 'cls', 'who', 'addr', 'cat', 'amt', 'trx', 'from', 'mt', 'st', 'at'])
+              && d.mt in ['বিকাশ', 'নগদ', 'রকেট']
+              && d.sid == get(mpath(t)).data.sid
+              && d.st == 'pending'
+              && d.nm is string && d.nm.size() <= 100 && d.cls is string && d.cls.size() <= 60
+              && d.who is string && d.who.size() > 0 && d.who.size() <= 100
+              && d.addr is string && d.addr.size() > 0 && d.addr.size() <= 200
+              && d.cat is string && d.cat.size() > 0 && d.cat.size() <= 60
+              && d.amt is int && d.amt > 0 && d.amt <= 1000000
+              && d.trx is string && d.trx.matches('^[A-Z0-9]{6,30}$') && f == 'tx_' + d.trx
+              && d.from is string && d.from.matches('^01[0-9]{9}$')
+              && d.at is int;
+        }
+        allow create: if writable(t) && isMember(t) && roleOf(t) == 'student' && dpOk();
+        allow get: if isSA() || (isMember(t) && (isMoney(t) || (roleOf(t) == 'student' && resource.data.sid == get(mpath(t)).data.sid)));
+        allow list: if isSA() || (isMoney(t) && writable(t));
+        allow update: if (isSA() || (writable(t) && isMoney(t))) && resource.data.st == 'pending'
+          && request.resource.data.st in ['ok', 'no']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'rn', 'rs', 'dt', 'dd']);
+        allow delete: if isSA() || (writable(t) && isMoney(t));
+      }
+
       // ----- লাইভ সাপোর্ট: শিক্ষার্থী ↔ ম্যানেজমেন্ট মেসেজ (ডকুমেন্ট আইডি = শিক্ষার্থীর sid) -----
       // q = শিক্ষার্থীর মেসেজ (শুধু শিক্ষার্থী লেখে), r = অ্যাডমিন/হিসাবরক্ষকের রিপ্লাই (শুধু তারা লেখে)
       match /smsg/{s} {
@@ -215,14 +242,14 @@ service cloud.firestore {
           return d.keys().hasOnly(['sid', 'nm', 'cls', 'q', 'lq', 'st'])
               && d.sid == s && d.st == 'new'
               && d.nm is string && d.nm.size() <= 100 && d.cls is string && d.cls.size() <= 60
-              && d.q is string && d.q.size() <= 30000 && d.lq is int;
+              && d.q is string && d.q.size() <= 320000 && d.lq is int;
         }
         allow create: if writable(t) && smStu() && smCreate();
         allow get: if isSA() || (isMember(t) && (isMoney(t) || smStu()));
         allow list: if isSA() || (isMoney(t) && writable(t));
         allow update: if isSA()
           || (writable(t) && smStu() && request.resource.data.st == 'new'
-              && request.resource.data.q is string && request.resource.data.q.size() <= 30000
+              && request.resource.data.q is string && request.resource.data.q.size() <= 320000
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['q', 'lq', 'st', 'nm', 'cls']))
           || (writable(t) && isMoney(t) && request.resource.data.st in ['new', 'done']
               && request.resource.data.r is string && request.resource.data.r.size() <= 30000

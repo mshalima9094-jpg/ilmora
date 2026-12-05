@@ -443,63 +443,59 @@ body.stu-only .top .bell{display:none}
 .rcw{overflow-x:auto;border-radius:12px}
 .rc-ac{margin-top:10px;display:flex;gap:8px}.rc-ac .btn{flex:1}
 @media(max-width:640px){.rcw .rc{zoom:.5}}
-/* ===== দানের (প্রাপ্তি) রশিদ — ৬টি ডিজাইন (১ = আন-নূর সবুজ, ডিফল্ট) ===== */
+/* ===== দানের (প্রাপ্তি) রশিদ — ৫টি ডিজাইন (১ = ফুলেল নীল, ডিফল্ট) ===== */
 .rc-pk{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:2px;-webkit-overflow-scrolling:touch}
 .rc-pk button{flex:0 0 auto;border:1.5px solid var(--p,#1f6f5c);background:transparent;color:var(--p,#1f6f5c);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .rc-pk button.on{background:var(--p,#1f6f5c);color:#fff}
-.dr{position:relative;width:720px;height:335px;overflow:hidden;background:#fff;color:var(--vl);box-sizing:border-box;line-height:1.2;zoom:var(--z,1)}
-.dr *{box-sizing:border-box}
-.dr-bg{position:absolute;left:0;top:0;width:720px;height:335px;display:block}
-.dr-lg,.dr-nm,.dr-ad,.dr-ti,.dr-no,.dr-dt,.dr-r,.dr-sg,.dr-mt{position:absolute}
-.dr-lg{display:flex;align-items:center;justify-content:center;padding:3px}
-.dr-lg img{max-width:100%;max-height:100%;object-fit:contain}
-.dr-nm{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
-.dr-nm h1{margin:0;font-weight:800;color:var(--nm);line-height:1.18;white-space:nowrap}
-.dr-nm .ar{font-size:14px;color:var(--nm);line-height:1.2}
-.dr-nm .en{font-family:Arial,Helvetica,sans-serif;font-weight:800;color:var(--en);white-space:nowrap;line-height:1.2}
-.dr-ad{font-size:12.5px;line-height:1.4;color:var(--ad);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-.dr-ti{left:249px;top:105px;width:152px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:21px;color:var(--tt);white-space:nowrap}
-.dr-no{left:61px;top:112px;display:flex;align-items:flex-end;gap:6px;font-size:15px;color:var(--lb);font-weight:600}
-.dr-no b{display:block;min-width:56px;font-size:18px;color:var(--vl);border-bottom:1.4px solid var(--ln);padding:0 4px 1px}
-.dr-dt{right:66px;top:105px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--lb);font-weight:600}
-.dr-dt i{font-style:normal;margin-right:2px}
-.dr-dt em{display:flex;font-style:normal}
-.dr-dt span{width:26px;height:24px;border:1.4px solid var(--bxb);background:var(--bx);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--vl)}
-.dr-dt span+span{margin-left:-1.4px}
-.dr-r{left:61px;width:518px;height:24px;display:flex;align-items:flex-end;gap:5px}
-.dr-r i,.dr-sg i,.dr-no i{font-style:normal;white-space:nowrap;font-size:15px;font-weight:600;color:var(--lb)}
-.dr-r b{flex:1;min-width:0;height:22px;white-space:nowrap;overflow:hidden;font-size:17px;font-weight:700;color:var(--vl);border-bottom:1.4px solid var(--ln);padding:0 6px 1px;line-height:1.25}
-.dr-tk{height:34px;align-items:center}
-.dr-tk b{align-self:flex-start;height:22px;margin-top:2px}
-.dr-amt{flex:0 0 107px;height:34px;margin:0 8px 0 4px;border:1.5px solid var(--bxb);background:var(--bx);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--vl)}
-.dr-sg{top:296px;height:24px;display:flex;align-items:flex-end;gap:5px}
-.dr-sg span{flex:1;border-bottom:1.3px dotted var(--ln);height:17px}
-.dr-mt{left:146px;top:118px;font-size:12px;color:var(--lb);opacity:.85}
-.dr.d1{--nm:#b3261e;--en:#0f7a35;--ad:#3b3b26;--lb:#4b4b3a;--vl:#1c2a10;--ln:#8f8f7a;--bx:#fff2b0;--bxb:#b7b184;--tt:#2e3d06}
-.dr.d1 .dr-lg{left:124px;top:27px;width:55px;height:69px}
-.dr.d1 .dr-nm{left:181px;top:27px;width:253px;height:69px}
-.dr.d1 .dr-ad{left:476px;top:30px;width:136px;height:64px}
-.dr.d2{--nm:#ffe9a6;--en:#fff;--ad:#d8efe4;--lb:#0b4f3a;--vl:#1d2b24;--ln:#b79b52;--bx:#fff;--bxb:#c9a13b;--tt:#0a3d2c}
-.dr.d2 .dr-lg{left:24px;top:16px;width:68px;height:68px}
-.dr.d2 .dr-nm{left:104px;top:12px;width:372px;height:78px}
-.dr.d2 .dr-ad{left:486px;top:20px;width:140px;height:64px;font-size:12px}
-.dr.d3{--nm:#fff;--en:#d6f3ff;--ad:#eaf8ff;--lb:#0f4c81;--vl:#12263a;--ln:#7fb4d4;--bx:#fff;--bxb:#4aa3d6;--tt:#fff}
-.dr.d3 .dr-lg{left:20px;top:12px;width:70px;height:70px}
-.dr.d3 .dr-nm{left:100px;top:12px;width:352px;height:76px}
-.dr.d3 .dr-ad{left:468px;top:16px;width:240px;height:66px}
-.dr.d4{--nm:#8c1d40;--en:#a3265c;--ad:#5b2a38;--lb:#7a2442;--vl:#2b1018;--ln:#d79ab0;--bx:#fff0f3;--bxb:#d1708f;--tt:#fff}
-.dr.d4 .dr-lg{left:58px;top:16px;width:66px;height:68px}
-.dr.d4 .dr-nm{left:132px;top:16px;width:330px;height:76px}
-.dr.d4 .dr-ad{left:470px;top:24px;width:138px;height:66px}
-.dr.d5{--nm:#4b1d00;--en:#8a3a00;--ad:#4b2b0f;--lb:#7a3a0c;--vl:#2a1405;--ln:#d9a066;--bx:#fff1d0;--bxb:#e0902f;--tt:#fff}
-.dr.d5 .dr-lg{left:22px;top:16px;width:64px;height:68px}
-.dr.d5 .dr-nm{left:94px;top:14px;width:344px;height:76px}
-.dr.d5 .dr-ad{left:446px;top:20px;width:186px;height:64px}
-.dr.d6{--nm:#3b2a8c;--en:#0a8f84;--ad:#3a3560;--lb:#3b2a8c;--vl:#1c1840;--ln:#aaa4d6;--bx:#f0edff;--bxb:#7c5cf0;--tt:#fff}
-.dr.d6 .dr-lg{left:98px;top:16px;width:60px;height:68px}
-.dr.d6 .dr-nm{left:166px;top:14px;width:280px;height:76px}
-.dr.d6 .dr-ad{left:456px;top:24px;width:136px;height:64px}
-@media(max-width:640px){.rcw .dr{zoom:calc(var(--z,1)*.52)}}
+.dz{position:relative;width:720px;height:330px;overflow:hidden;background:#fff;color:var(--vl,#1a1a1a);box-sizing:border-box;line-height:1.3;font-size:15px;zoom:var(--z,1)}
+.dz.sal{height:882px;--vl:#1a1a1a;--lb:#1a1a1a}
+.dz *{box-sizing:border-box}
+.dz-bg{position:absolute;left:0;top:0;display:block}
+.dz-e{position:absolute;line-height:1.3}
+.dz-e b{font-weight:700}
+.dz-f{display:flex;align-items:center;gap:6px}
+.dz i{font-style:normal;white-space:nowrap;font-weight:500;color:var(--lb)}
+.dz-f b{flex:1;min-width:0;font-weight:500;color:var(--vl);line-height:1.15;max-height:32px;overflow:hidden;word-break:break-word}
+.dz-cc i,.dz-cc b{color:inherit}
+.dz.d5 .dz-ul b{border-bottom:1px dotted #999}
+.dz-dt{display:flex;align-items:center;gap:8px;color:var(--lb)}
+.dz-dt em{display:flex;font-style:normal}
+.dz-dt span{width:1.6em;height:1.73em;border:1px solid var(--bb);display:flex;align-items:center;justify-content:center;font-size:.93em;font-weight:600;color:var(--dg)}
+.dz-dt span+span{margin-left:-1px}
+.dz-dt em:nth-of-type(1) span{background:var(--b1)}.dz-dt em:nth-of-type(2) span{background:var(--b2)}.dz-dt em:nth-of-type(3) span{background:var(--b3)}
+.dz-im img{display:block}
+.dz-im{overflow:hidden}
+.dz-fd{position:absolute;inset:0;pointer-events:none}
+.dz-fd.fl{background:linear-gradient(to right,#dcedfa,rgba(220,237,250,0) 48%)}
+.dz-fd.ft{background:linear-gradient(to bottom,#eef7fd,rgba(238,247,253,0) 45%)}
+.dz-tb table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:1em}
+.dz-tb th{background:var(--pr,#0e2f6b);color:#fff;font-weight:700;text-align:center;border:1px solid var(--pr,#0e2f6b);padding:0 4px}
+.dz-tb td{border:1px solid #6ea6dc;padding:0 8px;color:#1a1a1a;background:rgba(240,240,240,.55);text-align:center;vertical-align:middle;overflow:hidden}
+.dz-tb tbody td:nth-child(2){text-align:left;font-weight:500}
+.dz-tb tbody tr.u td{background:rgba(190,222,247,.85);font-weight:700}
+.dz-tb tbody td:first-child{color:var(--pr,#0e2f6b);font-weight:700}
+.dz-star{color:#555;margin-right:6px}
+.dz-tb tfoot tr.tt td{background:rgba(205,230,250,.9);font-weight:700;color:var(--pr,#0e2f6b);text-align:left}
+.dz-tb tfoot tr.tt td:last-child{text-align:center}
+.dz-tb tfoot tr.wd td{background:rgba(225,240,252,.9);font-weight:700;text-align:left}
+.dz.edt .dz-e{outline:1px dashed rgba(30,100,200,.35);cursor:pointer}
+.dz.edt .dz-e.sel{outline:2px solid #e11d48;touch-action:none;cursor:move}
+.dz-ph{border:1.5px dashed #6b7fa0;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:12px;color:#456}
+.rce{margin:8px auto;border:1px solid #cbd5e1;overflow:hidden;background:#fff}
+.rce-tb{margin:6px 0}
+.rce-tb label{display:block;margin:6px 0}
+.rce-tb textarea,.rce-tb input:not([type=color]):not([type=file]),.rce-tb select{width:100%}
+.rce-rw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.rce-rw .btn.s{width:auto;padding:6px 10px}
+.rce-nm{margin:4px 0}
+.rce-ph{display:block;color:var(--m,#64748b);line-height:1.5;margin:2px 0 4px}
+.rce-tl{display:grid;gap:4px;margin:6px 0}
+.dz.d1{--nm:#0b4a8f;--ar:#111;--ad:#b3141b;--abg:rgba(255,255,255,.92);--abd:transparent;--lb:#1a1a1a;--vl:#1a1a1a;--b1:#cfe7fb;--b2:#ececec;--b3:#fbdde4;--bb:#9db3c8;--dg:#2a3a4a}
+.dz.d2{--nm:#4a3410;--ar:#4a3410;--ad:#6b5320;--abg:rgba(255,248,225,.7);--abd:#c9a13b;--lb:#5b4519;--vl:#2e2208;--b1:#fff6d8;--b2:#fff6d8;--b3:#fff6d8;--bb:#c9a13b;--dg:#5b4519}
+.dz.d3{--nm:#fff;--ar:#d6e6ff;--ad:#eaf2ff;--abg:rgba(255,255,255,.1);--abd:#7fa8e6;--lb:#2a5a9c;--vl:#12263a;--b1:#0a2a63;--b2:#0a2a63;--b3:#0a2a63;--bb:#0a2a63;--dg:#fff}
+.dz.d4{--nm:#f7df8a;--ar:#f2d06b;--ad:#f3e3a8;--abg:rgba(0,0,0,.15);--abd:#e0b84a;--lb:#0a5c3a;--vl:#12301f;--b1:#fff;--b2:#fff;--b3:#fff;--bb:#2f9a66;--dg:#0a5c3a}
+.dz.d5{--nm:#1a1a1a;--ar:#1a1a1a;--ad:#8b1a2b;--abg:#fff;--abd:#8b1a2b;--lb:#444;--vl:#111;--b1:#fff;--b2:#fff;--b3:#fff;--bb:#333;--dg:#111}
+@media(max-width:640px){.rcw .dz{zoom:calc(var(--z,1)*.52)}}
 
 /* ===== হোম: ৪টি স্ট্যাট কার্ড — আলাদা, লম্বা কার্ড নকশা (ছবির মতো) ===== */
 .sx-g2{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px!important;margin:10px 0 12px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
@@ -511,33 +507,92 @@ body.stu-only .top .bell{display:none}
 .sx-g2 .sx-s b.sx-sv{font-size:.88em!important;font-weight:600!important}
 @media(max-width:360px){.sx-g2{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}}
 
-/* ===== শিক্ষার্থী পোর্টাল হিরো কার্ড: নাম/পিতার নামের অবস্থান ও দূরত্ব (রেফারেন্স ছবির মাপে; পোর্টালের UI স্কেল ০.৮ ধরে) ===== */
-.sx-hero{padding:21px}
-.sx-top{margin-bottom:16px}
-.sx-top .sx-in{display:block;height:53px;line-height:51px;padding:0 14px;font-size:1.45em}
-.sx-top .sx-bell{width:48px;height:48px}
-.sx-top .sx-bell svg{width:24px;height:24px}
-.sx-pr{gap:26px;align-items:center}
-.sx-av{width:105px;height:105px;font-size:44px;box-shadow:0 0 0 7px rgba(255,255,255,.16)}
-.sx-pn{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
-.sx-pn>b{font-size:28px;line-height:36px;margin:0 0 11px;padding-right:64px}
-.sx-pn>small{font-size:19.5px;line-height:20px;margin:0 0 26px;padding-right:64px;display:block}
-.sx-pn>b:last-child{margin-bottom:0}
-.sx-ch{gap:8px;margin:0}
-.sx-ch span{font-size:15px;line-height:19px;padding:4px 15px}
+/* অভিভাবকের নাম: একটু বড় ও উপরে */
+.sx-pn .sx-fn{font-size:1.08em;font-weight:700;color:#fff;margin-top:-4px;margin-bottom:6px;line-height:1.3}
+.sx-pn>b{margin-bottom:2px}
+/* অনুদান পাতা */
+.sx-dnh{text-align:center}.sx-dnh b{display:block;font-size:1.2em;margin-bottom:4px}
+.dn-f label{display:block;margin-bottom:10px;font-weight:600}
+.dn-f input,.dn-f select{display:block;width:100%;margin-top:4px;min-height:44px;box-sizing:border-box}
+.dn-f .btn{width:100%;min-height:48px;margin-top:6px}
+.sx-qi i[style*="#16a34a"]{}
 
-/* হিরো কার্ড: কার্ডের প্রস্থ অনুযায়ী সব মাপ আনুপাতিক (১ক্যুডব্লিউ = কার্ডের ভেতরের প্রস্থের ১%), যাতে সরু ফোনেও চিপ এক লাইনে থাকে */
-.sx-hero{container-type:inline-size}
-@container (min-width:1px){
-.sx-pr{gap:6cqw}
-.sx-av{width:24cqw;height:24cqw;font-size:10cqw;box-shadow:0 0 0 1.6cqw rgba(255,255,255,.16)}
-.sx-pn>b{font-size:6.4cqw;line-height:8.3cqw;margin-bottom:2.5cqw;padding-right:14cqw}
-.sx-pn>small{font-size:4.4cqw;line-height:4.6cqw;margin-bottom:6cqw;padding-right:14cqw}
-.sx-ch{gap:1.6cqw}
-.sx-ch span{font-size:3.35cqw;line-height:4.4cqw;padding:.9cqw 2.9cqw;white-space:nowrap}
+/* পাসওয়ার্ড দেখান/লুকান বাটন */
+.pw-w{position:relative;display:block}
+.pw-w>input{width:100%;box-sizing:border-box;padding-right:46px!important}
+.pw-e{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:#64748b;display:grid;place-items:center;cursor:pointer;border-radius:10px;padding:0;margin:0}
+.pw-e:active{background:rgba(0,0,0,.08)}
+
+/* বেতন আদায়ের রসিদ — ডিজাইন-ছবি নকশা */
+.dz.sal .dz-tb th{background:var(--pr,#17358f);border:1.5px solid var(--pd,#1a1a1a);color:#fff}
+.dz.sal .dz-tb td{border:1.5px solid var(--pd,#1a1a1a);background:rgba(255,255,255,.93)}
+.dz.sal .dz-tb tbody tr.u td{background:var(--pl,#fff3d6)}
+.dz.sal .dz-tb tbody td:first-child{color:var(--pr,#17358f)}
+.dz.sal .dz-tb tfoot tr.tt td{background:var(--pr,#17358f);color:#fff}
+.dz.sal .dz-st td{border-color:var(--pd,#111)}
+.dz.sal .dz-st td.l{background:var(--pr,#17358f)}
+.dz.sal .dz-st td.v{color:var(--pd,#0e2f6b)}
+.dz.sal .dz-tb tfoot tr.wd td{background:rgba(255,255,255,.93)}
+.dz.sal .dz-tb tbody td:nth-child(2){white-space:nowrap}
+.dz-cbw{display:inline-block;margin-left:.5em;font-size:.88em;white-space:nowrap}
+.dz-cb{display:inline-block;width:1.05em;height:1.05em;border:1.6px solid #222;background:#fff;vertical-align:-.14em;margin-left:.3em;text-align:center;line-height:.95em;font-size:.95em;font-weight:900;color:#0a7a2f;box-sizing:border-box}
+
+/* শিক্ষার্থীর তথ্যের ছক (নতুন করে আঁকা — ছবির ঝাপসা ছক ঢেকে দেয়) */
+.dz-st{height:80px}
+.dz-st table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-size:1em}
+.dz-st td{border:2px solid #111;height:40px;padding:0 6px;text-align:center;vertical-align:middle;overflow:hidden;line-height:1.15;word-break:break-word;font-size:1em}
+.dz-st td.l{background:#8f2f2f;color:#fff;font-weight:400;white-space:nowrap;padding:0 3px}
+.dz-st td.v{background:#fff;color:#0e2f6b;font-weight:700}
+
+/* দানের রসিদ — দাতার তথ্যের ছক (সব ডিজাইনে মানানসই রঙ) */
+.dz.d1{--tl:#dbeafc;--tbd:#5f86ad;--tv:rgba(255,255,255,.92)}
+.dz.d2{--tl:#f3dfa6;--tbd:#c9a13b;--tv:rgba(255,251,238,.88)}
+.dz.d3{--tl:#dbe8fb;--tbd:#2a5a9c;--tv:#fff}
+.dz.d4{--tl:#cfe8d9;--tbd:#0a5c3a;--tv:#fff}
+.dz.d5{--tl:#eeeeee;--tbd:#333;--tv:#fff}
+.dz-dtb table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:1em}
+.dz-dtb td{text-align:left;border:1.5px solid var(--tbd,#555);height:36px;padding:0 9px;vertical-align:middle;line-height:1.2;word-break:break-word}
+.dz-dtb td.l{background:var(--tl,#eee);color:var(--lb,#222);font-weight:700;white-space:nowrap}
+.dz-dtb td.v{background:var(--tv,#fff);color:var(--vl,#111);font-weight:600}
+
+/* তারিখ/রিসিট নং-এর ঘরগুলোর মাঝে স্পষ্ট ফারাক — গাঢ় নীল ডিজাইনে সাদা হালকা দাগ */
+.dz.d3 .dz-dt span+span{margin-left:0;border-left:1.5px solid rgba(255,255,255,.7)}
+.dz.d4 .dz-dt span+span{border-left-color:var(--bb)}
+.dz-nb em span{min-width:1.6em;width:auto;padding:0 .15em;box-sizing:border-box}
+
+/* ===== v21: শিক্ষার্থী পোর্টাল বেতন চার্ট — ৬ কলাম (৪ মাস + ফি + আবাসন) ও গোছানো লেজেন্ড ===== */
+.sx-mc.t6{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px}
+.sx-mc.t6>div,.sx-mc.t6>button{padding:6px 1px!important;border-radius:11px;min-width:0}
+.sx-mc.t6 small{font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sx-mc.t6 i{font-size:1em}
+.sx-mc.t6 .ft{border:1.5px dashed var(--gold)!important}
+.sx-lg{display:flex;flex-wrap:nowrap;gap:0;justify-content:space-between;margin:12px 0 0;padding:7px 10px;border-radius:12px;background:color-mix(in srgb,var(--m) 8%,transparent);font-size:.8em;font-weight:700}
+.sx-lg span{flex:1;text-align:center;white-space:nowrap}
+.sx-lg.sx-lg2{margin-top:6px;background:none;padding:0 4px}
+.sx-lg2 span{font-size:.95em;font-weight:600}
+@media(max-width:360px){.sx-mc.t6{grid-template-columns:repeat(3,minmax(0,1fr))!important}.sx-lg{flex-wrap:wrap;gap:4px 10px}.sx-lg span{flex:none}}
+
+/* ===== v22: শিক্ষার্থীর নাম একটু উপরে, পিতার নাম ছোট ও হালকা, মাঝে ফাঁক ===== */
+.sx-pn>b{position:relative;top:-3px;margin-bottom:8px}
+.sx-pn .sx-fn{font-size:.9em;font-weight:500;margin-top:2px;margin-bottom:6px;opacity:.92;line-height:1.3}
+
+/* ===== v23: সাপোর্টে ছবি ===== */
+.sm-im{display:block;max-width:100%;max-height:260px;border-radius:10px;margin:0 0 4px;cursor:zoom-in}
+.sm-pic{text-align:center;cursor:pointer;margin:0}
+.sm-pv{display:flex;align-items:center;gap:10px}
+.sm-pv img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--b)}
+
+/* রঙিন বোতামের লেখা সব থিমে সাদা (".sx button{color:inherit}" নিয়ম লেখাকে কালো করে দিচ্ছিল) */
+.btn:not(.o):not([style*="background:#fff"]),.sx .btn:not(.o):not([style*="background:#fff"]),button.btn:not(.o):not([style*="background:#fff"]){color:#fff!important;-webkit-text-fill-color:#fff}
+.btn:not(.o):not([style*="background:#fff"]) *{color:inherit!important;-webkit-text-fill-color:inherit}
+
+/* মোবাইলের হোমে মাদরাসার নিজের ছবি: ছবি উপরে, নাম ছবির নিচে, কোণে মেনু ও নোটিফিকেশন (কম্পিউটারে কিছু বদলায় না) */
+@media(max-width:767px){
+ .dh-fix.hp{position:relative;top:auto}
+ .dh-fix.hp .dh-scene{aspect-ratio:auto;height:46vw;background:var(--hp) center/cover no-repeat,#fff}
+ .dh-fix.hp .dh-pill{margin:3vw 3.4% 0;min-height:9.6vw}
+ body.hp-on.on-dash .top button:not(.bell){background:rgba(255,255,255,.82);border-radius:50%;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 }
-/* অবতার: গাঢ় (ডার্ক) থিমেও অক্ষর স্পষ্ট দেখানোর জন্য হালকা পটভূমি */
-.sx-av{background:#eef1f8;color:#1f2d3d;color:color-mix(in srgb,var(--p,#1f6f5c) 55%,#000)}
 
 /* ===== সেটিংস টাইল: মোটা কার্ড, বড় ও স্পষ্ট লেখা ===== */
 .sx-qi.wide.sx-set{padding:18px 18px!important;gap:16px!important}
@@ -545,9 +600,3 @@ body.stu-only .top .bell{display:none}
 .sx-qi.wide.sx-set .sx-t{gap:5px!important}
 .sx-qi.wide.sx-set .sx-t span{font-size:1.2em;line-height:1.25}
 .sx-qi.wide.sx-set .sx-t small{font-size:.9em;line-height:1.4;color:var(--t);opacity:.82}
-/* ===== নোটিশ: বিষয় → তারিখ → লেখা (উপর থেকে নিচে) ===== */
-.sx-nt.nt2{display:block}
-.sx-nt.nt2>div{display:block}
-.sx-nt.nt2 b{display:block}
-.sx-nt.nt2 .sx-dt{display:inline-block;margin:5px 0 6px}
-.sx-nt.nt2 small{display:block}

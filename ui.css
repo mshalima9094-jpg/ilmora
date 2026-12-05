@@ -335,3 +335,79 @@ table th{color:var(--ink)}
 .svt small{display:inline;color:var(--m);font-size:11px}
 .svt b{font-size:13px}
 .svr{align-items:flex-start}
+
+/* ---------- সেটিংস: ড্রপডাউন শিরোনাম ---------- */
+details.acc{padding:0;overflow:hidden}
+details.acc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:15px 16px;cursor:pointer;font-weight:800;font-size:16px;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::marker{content:''}
+details.acc .acci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--p) 12%,var(--c));flex:none}
+details.acc .acct{flex:1}
+details.acc .accar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--p) 10%,transparent);transition:transform .25s,background .2s}
+details.acc .accar::before{content:'';width:9px;height:9px;border-right:2.5px solid var(--p);border-bottom:2.5px solid var(--p);transform:rotate(45deg) translate(-2px,-2px)}
+details.acc[open]>summary{border-bottom:1px solid var(--b)}
+details.acc[open] .accar{transform:rotate(180deg);background:color-mix(in srgb,var(--p) 18%,transparent)}
+details.acc .accb{padding:14px 16px 16px}
+details.acc .accb>.card{background:none;border:0;box-shadow:none;padding:0;margin:0 0 14px;border-radius:0}
+details.acc .accb>.card:last-child{margin-bottom:0}
+details.acc:not(.keep) .accb>.card>b:first-child{display:none}
+
+/* ================= শুধু পিসি/বড় স্ক্রিন (≥৭৬৮px): হোম ড্যাশবোর্ড — মোবাইল অপরিবর্তিত ================= */
+@media(max-width:767px){.sc.dk{display:none}}
+@media(min-width:768px){
+ .sc.mb{display:none}
+ /* উপরের বারে ড্যাশবোর্ড লেখার বদলে মাদরাসার নাম, এক লাইনে */
+ body.on-dash .top b#ttl{flex:1;min-width:0;text-align:center;padding-left:120px;font-size:clamp(20px,2.5vw,30px);font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;color:var(--pd);letter-spacing:.2px}
+ /* বাঁ মেনু: নাম বাদ, শুধু লোগো ও বড় করে "…প্যানেল" */
+ .side h3.sh{font-size:0}
+ .side h3.sh small{font-size:25px;font-weight:800;opacity:1;margin-top:6px;line-height:1.3;letter-spacing:.3px}
+ /* প্রতিষ্ঠানের ছবি পুরো বক্স জুড়ে */
+ .dh{grid-template-columns:minmax(0,1fr)}
+ .dh-info{display:none}
+ .dh-img{grid-column:1;grid-row:1;min-height:clamp(250px,29vw,370px)}
+ .dh-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ /* ছোট কার্ড: আইকন উপরে, টাকার অঙ্ক নিচে এক লাইনে */
+ .sc:not(.big):not(.act){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:8px;align-items:start;min-height:98px;padding:12px 12px 12px}
+ .sc:not(.big):not(.act) .sv{display:contents}
+ .sc:not(.big):not(.act) .ic{grid-area:1/1;align-self:start;margin-top:-4px}
+ .sc:not(.big):not(.act) small{grid-area:1/2;align-self:center;position:relative;z-index:1}
+ .sc:not(.big):not(.act) b{grid-area:2/1/3/3;align-self:end;position:relative;z-index:1;text-align:left;white-space:nowrap;font-size:clamp(16px,1.9vw,24px)}
+ /* আয় (সবুজ ＋) ও ব্যয় (লাল −) কার্ড */
+ .sc.act{flex-direction:column;justify-content:center;align-items:center;gap:8px;min-height:98px;cursor:pointer;text-align:center;user-select:none;transition:transform .15s}
+ .sc.act:hover{transform:translateY(-2px)}
+ .sc.act b{font-size:clamp(21px,2.3vw,29px);font-weight:800;line-height:1.1;position:relative;z-index:1}
+ .sc.act .sgn{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+ .sc.act .sgn svg{width:20px;height:20px}
+ .sc.act.in{border-color:color-mix(in srgb,var(--g) 38%,var(--b))}
+ .sc.act.ex{border-color:color-mix(in srgb,var(--r) 38%,var(--b))}
+ .sc.act.in .sgn{background:linear-gradient(180deg,#2cc063,var(--g))}
+ .sc.act.ex .sgn{background:linear-gradient(180deg,#f27272,var(--r))}
+}
+
+/* ===== v18: আয়-মেনু উপরে, বড় নাম + ঠিকানা, ভিউ সুইচ ===== */
+.sc:has(>.pm:not([hidden])),.st:has(>.pm:not([hidden])){z-index:60}
+.top .vmb{display:none}
+@media(min-width:768px){
+ body.pcv .top .vmb{display:flex;width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--p) 10%,transparent)}
+ body.pcv .top .vmb svg{width:32px;height:32px}
+ body.on-dash .top{padding-top:14px;padding-bottom:12px}
+ body.on-dash .top b#ttl{padding-left:0;font-size:clamp(30px,3.8vw,48px);line-height:1.2}
+ body.on-dash:not(.pcv) .top b#ttl{padding-left:90px}
+ #ttl .tn{display:block;white-space:nowrap}
+ #ttl .ta{display:block;font-size:.5em;font-weight:600;line-height:1.35;margin-top:3px;white-space:nowrap;color:var(--m)}
+ body.on-dash main{padding-top:30px}
+}
+
+/* ===== বড় পর্দা (পিসি / ক্রোমের ডেস্কটপ মোড, ≥৭৬৮px): মেনুবার ডিফল্টে লুকানো; ☰ চাপলে খোলে/বন্ধ হয় ===== */
+@media(min-width:768px){
+ body .top .vmb{display:flex;width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--p) 10%,transparent);flex:none}
+ body .top .vmb svg{width:32px;height:32px}
+ body.on-dash:not(.pcv) .top b#ttl{padding-left:0}
+ body .side{transition:transform .22s ease}
+ body:not(.sbo) .side{transform:translateX(-105%);box-shadow:none;visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+ body:not(.sbo) main,body:not(.sbo) .top{margin-left:0}
+ body.on-dash:not(.sbo) .top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:auto;width:auto;margin:0;padding:0;background:transparent;border:0;box-shadow:none;z-index:25}
+ body.on-dash:not(.sbo) .top b#ttl,body.on-dash:not(.sbo) .top .bell,body.on-dash:not(.sbo) #net{display:none}
+ body.on-dash:not(.sbo) .top .vmb{background:rgba(255,255,255,.88);box-shadow:0 3px 12px rgba(0,0,0,.3);color:var(--pd)}
+ body.on-dash:not(.sbo) main{padding-top:18px}
+}
