@@ -581,3 +581,15 @@ body.stu-only .top .bell{display:none}
 .sm-pic{text-align:center;cursor:pointer;margin:0}
 .sm-pv{display:flex;align-items:center;gap:10px}
 .sm-pv img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--b)}
+
+/* রঙিন বোতামের লেখা সব থিমে সাদা (".sx button{color:inherit}" নিয়ম লেখাকে কালো করে দিচ্ছিল) */
+.btn:not(.o):not([style*="background:#fff"]),.sx .btn:not(.o):not([style*="background:#fff"]),button.btn:not(.o):not([style*="background:#fff"]){color:#fff!important;-webkit-text-fill-color:#fff}
+.btn:not(.o):not([style*="background:#fff"]) *{color:inherit!important;-webkit-text-fill-color:inherit}
+
+/* মোবাইলের হোমে মাদরাসার নিজের ছবি: ছবি উপরে, নাম ছবির নিচে, কোণে মেনু ও নোটিফিকেশন (কম্পিউটারে কিছু বদলায় না) */
+@media(max-width:767px){
+ .dh-fix.hp{position:relative;top:auto}
+ .dh-fix.hp .dh-scene{aspect-ratio:auto;height:46vw;background:var(--hp) center/cover no-repeat,#fff}
+ .dh-fix.hp .dh-pill{margin:3vw 3.4% 0;min-height:9.6vw}
+ body.hp-on.on-dash .top button:not(.bell){background:rgba(255,255,255,.82);border-radius:50%;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+}

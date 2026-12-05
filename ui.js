@@ -67,11 +67,12 @@ PG.dash=function(){
  const FPL={td:'আজ',mo:'চলতি মাস',yr:'চলতি বছর',all:'সব সময়'},okd=d=>dp=='td'?d==td:dp=='mo'?d.startsWith(mo):dp=='yr'?d.startsWith(yr):true,cev=cEv().filter(e=>okd(e.d)),
  fr=[...FU.map(n=>{const a=S.tx.filter(t=>okd(t.date)&&(t.fund||FU[0])==n);return[n,sum(a.filter(t=>t.type=='in')),sum(a.filter(t=>t.type=='out'))]}),['ক্যান্টিন ফান্ড',sm(cev.filter(e=>['cs','cc'].includes(e.g)),e=>e.a),sm(cev.filter(e=>['ex','bc','sp','rf'].includes(e.g)),e=>e.a)]];
  const inf=S.info||{},ed=canW('inst');
- const logo=inf.homeIc?`<img src="${esc(inf.homeIc)}" alt="">`:inf.logo?`<img src="${esc(inf.logo)}" alt="">`:IC.quran;
+ const logo=inf.logo?`<img src="${esc(inf.logo)}" alt="">`:IC.quran;
+ document.body.classList.toggle('hp-on',!!inf.homeIc);
  const img=inf.bn?`<img src="${esc(inf.bn)}" alt="${esc(S.inst)}">`:`<${ed?'button type="button" onclick="nav(\'inst\')"':'div'} class="dh-ph">${ed?'<small>ছবি যোগ করুন: প্রতিষ্ঠান তথ্য → প্রতিষ্ঠানের ছবি</small>':''}</${ed?'button':'div'}>`;
- const fix=`<div class="dh-fix"><div class="dh-scene" role="img" aria-label="মাদরাসা"></div><div class="dh-pill"><b>${esc(S.inst)}</b></div></div>`;
+ const fix=`<div class="dh-fix${inf.homeIc?' hp':''}"${inf.homeIc?` style="--hp:url(${esc(inf.homeIc)})"`:''}><div class="dh-scene" role="img" aria-label="মাদরাসা"></div><div class="dh-pill"><b>${esc(S.inst)}</b></div></div>`;
  const hdr=`<section class="dh" aria-label="প্রতিষ্ঠান">
-<div class="dh-info"><div class="tl"><div class="dh-logo"${ed?' onclick="lgoPick()" style="cursor:pointer" title="ছবি বদলান"':''}>${logo}</div><h2 class="dh-name">${esc(S.inst)}</h2></div>
+<div class="dh-info"><div class="tl"><div class="dh-logo">${logo}</div><h2 class="dh-name">${esc(S.inst)}</h2></div>
 <div class="dh-ct">${inf.addr?`<span>${NI.pin}<b>${esc(String(inf.addr).replace(/\s+/g,' '))}</b></span>`:''}${inf.ph?`<span>${NI.phone}<b>মোবাইল ${esc(inf.ph)}</b></span>`:''}</div></div>
 <div class="dh-img">${img}</div></section>`;
  const sc=(l,v,c,ic,x='')=>`<div class="sc ${x}"><i class="ic${ic=='stu'?' wide':''}">${IC[ic]}</i><div class="sv"><small>${l}</small><b class="${c}">${v}</b></div></div>`;
@@ -105,14 +106,14 @@ function uiAfter(){
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--p').trim()||'#0a7a38';
  const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');
  ttlSet();applyView();setTimeout(()=>{applyView();ttlSet();fitTtl()},60);
- if(!document.getElementById('vm')&&top){const vb=document.createElement('button');vb.id='vm';vb.className='vmb';vb.setAttribute('aria-label','মোবাইল ভিউ');vb.innerHTML=NI.menu;vb.onclick=()=>setView('mob');top.insertBefore(vb,document.getElementById('ttl'))}
- try{const ph=Math.min(screen.width,screen.height)<768;if(ph&&(localStorage.getItem('ilmView')||'pc')=='mob'&&logged&&!side.querySelector('#vpc'))side.insertAdjacentHTML('beforeend','<a id="vpc" style="cursor:pointer" onclick="setView(\'pc\')"><span>🖥️</span>পিসি ভিউ</a>')}catch(e){}
- fitName();fitTtl();fitAmt();
+ if(!document.getElementById('vm')&&top){const vb=document.createElement('button');vb.id='vm';vb.className='vmb';vb.setAttribute('aria-label','মেনু');vb.innerHTML=NI.menu;vb.onclick=()=>document.body.classList.toggle('sbo');top.insertBefore(vb,document.getElementById('ttl'))}
+ if(!window._sbc){window._sbc=1;document.addEventListener('click',e=>{if(innerWidth>=768&&e.target.closest('#side a,#side button,#side [onclick]'))setTimeout(()=>document.body.classList.remove('sbo'),60)})}
+  fitName();fitTtl();fitAmt();
  const bl=document.querySelector('.top .bell');if(bl)bl.classList.toggle('dot',!!(S.notices&&S.notices.length)&&logged);
 }
 window.uiAdd=function(p){nav(p);requestAnimationFrame(()=>{const d=document.querySelector('main details');if(d){d.open=true;d.scrollIntoView({block:'center',behavior:'smooth'})}})};
 function ttlSet(){try{const tt=document.getElementById('ttl'),sd=document.getElementById('side');if(!tt||!sd||!sd.innerHTML.trim()||!document.body.classList.contains('on-dash')||!S.inst||innerWidth<768)return;const ad=String((S.info&&S.info.addr)||'').replace(/\s+/g,' ').trim(),h='<span class="tn">'+esc(S.inst)+'</span>'+(ad?'<small class="ta">'+esc(ad)+'</small>':'');if(tt.innerHTML!==h)tt.innerHTML=h}catch(e){}}
-function applyView(){try{const ph=Math.min(screen.width,screen.height)<768,v=localStorage.getItem('ilmView')||'pc',sd=document.getElementById('side'),logged=!!(sd&&sd.innerHTML.trim()),stu=document.body.classList.contains('stu-only'),pc=ph&&v=='pc'&&logged&&!stu;document.body.classList.toggle('pcv',pc);localStorage.setItem('ilmPc',pc?'1':'0');const m=document.querySelector('meta[name=viewport]'),want=pc?'width=1000':'width=device-width, initial-scale=1, viewport-fit=cover';if(m&&m.content!==want)m.content=want}catch(e){}}
+function applyView(){try{document.body.classList.remove('pcv');localStorage.setItem('ilmPc','0');const m=document.querySelector('meta[name=viewport]'),want='width=device-width, initial-scale=1, viewport-fit=cover';if(m&&m.content!==want)m.content=want}catch(e){}}
 window.setView=function(v){try{localStorage.setItem('ilmView',v)}catch(e){}location.reload()};
 function fitName(){const b=document.querySelector('.dh-pill b');if(!b)return;b.style.fontSize='';let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>10){s-=.5;b.style.fontSize=s+'px'}}
 function fitTtl(){const b=document.getElementById('ttl');if(!b)return;b.style.fontSize='';if(!document.body.classList.contains('on-dash')||innerWidth<768)return;let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>12){s-=.5;b.style.fontSize=s+'px'}}

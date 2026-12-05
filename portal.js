@@ -282,6 +282,8 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
   /* মূল রং থেকে গাঢ় (বর্ডার/লেখা) ও হালকা (সারির ব্যাকগ্রাউন্ড) শেড — এক রং বদলালে পুরো রিসিট বদলায় */
   const rcShade = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return ''; const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, hx = v => ('0' + Math.round(v).toString(16)).slice(-2);
     const dk = k => '#' + hx(r * k) + hx(g * k) + hx(b * k), lt = k => '#' + hx(r + (255 - r) * k) + hx(g + (255 - g) * k) + hx(b + (255 - b) * k); return `--pd:${dk(.55)};--pl:${lt(.86)};` };
+  /* "বেতন আদায়ের রসিদ" ব্যানার: আগে ছবির অংশ ছিল (রং বদলাত না); এখন ভেক্টর, মূল রঙের সাথে একসাথে বদলায় */
+  const SAL_BN = () => `<svg class="dz-bn" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 835 197" width="371" height="87.5" style="position:absolute;left:175px;top:222px;pointer-events:none;display:block"><polygon points="0,89 0,107 6,124 19,139 32,149 33,174 37,177 57,178 58,192 62,196 771,196 776,190 777,177 798,177 800,175 801,149 814,139 825,127 832,114 834,104 833,86 826,70 813,56 801,47 800,22 796,19 777,18 775,16 775,5 773,1 769,0 62,1 59,4 59,14 57,18 38,19 34,22 33,46 19,57 6,72" style="fill:var(--pr)"/><polygon points="14,89 21,73 34,60 46,52 46,32 50,28 64,29 70,27 72,22 71,13 73,10 77,9 755,9 762,13 762,27 768,29 783,28 786,30 786,50 791,56 799,60 814,76 819,90 819,106 814,119 806,129 787,143 786,166 763,168 760,185 102,186 74,185 70,168 47,166 47,145 43,140 34,135 18,117 14,107" fill="#fff"/><polygon points="25,92 25,106 31,118 40,128 58,139 58,155 60,158 83,160 83,174 85,177 748,177 750,175 750,160 752,158 773,158 776,151 776,139 799,123 808,106 808,91 805,82 792,67 776,58 775,40 769,37 751,37 749,33 749,21 741,18 86,19 84,22 84,35 80,38 66,37 59,39 59,53 57,58 39,69 32,76" style="fill:var(--pr)"/><text x="417" y="114" text-anchor="middle" fill="#fff" font-weight="700" font-size="78" textLength="650" lengthAdjust="spacingAndGlyphs" style="font-family:inherit">বেতন আদায়ের রসিদ</text></svg>`;
   window.rcptHtml = (L, s, o) => {
     o = o || {}; s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I), SN = salN(), tid = salTid(SN), LY = LS(tid);
     const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid;
@@ -306,7 +308,7 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
       return `<div class="dz-e dz-st${sel}" ${dd} style="${eSt(e, e.fs || 19)}"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:16%"></colgroup><tr>${c('শিক্ষার্থীর নাম:', D.name, 1)}${c('পিতার নাম:', D.father, 1)}</tr><tr>${c('রোল নং:', D.roll)}${c('আইডি নং:', D.sid)}${c('শ্রেণি:', D.cls)}</tr></table></div>`;
     };
     const els = mkLay(SAL_DEF(SN), tid), ctx = { fg: '', tbl, stb }, oo = { ed: o.ed, sel: o.sel, al };
-    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
+    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${SN >= 2 && !(LS(tid).img || {}).bg ? SAL_BN() : ''}${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
   };
   /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
   const donDef = n => {
@@ -450,7 +452,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     const R = (P.results || []).filter(r => r.pub), last = R[R.length - 1];
     const td = D7[new Date().getDay()], TC = (P.rt || []).filter(r => r.day == td).sort((a, b) => String(a.time).localeCompare(String(b.time)));
     const N = (S.notices || []).filter(x => x.to != 'শিক্ষক').slice(0, 3);
-    const HW = hwFor(P).filter(h => !h.due || h.due >= today()).slice(0, 3);
+    const HWA = hwFor(P), HWL = hwLast(HWA), HW = HWA.filter(h => String(h.date || '').slice(0, 10) == HWL).slice(0, 3);
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
@@ -593,9 +595,15 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   if (!PG.homework) PG.homework = () => '';
   SPG.homework = () => {
     const H = hwFor(spP()), td = today(), card = h => `<div class="sx-c sx-hw"><div class="sx-hh"><span class="sx-pill">${esc(h.sub)}</span>${h.due ? `<span class="sx-tag ${h.due == td ? 'y' : 'g'}">জমা: ${dt(h.due)}</span>` : ''}</div><b>${esc(h.t)}</b>${h.b ? `<p>${esc(h.b).replace(/\n/g, '<br>')}</p>` : ''}<small>দেওয়া হয়েছে ${dt(h.date)}</small></div>`;
-    const cur = H.filter(h => !h.due || h.due >= td).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')), old = H.filter(h => h.due && h.due < td).sort((a, b) => b.due.localeCompare(a.due)).slice(0, 15);
-    return W(`<h3 class="sx-h"><span>📚 চলমান হোমওয়ার্ক</span></h3>${cur.map(card).join('') || `<div class="sx-c">${em('🎉', 'এখন কোনো হোমওয়ার্ক নেই')}</div>`}${old.length ? `<h3 class="sx-h"><span>🗂️ আগের হোমওয়ার্ক</span></h3>${old.map(card).join('')}` : ''}`);
+    const lt = hwLast(H), sel = /^\d{4}-\d{2}-\d{2}$/.test(hwD) ? hwD : (lt || td), isT = !hwD;
+    const day = H.filter(h => String(h.date || '').slice(0, 10) == sel).sort((a, b) => (a.sub || '').localeCompare(b.sub || ''));
+    const cal = `<div class="sx-c" style="padding:12px"><div style="display:flex;gap:8px;align-items:center"><button type="button" class="sx-tag g" style="border:0;font:inherit;padding:10px 14px;cursor:pointer" onclick="sxHwD(-1)">◀</button><label style="flex:1;margin:0;text-align:center"><small style="display:block;color:var(--m)">📅 তারিখ বেছে নিন</small><input type="date" value="${sel}" max="${td}" onchange="sxHwSet(this.value)" style="width:100%;text-align:center;font:inherit;font-weight:700;padding:8px;border-radius:12px;border:1px solid var(--b);background:var(--c);color:var(--t)"></label><button type="button" class="sx-tag g" style="border:0;font:inherit;padding:10px 14px;cursor:pointer;${isT ? 'opacity:.4' : ''}" onclick="sxHwD(1)">▶</button></div>${isT ? '' : `<button type="button" class="sx-tag y" style="border:0;font:inherit;margin-top:10px;width:100%;padding:10px;cursor:pointer" onclick="sxHwSet('')">সর্বশেষ হোমওয়ার্কে ফিরুন</button>`}</div>`;
+    return W(`${cal}<h3 class="sx-h"><span>${isT ? '📚 চলমান হোমওয়ার্ক' + (lt ? ' <small style="font-weight:400">(' + dt(lt) + ')</small>' : '') : '🗂️ ' + dt(sel) + '-এর হোমওয়ার্ক'}</span></h3>${day.map(card).join('') || `<div class="sx-c">${em(isT ? '🎉' : '📭', isT ? 'এখন কোনো হোমওয়ার্ক নেই' : 'এই তারিখে কোনো হোমওয়ার্ক দেওয়া হয়নি')}</div>`}`);
   };
+  const hwLast = H => H.reduce((m, h) => { const d = String(h.date || '').slice(0, 10); return d && d <= today() && d > m ? d : m }, '');
+  let hwD = '';
+  window.sxHwSet = v => { hwD = v || ''; const y = scrollY; render(); scrollTo(0, y) };
+  window.sxHwD = n => { const t = today(), lt = hwLast(hwFor(spP())), c = /^\d{4}-\d{2}-\d{2}$/.test(hwD) ? hwD : (lt || t), d = new Date(c + 'T00:00:00'); d.setDate(d.getDate() + n); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (k > t) return; sxHwSet(k === lt ? '' : k) };
   SPG.notifs = () => {
     const seen = ntSeen(), all = ntL(), L = all.filter(x => !ntF || x.ty == ntF), un = all.filter(x => x.at > seen).length;
     const td = today(), yd = dkey(Date.now() - 864e5), lab = k => k == td ? 'আজ' : k == yd ? 'গতকাল' : dt(k);
