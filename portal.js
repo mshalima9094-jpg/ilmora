@@ -522,6 +522,13 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   SPG.routine = () => {
     const P = spP(), L = P.rt || [], O = ['শনিবার', 'রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার'], td = D7[new Date().getDay()];
     const tabs = `<div class="sx-c" style="display:flex;gap:8px"><button type="button" class="btn${RTAB == 'c' ? '' : ' o'}" data-keep="1" style="flex:1" onclick="sxRt('c')">⏰ ক্লাস রুটিন</button><button type="button" class="btn${RTAB == 'e' ? '' : ' o'}" data-keep="1" style="flex:1" onclick="sxRt('e')">📝 পরীক্ষার রুটিন</button></div>`;
+    if (RTAB == 'e' && P.ert && P.ert.rows && P.ert.rows.length) {
+      /* ম্যানেজমেন্টের রুটিন সারণির লেখা হুবহু: প্রতি ঘরে সর্বোচ্চ ২ লাইন, লম্বা হলে লেখা নিজে ছোট হয় */
+      const X = P.ert, LN = v => typeof erLn == 'function' ? erLn(v) : String(v || '').split(/\r?\n/).filter(x => x.trim()).slice(0, 2),
+        FS = l => { const n = [...l].length; return n > 22 ? Math.max(.6, 22 / n) : 1 };
+      const rows = X.rows.map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.d || '')}</span><div>${LN(r.c).map(l => `<b style="display:block;white-space:nowrap;overflow:hidden;line-height:1.35;font-size:${FS(l).toFixed(2)}em">${esc(l)}</b>`).join('')}<small>${esc(r.w || '')}</small></div></div>`).join('');
+      return W(tabs + `<div class="sx-c"><h4>📝 ${esc(X.title || 'পরীক্ষার রুটিন')}</h4>${rows}${X.note ? `<small style="display:block;margin-top:8px;white-space:pre-line">${esc(X.note)}</small>` : ''}</div>`);
+    }
     if (RTAB == 'e') {
       const E = (P.er || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))), names = [...new Set(E.map(r => r.exam))];
       const body = names.map(n => `<div class="sx-c"><h4>📝 ${esc(n || 'পরীক্ষা')}</h4>${E.filter(r => r.exam == n).map(r => `<div class="sx-rw"><span class="sx-pill">${r.date ? dt(r.date) : ''}</span><div><b>${esc(r.sub || '')}</b><small>${r.date ? D7[new Date(r.date + 'T00:00:00').getDay()] : ''}${r.time ? ' · ' + esc(r.time) : ''}</small></div></div>`).join('')}</div>`).join('') || `<div class="sx-c">${em('📝', 'আপনার শ্রেণির পরীক্ষার রুটিন এখনো দেওয়া হয়নি')}</div>`;
