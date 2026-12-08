@@ -69,7 +69,7 @@ PG.dash=function(){
  const inf=S.info||{},ed=canW('inst');
  const logo=inf.logo?`<img src="${esc(inf.logo)}" alt="">`:IC.quran;
  document.body.classList.toggle('hp-on',!!inf.homeIc);
- const img=inf.bn?`<img src="${esc(inf.bn)}" alt="${esc(S.inst)}">`:`<${ed?'button type="button" onclick="nav(\'inst\')"':'div'} class="dh-ph">${ed?'<small>ছবি যোগ করুন: প্রতিষ্ঠান তথ্য → প্রতিষ্ঠানের ছবি</small>':''}</${ed?'button':'div'}>`;
+ const img=(inf.homeIc||inf.bn)?`<img src="${esc(inf.homeIc||inf.bn)}" alt="${esc(S.inst)}">`:`<${ed?'button type="button" onclick="nav(\'inst\')"':'div'} class="dh-ph">${ed?'<small>ছবি যোগ করুন: প্রতিষ্ঠান তথ্য → প্রতিষ্ঠানের ছবি</small>':''}</${ed?'button':'div'}>`;
  const fix=`<div class="dh-fix${inf.homeIc?' hp':''}"${inf.homeIc?` style="--hp:url(${esc(inf.homeIc)})"`:''}><div class="dh-scene" role="img" aria-label="মাদরাসা"></div><div class="dh-pill"><b>${esc(S.inst)}</b></div></div>`;
  const hdr=`<section class="dh" aria-label="প্রতিষ্ঠান">
 <div class="dh-info"><div class="tl"><div class="dh-logo">${logo}</div><h2 class="dh-name">${esc(S.inst)}</h2></div>
@@ -102,7 +102,7 @@ function uiAfter(){
  const items=BN.filter(x=>{try{return canV(x[0])}catch(e){return false}});
  nb.classList.toggle('on',logged&&items.length>1);
  nb.innerHTML=items.map((x,i)=>`${i&&i<items.length?'':''}<button type="button" class="${page==x[0]?'ft2b cur':''}" onclick="nav('${x[0]}')" aria-label="${x[1]}">${NI[x[0]]}<span>${x[1]}</span></button>`).join('');
- document.body.classList.toggle('on-dash',page=='dash'&&logged);
+ document.body.classList.toggle('on-dash',page=='dash'&&logged);document.body.dataset.pg=page;
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--p').trim()||'#0a7a38';
  const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');
  ttlSet();applyView();setTimeout(()=>{applyView();ttlSet();fitTtl()},60);

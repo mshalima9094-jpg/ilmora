@@ -87,7 +87,7 @@
   const rcShareOrPdf = async (html, title, fn) => {
     const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = html; document.body.appendChild(d); d.querySelectorAll('.dz').forEach(x => x.style.setProperty('--z', '1'));
     try {
-      if (navigator.share && navigator.canShare && window.h2c) {
+      if (navigator.share && navigator.canShare && window.h2c && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)))) {
         try {
           const el = d.querySelector('.rc,.dz') || d;
           const c = await h2c(el, { scale: 3, backgroundColor: '#fff' });

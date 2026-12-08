@@ -419,4 +419,66 @@ details.acc:not(.keep) .accb>.card>b:first-child{display:none}
  #ttl .tlg img{width:100%;height:100%;object-fit:contain}
  #ttl .tlg svg{width:50px;height:50px;color:var(--p)}
  #ttl .tx{display:block;min-width:0;text-align:left}
+ .dh-img{min-height:clamp(360px,42vw,560px)}
+ .dh{margin-bottom:22px}
+ body.on-dash .top b#ttl{line-height:1.6;padding-top:6px;padding-bottom:4px}
+ #ttl .tn{line-height:1.6;padding-top:.12em;overflow:visible}
+ #ttl .tx{text-align:center}
+ #ttl .ta{text-align:center;line-height:1.5}
+ /* হোমের বক্সের লেখা আরেকটু বড় */
+ .sc small{font-size:19.5px;line-height:1.35}
+ .sc:not(.big):not(.act) b{font-size:clamp(18px,2.1vw,27px)}
+ .sc.act b{font-size:clamp(25px,2.7vw,34px)}
+ .sc.act .sgn{width:38px;height:38px}
+ .sc:not(.big):not(.act){min-height:108px}
+ /* প্রতিষ্ঠান তথ্য: পুরো প্রস্থ জুড়ে */
+ .ixw{max-width:none;margin:0}
+ form[onsubmit*="'inf'"] .fg{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
 }
+@media(min-width:1150px){
+ form[onsubmit*="'inf'"] .fg{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ix-l{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+
+/* ===== পিসি (≥৭৬৮px): বড় পর্দায় তালিকা, টেবিল ও কার্ড পেশাদারভাবে সাজানো — মাঝখানের বিশাল ফাঁকা বন্ধ ===== */
+@media(min-width:768px){
+ /* তালিকা: প্রতিটি সারি আলাদা কার্ড, পর্দা অনুযায়ী ২–৩ কলাম */
+ .card:has(>.row){display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px 16px;align-content:start}
+ .card:has(>.row)>:not(.row){grid-column:1/-1;margin:0}
+ .card:has(>.row)>.row,.card:has(>.row)>.row:first-child{border:1px solid var(--b);border-radius:14px;padding:12px 16px;gap:14px;background:color-mix(in srgb,var(--c) 93%,var(--p));transition:border-color .15s,background .15s,box-shadow .15s}
+ .card:has(>.row)>.row:hover{border-color:color-mix(in srgb,var(--p) 55%,var(--b));background:color-mix(in srgb,var(--c) 86%,var(--p));box-shadow:0 3px 10px rgba(0,0,0,.12)}
+ .card:has(>.row)>.row b{font-size:17px}
+ .card:has(>.row)>.row small{font-size:13.5px;margin-top:2px}
+ .card:has(>.row)>.row>.r{flex:none}
+ .card>b:first-child,.card>b.card-h{font-size:18px}
+ /* সারাংশ কার্ড (আয়/ব্যয়/স্থিতি) */
+ .grid .st{padding:16px 20px;border-radius:16px}
+ .grid .st small{font-size:15.5px}
+ .grid .st b{font-size:28px}
+ /* টেবিল: হেডার, জেব্রা, হোভার */
+ .card>table:not(.fgt):not(.ftb) th,.card>table:not(.fgt):not(.ftb) td,.fst th,.fst td{padding:12px 18px}
+ .card>table:not(.fgt):not(.ftb) th,.fst th{background:color-mix(in srgb,var(--p) 11%,var(--c));font-weight:700;border-top:0}
+ .card>table:not(.fgt):not(.ftb) tr:nth-child(even) td,.fst tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--p) 4%,transparent)}
+ .card>table:not(.fgt):not(.ftb) tr:hover td,.fst tbody tr:hover td{background:color-mix(in srgb,var(--p) 10%,transparent)}
+ .card>table:not(.fgt):not(.ftb) td,.fst td{font-size:15.5px}
+ .card>table:not(.fgt):not(.ftb) td:last-child,.fst td:last-child{font-weight:600}
+ /* মাস/তারিখ বেছে নেওয়ার বার ও সার্চ বক্স: পুরো প্রস্থে ছড়ানো নয় */
+ .bar{justify-content:flex-start;gap:12px}
+ .bar label{flex:0 1 340px}
+ main>input{max-width:560px}
+ /* ফর্ম খুললে ইনপুটগুলো অতিরিক্ত লম্বা নয় */
+ .card details>form{max-width:980px}
+ form[onsubmit*="'inf'"]{max-width:none}
+ /* বড় পর্দায় পপআপ/বিস্তারিত পাতা মাঝখানে সুন্দর প্রস্থে */
+ .md{padding-left:max(24px,calc((100vw - 1180px)/2));padding-right:max(24px,calc((100vw - 1180px)/2))}
+ /* রিপোর্ট ও হিসাব: আয় ও ব্যয়ের খাতভিত্তিক টেবিল পাশাপাশি */
+ body[data-pg=report] main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-content:start}
+ body[data-pg=report] main>*{grid-column:1/-1}
+ body[data-pg=report] main>.card:has(>table):not(:has(th)){grid-column:auto;align-self:start}
+ /* ফি ও বেতন: শ্রেণির আদায়-বকেয়া ও সাম্প্রতিক রিসিট পাশাপাশি */
+ body[data-pg=fees] main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-content:start}
+ body[data-pg=fees] main>*{grid-column:1/-1}
+ body[data-pg=fees] main>.card:has(.fsw){grid-column:1;align-self:start}
+ body[data-pg=fees] main>.card:has(.fsw)+.card:has(>.row){grid-column:2;align-self:start;grid-template-columns:minmax(0,1fr)}
+}
+
