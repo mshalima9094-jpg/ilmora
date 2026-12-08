@@ -319,7 +319,37 @@ const imgSz=n=>n>=1048576?bd((n/1048576).toFixed(1))+' MB':bd(Math.max(1,Math.ro
 const imgB=u=>Math.round((u.length-u.indexOf(',')-1)*.75);
 const imgBad=(f,kind)=>{const l=IMGL[kind]||IMGL.img;if(!IMG_AUTO&&f.size>l[1]*1024){toast('ছবির সাইজ '+imgSz(f.size)+'; সর্বোচ্চ '+bd(l[1])+' KB। ছবির সাইজ কমান, তারপর আপলোড করুন।',1);return true}return false};
 const imgChk=(i,kind)=>{const f=i.files&&i.files[0];if(f&&imgBad(f,kind))i.value=''};
-const imgFit=(f,kind,alpha)=>new Promise(r=>{const l=IMGL[kind]||IMGL.img,mp=l[0],mb=l[1]*1024;if(imgBad(f,kind))return r(null);
+/* ছবি ক্রপ: ব্যানার/শিক্ষার্থীর ছবি আপলোডের সময় চাইলে ক্রপ করা যায় (টেনে সরানো + জুম + অনুপাত) */
+const IMG_CROP={bn:[['৩:১',3],['২:১',2],['৪:১',4],['১৬:৯',16/9],['৪:৩',4/3]],photo:[['১:১',1],['৩:৪',3/4],['৪:৩',4/3]]};
+const imgCrop=(f,kind)=>new Promise(res=>{
+const AS=IMG_CROP[kind];if(!AS||!/^image\/(jpe?g|png|webp|gif|bmp)/i.test(f.type||''))return res(f);
+const uu=URL.createObjectURL(f),im=new Image;
+im.onerror=()=>{URL.revokeObjectURL(uu);res(f)};
+im.onload=()=>{const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw||!ih){URL.revokeObjectURL(uu);return res(f)}
+let asp=AS[0][1],fw=0,fh=0,s0=1,z=1,ox=0,oy=0;
+const ov=document.createElement('div');ov.className='imc';
+ov.innerHTML='<div class="imc-b"><b>✂️ ছবি ক্রপ করুন</b><small style="display:block;color:var(--m);margin:2px 0 8px">ছবি টেনে সরান, স্লাইডার বা মাউস হুইল দিয়ে বড়-ছোট করুন। অনুপাত বেছে নিন।</small><div class="imc-as">'+AS.map((a,i)=>'<button type="button" class="btn s o'+(i?'':' on')+'" data-i="'+i+'">'+a[0]+'</button>').join('')+'</div><div class="imc-f"><img src="'+uu+'" alt=""></div><div class="imc-z"><span>ছোট</span><input type="range" min="1" max="4" step="0.01" value="1"><span>বড়</span></div><div class="imc-ac"><button type="button" class="btn s o" data-a="x">বাতিল</button><button type="button" class="btn s o" data-a="o">ক্রপ ছাড়াই দিন</button><button type="button" class="btn s" data-a="ok">✔ ক্রপ করে ব্যবহার করুন</button></div></div>';
+document.body.appendChild(ov);
+const fr=ov.querySelector('.imc-f'),g=fr.querySelector('img'),rg=ov.querySelector('input[type=range]');
+g.style.width=iw+'px';g.style.height=ih+'px';
+const clamp=()=>{const s=s0*z;ox=Math.min(0,Math.max(fw-iw*s,ox));oy=Math.min(0,Math.max(fh-ih*s,oy))};
+const paint=()=>{clamp();g.style.transform='translate('+ox+'px,'+oy+'px) scale('+(s0*z)+')'};
+const layout=()=>{const maxW=Math.min(innerWidth*.9-34,760),maxH=innerHeight*.5;fw=Math.min(maxW,maxH*asp);fh=fw/asp;fr.style.width=fw+'px';fr.style.height=fh+'px';s0=Math.max(fw/iw,fh/ih);z=1;rg.value=1;ox=(fw-iw*s0)/2;oy=(fh-ih*s0)/2;paint()};
+const done=v=>{removeEventListener('resize',layout);URL.revokeObjectURL(uu);ov.remove();res(v)};
+let d=null;
+fr.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,ox,oy};try{fr.setPointerCapture(e.pointerId)}catch(_){}fr.style.cursor='grabbing'});
+fr.addEventListener('pointermove',e=>{if(!d)return;ox=d.ox+e.clientX-d.x;oy=d.oy+e.clientY-d.y;paint()});
+const up=()=>{d=null;fr.style.cursor=''};fr.addEventListener('pointerup',up);fr.addEventListener('pointercancel',up);
+rg.oninput=()=>{const old=s0*z,cx=(fw/2-ox)/old,cy=(fh/2-oy)/old;z=+rg.value;const s=s0*z;ox=fw/2-cx*s;oy=fh/2-cy*s;paint()};
+fr.addEventListener('wheel',e=>{e.preventDefault();rg.value=Math.min(4,Math.max(1,+rg.value+(e.deltaY<0?.1:-.1)));rg.oninput()},{passive:false});
+ov.querySelectorAll('.imc-as button').forEach(b=>b.onclick=()=>{asp=AS[+b.dataset.i][1];ov.querySelectorAll('.imc-as button').forEach(x=>x.classList.toggle('on',x===b));layout()});
+ov.querySelectorAll('.imc-ac button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a=='x')return done(null);if(a=='o')return done(f);
+const s=s0*z,sx=-ox/s,sy=-oy/s,sw=fw/s,sh=fh/s,cw=Math.round(Math.min(sw,1600)),ch=Math.round(cw*fh/fw),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cw,ch);cx.drawImage(im,sx,sy,sw,sh,0,0,cw,ch);
+cv.toBlob(bl=>{if(!bl)return done(f);done(new File([bl],'crop.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)});
+addEventListener('resize',layout);layout()};
+im.src=uu});
+const imgFit=async(f,kind,alpha)=>{try{if(f&&IMG_CROP[kind]){const c=await imgCrop(f,kind);if(!c)return null;f=c}}catch(e){}return imgFit0(f,kind,alpha)};
+const imgFit0=(f,kind,alpha)=>new Promise(r=>{const l=IMGL[kind]||IMGL.img,mp=l[0],mb=l[1]*1024;if(imgBad(f,kind))return r(null);
 const i=new Image,uu=URL.createObjectURL(f);
 i.onerror=()=>{URL.revokeObjectURL(uu);toast('ছবিটি খোলা যায়নি; অন্য ছবি দিন।',1);r(null)};
 i.onload=()=>{URL.revokeObjectURL(uu);const W=i.naturalWidth||i.width||mp,H=i.naturalHeight||i.height||mp,M=Math.max(W,H),k0=Math.min(1,mp/M),png=alpha==2||(alpha&&/^image\/(png|webp|gif|svg)/.test(f.type||''));
@@ -426,7 +456,7 @@ async function chpw(id){if(!canW())return toast('অনুমতি নেই');
 function delUser(id,b){const u=S.users.find(x=>x.id==id);if(!u)return;if(gate()&&u.id==SE)return toast('নিজের অ্যাকাউন্ট মুছা যাবে না');if(isAdm(u)&&!S.users.some(x=>x.id!=id&&isAdm(x)))return toast('অন্তত একজন অ্যাডমিন / হিসাবরক্ষক রাখতে হবে');del('users',id,b)}
 const mfw=()=>`<div class="bar"><label>মাস<input type="month" value="${mon}" onchange="mon=this.value;render()"></label><button class="btn s o" onclick="mon='';render()">সব</button></div>`;
 const list=t=>[...S.tx.filter(t)].sort((a,b)=>b.date.localeCompare(a.date));
-const txl=a=>a.length?a.map(t=>`<div class="row"><div><b>${esc(t.cat)}${t.who?' · '+esc(t.who):''}</b><small>${esc(t.fund||FU[0])} · ${t.type=='in'?'রিসিট':'ভাউচার'} নং ${esc(t.no)} · ${dt(t.date)}${t.month?' · '+mn(t.month):''}${t.exName?' · '+esc(t.exName):''}${t.note?' · '+esc(t.note):''}</small></div><div class="r"><b class="${t.type=='in'?'g':'rd'}">${tk(t.amt)}</b>${t.img?`<img class="th" src="${esc(t.img)}" onclick="view(this.src)">`:''}${t.type=='in'&&t.kind!='fee'&&typeof donRcptShow=='function'?`<button class="x" style="background:var(--p)" onclick="donRcptShow((S.tx||[]).find(x=>x.id=='${jx(t.id)}'))">রশিদ</button>`:''}<button class="x" onclick="del('tx','${jx(t.id)}',this)">মুছুন</button></div></div>`).join(''):'<p class="em">কোনো তথ্য নেই</p>';
+const txl=a=>a.length?a.map(t=>`<div class="row"><div><b>${esc(t.cat)}${t.who?' · '+esc(t.who):''}</b><small>${esc(t.fund||FU[0])} · ${t.type=='in'?'রিসিট':'ভাউচার'} নং ${esc(t.no)} · ${dt(t.date)}${t.month?' · '+mn(t.month):''}${t.exName?' · '+esc(t.exName):''}${t.note?' · '+esc(t.note):''}</small></div><div class="r"><b class="${t.type=='in'?'g':'rd'}">${tk(t.amt)}</b>${t.img?`<img class="th" src="${esc(t.img)}" onclick="view(this.src)">`:''}${t.type=='in'&&t.kind!='fee'&&typeof donRcptShow=='function'?`<button class="x rcb" onclick="donRcptShow((S.tx||[]).find(x=>x.id=='${jx(t.id)}'))">রশিদ</button>`:''}${t.type=='in'&&t.kind=='fee'&&t.sid&&typeof rcptNo=='function'?`<button class="x rcb" onclick="rcptNo('${jx(t.no)}','${jx(t.date)}','${jx(t.sid)}')">রিসিট</button>`:''}<button class="x" onclick="del('tx','${jx(t.id)}',this)">মুছুন</button></div></div>`).join(''):'<p class="em">কোনো তথ্য নেই</p>';
 function del(c,id,b){if(b.dataset.s){const g=c=='tx'?(S.tx.find(x=>x.id==id)||{}).grp:'';S[c]=S[c].filter(x=>x.id!=id&&!(g&&x.grp==g));save();render()}else{b.dataset.s=1;b.textContent='নিশ্চিত?';setTimeout(()=>{b.dataset.s='';b.textContent='মুছুন'},3000)}}
 const FLD={students:[['#','শিক্ষার্থীর তথ্য'],['name','নাম','t',1],['sno','শিক্ষার্থী আইডি নম্বর','t',0,'',()=>nsno()],['cls','শ্রেণি / জামাত','t',1,'cl'],['roll','রোল','t'],['dob','জন্ম তারিখ','d'],['brn','জন্ম নিবন্ধন নম্বর','p'],['nat','জাতীয়তা','t',0,'','বাংলাদেশী'],['fee','মাসিক ফি (৳)','n'],['hfee','আবাসন ফি — প্রতি কিস্তি (৳)','n'],['photo','শিক্ষার্থীর ছবি (রেজাল্ট কার্ডের জন্য)','f',0,500],['#','অভিভাবকের তথ্য'],['father','পিতার নাম','t'],['fnid','পিতার আইডি কার্ড (NID) নম্বর','p'],['mother','মাতার নাম','t'],['mnid','মাতার আইডি কার্ড (NID) নম্বর','p'],['fph','পিতার মোবাইল নম্বর','p'],['mph','মাতার মোবাইল নম্বর','p'],['guard','অভিভাবকের নাম','t'],['gph','অভিভাবকের মোবাইল নম্বর','p'],['focc','পিতার পেশা','t'],['#','ঠিকানা'],['vil','গ্রাম / মহল্লা','t'],['po','ডাকঘর','t'],['upz','উপজেলা','t'],['dist','জেলা','t'],['#','পূর্ববর্তী শিক্ষাগত তথ্য'],['pinst','পূর্ববর্তী প্রতিষ্ঠান','t'],['pcls','সর্বশেষ অধ্যয়নরত শ্রেণি / জামাত','t',0,'cl'],['#','অন্যান্য'],['res','আবাসিক / অনাবাসিক','s',0,['আবাসিক','অনাবাসিক']]],
 teachers:[['#','ব্যক্তিগত তথ্য'],['name','শিক্ষকের নাম','t',1],['father','পিতার নাম','t'],['mother','মাতার নাম','t'],['dob','জন্মতারিখ','d'],['bg','রক্তের গ্রুপ','s',0,['','A+','A-','B+','B-','AB+','AB-','O+','O-']],['ph','মোবাইল নম্বর','p'],['nid','জাতীয় পরিচয়পত্র নম্বর','p'],['photo','শিক্ষকের ছবি','f',0,500],['#','বর্তমান ঠিকানা'],['cvil','গ্রাম / মহল্লা','t'],['cpo','ডাকঘর','t'],['cps','থানা','t'],['cdist','জেলা','t'],['#','স্থায়ী ঠিকানা'],['pvil','গ্রাম / মহল্লা','t'],['ppo','ডাকঘর','t'],['pps','থানা','t'],['pdist','জেলা','t'],['#','শিক্ষাগত যোগ্যতা ও অভিজ্ঞতা'],['edu','শিক্ষাগত যোগ্যতা','a'],['cert','সর্বশেষ অর্জিত সনদ','t'],['exp','শিক্ষকতার অভিজ্ঞতা','a'],['pinst','পূর্ববর্তী প্রতিষ্ঠানের নাম','t'],['#','পদ ও বেতন'],['post','পদবি','t'],['jt','নিয়োগের ধরন','s',0,['ফুলটাইম','হাফটাইম']],['sal','মাসিক বেতন (৳)','n'],['#','ডকুমেন্ট (ছবি আকারে)'],['cv','জীবনবৃত্তান্ত (CV)','f',0,1100],['certimg','শিক্ষাগত সনদের কপি','f',0,1100],['sign','স্বাক্ষর','f',0,500]]};

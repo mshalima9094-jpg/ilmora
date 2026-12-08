@@ -123,3 +123,6 @@ const R0=render;
 render=function(){R0.apply(this,arguments);try{uiAfter()}catch(e){console.error(e)}};
 try{uiAfter()}catch(e){}
 })();
+/* পিসিতে তারিখ/মাসের ঘরে ক্লিক করলেই ক্যালেন্ডার খুলবে (মোবাইলের মতো) */
+(function(){try{if(!window.matchMedia||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;document.addEventListener('click',function(e){var i=e.target;if(!i||i.tagName!=='INPUT'||i.disabled||i.readOnly)return;if(!/^(date|month|week|time|datetime-local)$/.test(i.type))return;if(typeof i.showPicker==='function'){try{i.showPicker()}catch(_){}}},true)}catch(_){}})();
+
