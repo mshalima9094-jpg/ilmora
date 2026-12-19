@@ -10,8 +10,10 @@ const emOk = e => GMAIL_ONLY ? /^[a-z0-9][a-z0-9._+-]{2,63}@gmail\.com$/.test(e)
 const EMMSG = GMAIL_ONLY ? 'সঠিক Gmail ঠিকানা দিন (যেমন name@gmail.com)' : 'সঠিক ইমেইল ঠিকানা দিন';
 const SDOM = '@stu.ilmora.app';                 // শিক্ষার্থীর লগইন: মোবাইল/Gmail থেকে তৈরি অভ্যন্তরীণ Auth ঠিকানা (কোনো মেইল যায় না)
 const stuKey = raw => { const x = String(raw || '').trim().toLowerCase(); const m = emKey(x); if (m.includes('@')) return emOk(m) ? 'g-' + m.replace('@', '_at_') : ''; const p = phKey(x); return /^01\d{9}$/.test(p) ? 'p' + p : '' };
-const stuEm = (k, v) => k + '.' + (v || 0) + SDOM;
-const isStuEm = e => String(e || '').endsWith(SDOM);
+const ADOM = '@adm.ilmora.app';                 // সুপার অ্যাডমিনের তৈরি মাদরাসা-অ্যাডমিনের অভ্যন্তরীণ Auth ঠিকানা (Gmail যাচাই লাগে না; গ্রাহক নিজের Gmail + পাসওয়ার্ডেই ঢোকেন)
+const admKey = em => 'a-' + emKey(em).replace('@', '_at_');
+const stuEm = (k, v) => k + '.' + (v || 0) + (String(k).startsWith('a-') ? ADOM : SDOM);
+const isStuEm = e => String(e || '').endsWith(SDOM) || String(e || '').endsWith(ADOM);
 const REGK = 'ilmora-reg';                      // নিবন্ধনের তথ্য (Gmail যাচাইয়ের পর মাদরাসা তৈরি হবে)
 const CF_URL = '';                              // Cloudflare Worker-এর ঠিকানা (README দেখুন); ফাঁকা থাকলে ফাইল স্টোরেজ বন্ধ
 const RC = { admin: 'অ্যাডমিন', accountant: 'হিসাবরক্ষক', teacher: 'শিক্ষক', student: 'শিক্ষার্থী' };
@@ -181,6 +183,11 @@ async function stuSignIn(raw, pw) {         // শিক্ষার্থী: �
   const d = await pubGet('sidx/' + encodeURIComponent(k)); if (!d) throw bad();
   await auth('signInWithPassword', stuEm(k, +d.v || 0), pw);
 }
+async function admSignIn(em, pw) {         // সুপার অ্যাডমিনের তৈরি অ্যাডমিন: Gmail -> অভ্যন্তরীণ ঠিকানা
+  const bad = () => new Error('INVALID_LOGIN_CREDENTIALS');
+  const d = await pubGet('sidx/' + encodeURIComponent(admKey(em))); if (!d) throw bad();
+  await auth('signInWithPassword', stuEm(admKey(em), +d.v || 0), pw);
+}
 async function doLogin(raw, pw) {
   const x = String(raw || '').trim(), em = emKey(x), mail = em.includes('@'), k = stuKey(x);
   if (mail ? !emOk(em) : !k) { toast('সঠিক মোবাইল নম্বর (০১XXXXXXXXX) বা Gmail ঠিকানা দিন'); const q = new Error('q'); q.quiet = 1; throw q }
@@ -189,7 +196,7 @@ async function doLogin(raw, pw) {
   const bad = () => { const e = new Error('bad'); e.bad = 1; return e };
   if (mail) {
     try { await auth('signInWithPassword', em, pw) }                              // মাদরাসা অ্যাডমিন / স্টাফ / সুপার অ্যাডমিন: আসল Gmail
-    catch (y) { if (!isBad(y)) throw y; try { await stuSignIn(em, pw) } catch (z) { if (!isBad(z)) throw z; throw bad() } }   // না মিললে Gmail দিয়ে খোলা শিক্ষার্থী-লগইন
+    catch (y) { if (!isBad(y)) throw y; try { await admSignIn(em, pw) } catch (w) { if (!isBad(w)) throw w; try { await stuSignIn(em, pw) } catch (z) { if (!isBad(z)) throw z; throw bad() } } }   // না মিললে: সুপার অ্যাডমিনের তৈরি অ্যাডমিন-লগইন, তারপর Gmail দিয়ে খোলা শিক্ষার্থী-লগইন
   } else {
     try { await stuSignIn(x, pw) } catch (y) { if (!isBad(y)) throw y; throw bad() }
   }
@@ -612,6 +619,21 @@ async function makeUser(tid, o) {      // Auth অ্যাকাউন্ট (�
   try { await fr(IDT + 'sendOobCode?key=' + CC.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: a.tok }) }) } catch (y) { }
   return { uid: a.uid, em };
 }
+async function makeAdm(tid, o) {        // সুপার অ্যাডমিনের তৈরি মাদরাসা-অ্যাডমিন: Gmail + পাসওয়ার্ড, কোনো যাচাই-মেইল ছাড়া সরাসরি চালু
+  const em = emKey(o.em); if (!emOk(em)) throw new Error(EMMSG);
+  const k = admKey(em);
+  if (await getDoc('sidx/' + k)) throw new Error('এই Gmail দিয়ে আগেই একটি অ্যাডমিন অ্যাকাউন্ট আছে');
+  let a = null, v = 0;
+  for (; v < 5 && !a; v++) { try { a = await rawSignUp(stuEm(k, v), o.pw) } catch (x) { if (!/EMAIL_EXISTS/.test(String(x.message))) throw x } }
+  if (!a) throw new Error('অ্যাকাউন্ট তৈরি করা যায়নি; কিছুক্ষণ পরে আবার চেষ্টা করুন');
+  v--;
+  try {
+    await createDoc('sidx/' + k, { t: tid, v });
+    await setDoc(mPath(tid, a.uid), { role: 'admin', name: o.name, em, sk: k, st: 'active', sid: '', mc: o.mc !== false, at: now() });
+    await setDoc('utn/' + a.uid, { t: tid });
+  } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid); await delDoc('sidx/' + k) } catch (y) { } await rawDelete(a.tok); throw x }
+  return { uid: a.uid, em };
+}
 async function makeStu(tid, o) {        // শিক্ষার্থীর লগইন: মোবাইল বা Gmail + ওয়ান-টাইম পাসওয়ার্ড; কোনো মেইল/SMS যায় না
   const k = stuKey(o.id); if (!k) throw new Error('সঠিক মোবাইল নম্বর (০১XXXXXXXXX) বা Gmail দিন');
   if (await getDoc('sidx/' + k)) throw new Error('এই মোবাইল/Gmail দিয়ে আগেই একটি শিক্ষার্থী-লগইন আছে');
@@ -658,7 +680,7 @@ async function memReset(uid_, tid) {      // পাসওয়ার্ড র�
       if (!a) throw new Error('রিসেট করা যায়নি; আবার চেষ্টা করুন');
       v--;
       try {
-        await setDoc(mPath(tid, a.uid), { role: 'student', name: m.name, em: m.em, sk: m.sk, st: m.st, sid: m.sid || '', mc: true, vf: !!m.vf, at: now() });
+        await setDoc(mPath(tid, a.uid), { role: m.role || 'student', name: m.name, em: m.em, sk: m.sk, st: m.st, sid: m.sid || '', mc: true, vf: !!m.vf, at: now() });
         await setDoc('utn/' + a.uid, { t: tid });
         await setDoc('sidx/' + m.sk, { t: tid, v });
       } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid) } catch (y) { } await rawDelete(a.tok); throw x }
@@ -788,8 +810,8 @@ async function saNew(e) {
   if (b) b.disabled = true; const tid = 'm' + uid();
   try {
     await setDoc('tenants/' + tid, { name: String(d.name).trim(), status: 'active', plan: d.plan || 'basic', expiresAt: now() + 30 * 864e5, ownerUid: CTX.uid, createdAt: now() });
-    try { await makeUser(tid, { em, name: String(d.an).trim(), role: 'admin', pw, mc: true }) } catch (x) { await delDoc('tenants/' + tid); throw x }
-    toast('মাদরাসার একাউন্ট তৈরি হয়েছে (৩০ দিন চালু)'); e.target.reset(); await saLoad();
+    try { await makeAdm(tid, { em, name: String(d.an).trim(), pw, mc: true }) } catch (x) { await delDoc('tenants/' + tid); throw x }
+    toast('মাদরাসার একাউন্ট তৈরি হয়েছে — পেমেন্ট ও ভেরিফিকেশন ছাড়াই চালু (৩০ দিন)'); e.target.reset(); await saLoad();
   } catch (x) { toast(msgOf(x)) }
   if (b) b.disabled = false; return false;
 }
@@ -860,7 +882,7 @@ PG.sa = () => {
   if (tab === 'req') {
     body = `<div class="card"${SAD.pay.length ? ' style="border:2px solid var(--p)"' : ''}><b>💳 পেমেন্ট অনুরোধ (${bn(SAD.pay.length)})</b><p class="em" style="text-align:left">শুধু যারা পেমেন্ট জমা দিয়েছেন তাদের অনুরোধই এখানে আসে। বিকাশ/নগদ/রকেটের অ্যাপে TrxID ও টাকা মিলিয়ে অনুমোদন দিন; অনুমোদনে ৩০ দিন যুক্ত হয়।</p>${SAD.pay.map(p => { const t = T.find(x => x.id === p.t), pr = planOf(p.plan).price; return `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(t ? t.name : 'মুছে ফেলা মাদরাসা')}</b><small>${esc(planOf(p.plan).name)} · ${tk(p.amt)} · ${esc(p.method)} · TrxID ${esc(p.trx)} · ${esc(p.from)} · ${dt(p.at)}</small>${pr && p.amt !== pr ? `<small class="rd">⚠ প্যাকেজের বর্তমান মূল্য ${tk(pr)}; পাঠানো টাকা মিলিয়ে দেখুন</small>` : ''}</div><div class="r" style="gap:6px">${t ? `<button class="btn s" onclick="FBX.payOk('${jx(p.id)}',1)">অনুমোদন</button>` : ''}<button class="x" onclick="FBX.payOk('${jx(p.id)}',0)">বাতিল</button></div></div>` }).join('') || '<p class="em">কোনো পেমেন্ট অনুরোধ নেই</p>'}</div>`;
   } else if (tab === 'mad') {
-    body = `<div class="card"><details><summary>＋ নতুন মাদরাসার একাউন্ট তৈরি</summary><form onsubmit="return FBX.saNew(event)">${inp('মাদরাসার নাম', 'name', 'required')}${inp('অ্যাডমিনের নাম', 'an', 'required')}${inp('অ্যাডমিনের Gmail (লগইন আইডি)', 'em', 'required type="email" inputmode="email"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label><label>প্যাকেজ<select name="plan">${pl.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label><button class="btn">একাউন্ট তৈরি করুন</button></form></details></div>
+    body = `<div class="card"><details><summary>＋ নতুন মাদরাসার একাউন্ট তৈরি</summary><form onsubmit="return FBX.saNew(event)">${inp('মাদরাসার নাম', 'name', 'required')}${inp('অ্যাডমিনের নাম', 'an', 'required')}${inp('অ্যাডমিনের Gmail (লগইন আইডি)', 'em', 'required type="email" inputmode="email"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label><label>প্যাকেজ<select name="plan">${pl.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label><p class="em" style="text-align:left">এখান থেকে তৈরি অ্যাকাউন্টে পেমেন্ট ও Gmail ভেরিফিকেশন লাগে না; গ্রাহক সরাসরি এই Gmail ও পাসওয়ার্ড দিয়ে ঢুকতে পারবেন।</p><button class="btn">একাউন্ট তৈরি করুন</button></form></details></div>
   <div class="card"><b>🏫 মাদরাসার একাউন্টসমূহ (${bn(vis.length)})</b>${vis.map(t => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(t.name)}</b><small>${stBadge(t.status)} · প্যাকেজ: ${esc(planOf(t.plan).name)} · মেয়াদ: ${t.expiresAt ? dt(t.expiresAt) + (t.expiresAt < now() ? ' <span class="rd">(শেষ)</span>' : '') : 'মেয়াদহীন'}</small></div><div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s" onclick="FBX.saEnter('${jx(t.id)}')">প্রবেশ</button><select onchange="FBX.saPlan('${jx(t.id)}',this.value)" style="width:auto">${pl.map(p => `<option value="${esc(p.id)}" ${p.id === t.plan ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',30)">+১ মাস</button><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',365)">+১ বছর</button><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',0)">মেয়াদহীন</button>${t.status === 'pending' ? '' : `<button class="btn s o" onclick="FBX.saTog('${jx(t.id)}')">${t.status === 'suspended' ? 'চালু করুন' : 'বন্ধ করুন'}</button>`}<button class="btn s o" onclick="FBX.saReset('${jx(t.id)}')">অ্যাডমিন পাসওয়ার্ড রিসেট</button><button class="x" onclick="if(!this.dataset.s){this.dataset.s=1;this.textContent='নিশ্চিত? ক্লাউডের সব তথ্য মুছবে';return}FBX.saDel('${jx(t.id)}')">🗑 মুছুন</button></div></div>`).join('') || '<p class="em">কোনো একাউন্ট নেই</p>'}${hid ? `<p class="em" style="text-align:left">পেমেন্ট জমা না দেওয়া ${bn(hid)}টি অসম্পূর্ণ নিবন্ধন তালিকায় দেখানো হচ্ছে না। <button class="btn s o" onclick="FBX.saClean()">এগুলো মুছে ফেলুন</button></p>` : ''}</div>`;
   } else if (tab === 'pkg') {
     body = `<div class="card"><b>📦 প্যাকেজ — মূল্য ও সুবিধা</b><p class="em" style="text-align:left">মূল্য, সীমা, চালু ফিচার ও সুবিধার তালিকা যেকোনো সময় বদলানো যায়। সংরক্ষণ করলে সব মাদরাসার পেমেন্ট পাতায় নতুন মূল্য/সুবিধা দেখাবে; ফিচার বদল চালু মাদরাসাগুলোতেও কার্যকর হবে।</p>${pl.map(planForm).join('')}<details style="margin-top:12px"><summary>＋ নতুন প্যাকেজ</summary>${planForm({})}</details></div>`;

@@ -225,6 +225,7 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
     if (e.k == 'tbl') return ctx.tbl(e, sel, dd);
     if (e.k == 'stb') return ctx.stb ? ctx.stb(e, sel, dd) : '';
     if (e.k == 'dtb') return ctx.dtb ? ctx.dtb(e, sel, dd) : '';
+    if (e.k == 'bn') { if (ctx.hideBn) return ''; return `<div class="dz-e dz-bnw${sel}" ${dd} style="${eSt(e)}">${SAL_BN_SVG()}</div>` }
     const fs = effFs(e, D, tid);
     if (e.k == 'f') {
       return `<div class="dz-e dz-f${e.ul ? ' dz-ul' : ''}${e.c ? ' dz-cc' : ''}${sel}" ${dd} style="${eSt(e, fs)}"><i style="${e.lw ? `flex:0 0 ${e.lw}px` : ''}">${esc(e.lb || '')}</i><b style="text-align:${e.al || o.al || 'left'}">${subT(e.tx, D, 0)}</b></div>`;
@@ -234,8 +235,8 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
     return `<div class="dz-e${sel}" ${dd} style="${eSt(e, fs)}text-align:${al};${fx}white-space:${e.nw ? 'nowrap' : 'pre-line'}"><span>${h || '—'}</span></div>`;
   };
   /* ---------- বেতন আদায়ের রশিদ (শিক্ষার্থী) ---------- */
-  const SAL_H = 1019, SAL_PR = '#17358f', SAL_BGS = ['designs/sal-bg1.jpg', 'designs/sal-bg2.jpg', 'designs/sal-bg3.jpg'], SAL_PRS = ['#17358f', '#7a0000', '#7a0000'], SAL_NM = ['নীল ডিজাইন (ডিফল্ট)', 'সবুজ-ক্রিম ডিজাইন', 'সাদা ডিজাইন'];
-  const salN = () => { const n = +((S.info || {}).rcSal); return n >= 1 && n <= 3 ? n : 1 };
+  const SAL_H = 1019, SAL_PR = '#17358f', SAL_BGS = ['designs/sal-bg1.jpg', 'designs/sal-bg2.jpg', 'designs/sal-bg3.jpg'], SAL_PRS = ['#17358f', '#01330e', '#7a0000'], SAL_NM = ['নীল ডিজাইন', 'সবুজ-ক্রিম ডিজাইন (ডিফল্ট)', 'সাদা ডিজাইন'];
+  const salN = () => { const n = +((S.info || {}).rcSal); return n >= 1 && n <= 3 ? n : 2 };
   const salTid = n => n == 1 ? 'sal' : 'sal' + n;
   const salOf = tid => tid == 'sal' ? 1 : (+String(tid).slice(3) || 1);
   const SAL_R = RCL.map((x, i) => i == 2 ? 'পরীক্ষার ফি' : i == 4 ? 'ভর্তি ফি' : x);
@@ -250,25 +251,25 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
       { id: 'ad', nm: 'ঠিকানা ও মোবাইল', k: 't', tx: '{iad}  মোবাইল: {ph}', x: 15, y: 130, w: 690, fs: 'auto', fm: 22, c: '#fff', al: 'center', nw: 1 }
     ];
     const H2 = [
-      { id: 'lg', nm: 'লোগো (ঐচ্ছিক)', k: 'i', src: 'lg', fit: 'contain', x: 20, y: 14, w: 80, h: 80, hide: 1 },
-      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 60, y: 6, w: 600, fs: 'auto', fm: 48, b: 1, c: '#2a0f80', ff: 'ar', al: 'center', nw: 1 },
-      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 40, y: 68, w: 640, fs: 'auto', fm: 42, b: 1, c: '#2a0f80', al: 'center', nw: 1 },
-      { id: 'ad', nm: 'ঠিকানা', k: 't', tx: '{iad}', x: 20, y: 114, w: 680, fs: 'auto', fm: 24, b: 1, c: '#111', al: 'center', nw: 1 },
-      { id: 'ph', nm: 'মোবাইল নম্বর', k: 't', tx: 'মোবাইল : {ph}', x: 20, y: 148, w: 680, fs: 'auto', fm: 24, c: '#111', al: 'center', nw: 1 },
-      { id: 'es', nm: 'স্থাপিত সাল (ঐচ্ছিক)', k: 't', tx: '{est}', x: 20, y: 182, w: 680, fs: 'auto', fm: 22, b: 1, c: '#111', al: 'center', nw: 1 }
+      { id: 'lg', nm: 'লোগো (ঐচ্ছিক)', k: 'i', src: 'lg', fit: 'contain', x: 20, y: 14, w: 80, h: 80 },
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 60, y: 2, w: 600, fs: 'auto', fm: 36, b: 1, c: 'var(--pr)', ff: 'ar', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 40, y: 52, w: 640, fs: 'auto', fm: 40, b: 1, c: 'var(--pr)', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা', k: 't', tx: '{iad}', x: 20, y: 112, w: 680, fs: 'auto', fm: 22, b: 1, c: '#111', al: 'center', nw: 1 },
+      { id: 'ph', nm: 'মোবাইল নম্বর', k: 't', tx: 'মোবাইল : {ph}', x: 20, y: 146, w: 680, fs: 'auto', fm: 22, c: '#111', al: 'center', nw: 1 },
+      { id: 'es', nm: 'স্থাপিত সাল (ঐচ্ছিক)', k: 't', tx: '{est}', x: 20, y: 182, w: 680, fs: 'auto', fm: 20, b: 1, c: 'var(--pr)', al: 'center', nw: 1 }
     ];
     return (o ? H2 : H1).concat([
       { id: 'rnl', nm: 'রিসিট নং (লেখা)', k: 't', tx: 'রিসিট নং:', x: 7, y: o ? 240 : 203, w: 160, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
       { id: 'dtl', nm: 'তারিখ (লেখা)', k: 't', tx: 'তারিখ:', x: 568, y: o ? 240 : 203, w: 120, h: 24, fs: 17, b: 1, c: '#111', al: 'center', nw: 1 },
-      { id: 'no', nm: 'রিসিট নং (মান)', k: 't', tx: '{no}', x: 7, y: o ? 264 : 227, w: 160, h: 24, fs: 17, b: 1, c: 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
-      { id: 'dt', nm: 'তারিখ (মান)', k: 't', tx: '{date}', x: 568, y: o ? 264 : 227, w: 120, h: 24, fs: 17, b: 1, c: 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
-      { id: 'st', nm: 'শিক্ষার্থীর তথ্যের ছক', k: 'stb', x: 12, y: o ? 322 : 257, w: 689, fs: 19 },
+      { id: 'no', nm: 'রিসিট নং (মান)', k: 't', tx: '{no}', x: 7, y: o ? 264 : 227, w: 160, h: 24, fs: 17, b: 1, c: o ? '#111' : 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
+      { id: 'dt', nm: 'তারিখ (মান)', k: 't', tx: '{date}', x: 568, y: o ? 264 : 227, w: 120, h: 24, fs: 17, b: 1, c: o ? '#111' : 'var(--pd,#0e2f6b)', al: 'center', nw: 1 },
+      { id: 'st', nm: 'শিক্ষার্থীর তথ্যের ছক', k: 'stb', x: 12, y: o ? 322 : 257, w: 689, fs: 17 },
       { id: 'tb', nm: 'বিবরণের ছক (টেবিল)', k: 'tbl', x: 16, y: 362 + dy, w: 683, fs: 18, tl: SAL_TL() },
       { id: 'nt', nm: 'নিচের লেখা (বিঃদ্রঃ)', k: 't', tx: 'বি: দ্র: প্রতি ইংরেজি চলতি মাসের ১০ তারিখের মধ্যে বেতন পরিশোধ করিতে হইবে।', x: 16, y: 774 + (o ? 32 : 0), w: 683, h: 44, fs: 17.5, c: '#fff', bg: 'var(--pr)', r: 10, al: 'center' },
       { id: 'mt', nm: 'পরিশোধের মাধ্যম', k: 't', tx: 'পরিশোধের মাধ্যম: {mt}', x: 140, y: 846 + (o ? 22 : 0), w: 440, h: 46, fs: 17.5, b: 1, c: '#fff', bg: 'var(--pr)', bd: '2.5px solid #d9a82b', r: 20, al: 'center' },
       { id: 's1', nm: 'মুহতামিমের স্বাক্ষর', k: 't', tx: 'মুহতামিমের স্বাক্ষর', x: 50, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' },
       { id: 's2', nm: 'আদায়কারীর স্বাক্ষর', k: 't', tx: 'আদায়কারীর স্বাক্ষর', x: 470, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' }
-    ]);
+    ]).concat(o ? [{ id: 'bn', nm: 'ব্যানার (বেতন আদায়ের রসিদ)', k: 'bn', x: 175, y: 222, w: 371, h: 87.5 }] : []);
   };
   const SAL_BG = () => `<defs>${lg('s1', '#cfe7f8', '#f3f9fe', 1)}${lg('sg', '#4db848', '#2f9e44')}</defs>
 <rect width="720" height="882" fill="url(#s1)"/>
@@ -283,11 +284,11 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
   const rcShade = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return ''; const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, hx = v => ('0' + Math.round(v).toString(16)).slice(-2);
     const dk = k => '#' + hx(r * k) + hx(g * k) + hx(b * k), lt = k => '#' + hx(r + (255 - r) * k) + hx(g + (255 - g) * k) + hx(b + (255 - b) * k); return `--pd:${dk(.55)};--pl:${lt(.86)};` };
   /* "বেতন আদায়ের রসিদ" ব্যানার: আগে ছবির অংশ ছিল (রং বদলাত না); এখন ভেক্টর, মূল রঙের সাথে একসাথে বদলায় */
-  const SAL_BN = () => `<svg class="dz-bn" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 835 197" width="371" height="87.5" style="position:absolute;left:175px;top:222px;pointer-events:none;display:block"><polygon points="0,89 0,107 6,124 19,139 32,149 33,174 37,177 57,178 58,192 62,196 771,196 776,190 777,177 798,177 800,175 801,149 814,139 825,127 832,114 834,104 833,86 826,70 813,56 801,47 800,22 796,19 777,18 775,16 775,5 773,1 769,0 62,1 59,4 59,14 57,18 38,19 34,22 33,46 19,57 6,72" style="fill:var(--pr)"/><polygon points="14,89 21,73 34,60 46,52 46,32 50,28 64,29 70,27 72,22 71,13 73,10 77,9 755,9 762,13 762,27 768,29 783,28 786,30 786,50 791,56 799,60 814,76 819,90 819,106 814,119 806,129 787,143 786,166 763,168 760,185 102,186 74,185 70,168 47,166 47,145 43,140 34,135 18,117 14,107" fill="#fff"/><polygon points="25,92 25,106 31,118 40,128 58,139 58,155 60,158 83,160 83,174 85,177 748,177 750,175 750,160 752,158 773,158 776,151 776,139 799,123 808,106 808,91 805,82 792,67 776,58 775,40 769,37 751,37 749,33 749,21 741,18 86,19 84,22 84,35 80,38 66,37 59,39 59,53 57,58 39,69 32,76" style="fill:var(--pr)"/><text x="417" y="114" text-anchor="middle" fill="#fff" font-weight="700" font-size="78" textLength="650" lengthAdjust="spacingAndGlyphs" style="font-family:inherit">বেতন আদায়ের রসিদ</text></svg>`;
+  const SAL_BN_SVG = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 835 197" width="100%" height="100%" style="display:block;pointer-events:none"><polygon points="0,89 0,107 6,124 19,139 32,149 33,174 37,177 57,178 58,192 62,196 771,196 776,190 777,177 798,177 800,175 801,149 814,139 825,127 832,114 834,104 833,86 826,70 813,56 801,47 800,22 796,19 777,18 775,16 775,5 773,1 769,0 62,1 59,4 59,14 57,18 38,19 34,22 33,46 19,57 6,72" style="fill:var(--pr)"/><polygon points="14,89 21,73 34,60 46,52 46,32 50,28 64,29 70,27 72,22 71,13 73,10 77,9 755,9 762,13 762,27 768,29 783,28 786,30 786,50 791,56 799,60 814,76 819,90 819,106 814,119 806,129 787,143 786,166 763,168 760,185 102,186 74,185 70,168 47,166 47,145 43,140 34,135 18,117 14,107" fill="#fff"/><polygon points="25,92 25,106 31,118 40,128 58,139 58,155 60,158 83,160 83,174 85,177 748,177 750,175 750,160 752,158 773,158 776,151 776,139 799,123 808,106 808,91 805,82 792,67 776,58 775,40 769,37 751,37 749,33 749,21 741,18 86,19 84,22 84,35 80,38 66,37 59,39 59,53 57,58 39,69 32,76" style="fill:var(--pr)"/><text x="417" y="114" text-anchor="middle" fill="#fff" font-weight="700" font-size="78" textLength="650" lengthAdjust="spacingAndGlyphs" style="font-family:inherit">বেতন আদায়ের রসিদ</text></svg>`;
   window.rcptHtml = (L, s, o) => {
     o = o || {}; s = s || {}; const I = S.info || {}, t0 = L[0] || {}, R = rcRows(L), tot = L.reduce((a, t) => a + (+t.amt || 0), 0), al = rcAl(I), SN = salN(), tid = salTid(SN), LY = LS(tid);
     const meth = [...new Set(L.map(t => t.method).filter(Boolean))].join(', '), trx = (L.find(t => t.trxid) || {}).trxid;
-    const D = { inst: S.inst || '', ar: I.ar || '', iad: I.addr || '', ph: I.ph || '', est: I.est || '', no: String(t0.no || '—'), date: t0.date ? dt(t0.date) : '—', name: s.name || t0.who || '', dept: s.dept || s.div || '', roll: String(s.roll || ''), sid: String(s.sno || ''), father: s.father || '', cls: s.cls || '', mt: meth + (trx ? (meth ? ' · ' : '') + 'TrxID: ' + trx : '') };
+    const D = { inst: S.inst || '', ar: I.ar || '', iad: I.addr || '', ph: I.ph || '', est: I.est ? (/স্থাপিত/.test(I.est) ? I.est : 'স্থাপিত: ' + I.est) : '', no: String(t0.no || '—'), date: t0.date ? dt(t0.date) : '—', name: s.name || t0.who || '', dept: s.dept || s.div || '', roll: String(s.roll || ''), sid: String(s.sno || ''), father: s.father || '', cls: s.cls || '', mt: meth + (trx ? (meth ? ' · ' : '') + 'TrxID: ' + trx : '') };
     const cb = (t, on) => `<span class="dz-cbw">${esc(t)}<span class="dz-cb">${on ? '✓' : ''}</span></span>`;
     const EX = L.filter(t => (t.ftype || 'salary') === 'exam'), exOn = [EX.some(t => t.tm == 1 || /প্রথম|১ম/.test(t.exName || '')), EX.some(t => t.tm == 2 || /দ্বিতীয়|২য়/.test(t.exName || '')), EX.some(t => t.tm == 3 || /বার্ষিক/.test(t.exName || ''))];
     const AD = L.filter(t => (t.ftype || 'salary') !== 'salary' && (t.ftype || '') !== 'exam' && !/ফরম/.test(String(t.cat || '') + ' ' + String(t.note || '')) && /ভর্তি/.test(String(t.cat || '') + ' ' + String(t.note || ''))), key = t => String(t.cat || '') + ' ' + String(t.note || ''), adRe = AD.some(t => /পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t))), adNew = AD.some(t => !/পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t)) || /নতুন/.test(key(t)));
@@ -307,8 +308,8 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
       const c = (l, v, sp) => `<td class="l">${l}</td><td class="v"${sp ? ' colspan="2"' : ''}>${esc(v)}</td>`;
       return `<div class="dz-e dz-st${sel}" ${dd} style="${eSt(e, e.fs || 19)}"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:16%"></colgroup><tr>${c('শিক্ষার্থীর নাম:', D.name, 1)}${c('পিতার নাম:', D.father, 1)}</tr><tr>${c('রোল নং:', D.roll)}${c('আইডি নং:', D.sid)}${c('শ্রেণি:', D.cls)}</tr></table></div>`;
     };
-    const els = mkLay(SAL_DEF(SN), tid), ctx = { fg: '', tbl, stb }, oo = { ed: o.ed, sel: o.sel, al };
-    return `<div class="dz sal${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${SN >= 2 && !(LS(tid).img || {}).bg ? SAL_BN() : ''}${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
+    const els = mkLay(SAL_DEF(SN), tid), ctx = { fg: '', tbl, stb, hideBn: !!(LY.img || {}).bg }, oo = { ed: o.ed, sel: o.sel, al };
+    return `<div class="dz sal sal${SN}${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
   };
   /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
   const donDef = n => {
@@ -353,7 +354,7 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
     let tb;
     if (!e) tb = '<p class="em" style="text-align:left">কোনো লেখা বা ছবিতে একবার ট্যাপ করুন — নির্বাচন হবে। নির্বাচিত লেখা আঙুল দিয়ে টেনে সরানো যাবে, নিচের বাটন দিয়েও সূক্ষ্মভাবে সরানো, ছোট-বড়, ফন্ট ও রং বদলানো যাবে।</p>';
     else {
-      const fs = FSM[tid + ':' + e.id] || e.fs || 15, isI = e.k == 'i', isT = e.k == 't' || e.k == 'f', S1 = (key, d, l) => A('rcEdN', `'${key}',${d}`, l);
+      const fs = FSM[tid + ':' + e.id] || e.fs || 15, isI = e.k == 'i', isBx = e.k == 'i' || e.k == 'bn', isT = e.k == 't' || e.k == 'f', S1 = (key, d, l) => A('rcEdN', `'${key}',${d}`, l);
       const tl = e.k == 'tbl' ? Object.assign(SAL_TL(), e.tl || {}) : null;
       tb = `<div class="rce-nm">নির্বাচিত: <b>${esc(e.nm || 'নতুন লেখা')}</b></div>
 ${e.k == 't' ? `<label>লেখা<textarea rows="2" onchange="rcEdSet('${ty}','tx',this.value)">${esc(e.tx || '')}</textarea></label>` : ''}
@@ -361,9 +362,9 @@ ${e.k == 'f' ? `<label>নাম (লেবেল)<input value="${esc(e.lb || ''
 ${e.k == 'dt' || e.k == 'nb' ? `<label>নাম (লেবেল)<input value="${esc(e.lb || '')}" onchange="rcEdSet('${ty}','lb',this.value)"></label>` : ''}
 ${isT ? `<small class="rce-ph">ব্যবহারযোগ্য চিহ্ন: ${PH[ty]}</small>` : ''}
 ${isI ? `<label>ছবি বদলান<input type="file" accept="image/*" onchange="rcEdImg('${ty}',this)"></label><div class="rce-rw">${A('rcEdImgDel', '', 'ছবি মুছে ডিফল্টে ফিরুন')}</div>` : ''}
-${!isI ? `<div class="rce-rw"><span>লেখার সাইজ</span>${S1('fs', -1, 'A−')}<b>${bn(fs)}</b>${S1('fs', 1, 'A+')}${e.k != 'dt' && e.k != 'nb' ? `<span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}` : ''}</div>` : `<div class="rce-rw"><span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}<span>উচ্চতা</span>${S1('h', -10, '−')}${S1('h', 10, '+')}</div>`}
+${!isBx ? `<div class="rce-rw"><span>লেখার সাইজ</span>${S1('fs', -1, 'A−')}<b>${bn(fs)}</b>${S1('fs', 1, 'A+')}${e.k != 'dt' && e.k != 'nb' ? `<span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}` : ''}</div>` : `<div class="rce-rw"><span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}<span>উচ্চতা</span>${S1('h', -10, '−')}${S1('h', 10, '+')}</div>`}
 <div class="rce-rw"><span>সরান</span>${A('rcEdM', '-2,0', '◀')}${A('rcEdM', '0,-2', '▲')}${A('rcEdM', '0,2', '▼')}${A('rcEdM', '2,0', '▶')}${A('rcEdM', '-10,0', '⏪')}${A('rcEdM', '0,-10', '⏫')}${A('rcEdM', '0,10', '⏬')}${A('rcEdM', '10,0', '⏩')}</div>
-${!isI && e.k != 'tbl' ? `<div class="rce-rw"><select onchange="rcEdSet('${ty}','ff',this.value)">${FFS.map(f => `<option value="${f[0]}" ${(e.ff || '') == f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select>${A('rcEdTog', "'b'", e.b ? '<b>B</b> বোল্ড ✓' : '<b>B</b> বোল্ড', e.b ? '' : 'o')}</div>
+${!isBx && e.k != 'tbl' ? `<div class="rce-rw"><select onchange="rcEdSet('${ty}','ff',this.value)">${FFS.map(f => `<option value="${f[0]}" ${(e.ff || '') == f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select>${A('rcEdTog', "'b'", e.b ? '<b>B</b> বোল্ড ✓' : '<b>B</b> বোল্ড', e.b ? '' : 'o')}</div>
 <div class="rce-rw">${[['left', '⬅'], ['center', '↔'], ['right', '➡']].map(a => A('rcEdSet', `'al','${a[0]}'`, a[1], (e.al || 'left') == a[0] ? '' : 'o')).join('')}<input type="color" value="${/^#[0-9a-f]{6}$/i.test(e.c || '') ? e.c : '#000000'}" onchange="rcEdSet('${ty}','c',this.value)">${A('rcEdSet', "'c',''", 'রং মুছুন')}</div>` : ''}
 ${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</small>${[0, 1, 2].map(i => `<input value="${esc(tl.h[i])}" onchange="rcEdTl('${ty}','h',${i},this.value)">`).join('')}${tl.r.map((x, i) => `<input value="${esc(x)}" onchange="rcEdTl('${ty}','r',${i},this.value)">`).join('')}<input value="${esc(tl.tot)}" onchange="rcEdTl('${ty}','tot',0,this.value)"><input value="${esc(tl.wd)}" onchange="rcEdTl('${ty}','wd',0,this.value)"></div>` : ''}
 <div class="rce-rw">${A('rcEdTog', "'hide'", e.hide ? '👁 দেখান' : '🙈 লুকান')}${e.cu ? A('rcEdDel', '', '🗑 মুছুন') : A('rcEdOne', '', '↺ এটি ডিফল্টে')}</div>`;
@@ -996,6 +997,8 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     const i0 = NAV.findIndex(x => x[0] == 'portal');
     if (NAV.every(x => x[0] != 'support')) NAV.splice(i0 < 0 ? NAV.length : i0 + 1, 0, ['support', 'সাপোর্ট', '🎧']);
     if (!SV.includes('support')) SV.push('support');
+    const i1 = NAV.findIndex(x => x[0] == 'support');
+    if (NAV.every(x => x[0] != 'asup')) NAV.splice(i1 < 0 ? NAV.length : i1 + 1, 0, ['asup', 'অ্যাডমিন সাপোর্ট', '💬']);
   } catch (e) { }
   const smOk = () => !!(TN && CTX && !CTX.demo && !CTX.none);
   const smP = () => 'tenants/' + TN + '/smsg/';
@@ -1156,6 +1159,34 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
         <button class="x" onclick="amDel('${jx(sid)}',this)">🗑 মুছুন</button></details>` }).join('') || '<p class="em">এখনো কোনো মেসেজ আসেনি</p>'}</div>`;
     }
     return num + msg;
+  };
+
+
+  /* ================= অ্যাডমিন সাপোর্ট: মাদরাসা অ্যাকাউন্টধারী → ইলমোরা অ্যাডমিন (অ্যাপ নির্মাতা) =================
+     • হোয়াটসঅ্যাপ নম্বর, মেসেঞ্জার লিংক ও জিমেইল ঠিকানা এখানে একবারই বদলাতে হবে */
+  const ASUP = { wa: '01989923281', ms: 'https://www.facebook.com/hMdMamunur.rashi', gm: 'Ilmoraapp2026@gmail.com' };
+  const asupWa = () => { let d = String(ASUP.wa).replace(/\D/g, ''); if (d.startsWith('0')) d = '88' + d; return 'https://wa.me/' + d };
+  window.asupCopy = async (k, b) => {
+    const t = k == 'wa' ? ASUP.wa : ASUP.gm;
+    try { await navigator.clipboard.writeText(t); toast(k == 'wa' ? 'হোয়াটসঅ্যাপ নম্বর কপি হয়েছে' : 'জিমেইল ঠিকানা কপি হয়েছে') }
+    catch (e) {
+      try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('কপি হয়েছে') }
+      catch (x) { toast('কপি করা যায়নি', 1) }
+    }
+  };
+  PG.asup = () => {
+    const ar = '<svg class="as-ar" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+    const cp = k => `<button type="button" class="as-cp" onclick="asupCopy('${k}',this)" aria-label="কপি করুন"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.500A2.500 2.500 0 017.500 4H15"/></svg></button>`;
+    const wa = '<span class="as-ic as-wa"><svg viewBox="0 0 24 24" width="30" height="30" fill="#fff"><path d="M12.040 2a9.900 9.900 0 00-8.440 15.100L2 22l5.050-1.320A9.900 9.900 0 1012.040 2zm0 1.800a8.100 8.100 0 11-4.130 15.070l-.3-.18-3 .78.80-2.920-.2-.31A8.100 8.100 0 0112.040 3.800zM8.700 7.600c-.2 0-.5.07-.75.35-.26.280-1 1-1 2.400s1.020 2.780 1.160 2.970c.14.200 2 3.200 4.950 4.350 2.450.96 2.950.77 3.480.72.530-.05 1.710-.7 1.950-1.370.24-.68.24-1.260.17-1.380-.07-.12-.26-.2-.55-.34-.28-.15-1.700-.84-1.960-.93-.26-.1-.45-.15-.64.14-.2.280-.74.93-.9 1.120-.17.200-.33.220-.62.080-.28-.15-1.200-.44-2.280-1.400-.85-.76-1.420-1.700-1.580-1.980-.17-.28-.02-.44.12-.58.13-.13.28-.33.43-.5.14-.17.2-.28.28-.47.1-.2.050-.36-.02-.5-.07-.15-.64-1.560-.88-2.130-.23-.56-.47-.48-.64-.49z"/></svg></span>';
+    const ms = '<span class="as-ic as-ms"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="#fff" d="M12 2C6.480 2 2 6.150 2 11.260c0 2.900 1.440 5.480 3.700 7.170V22l3.400-1.870c.9.250 1.870.39 2.900.39 5.520 0 10-4.150 10-9.260S17.520 2 12 2z"/><path fill="#7c3aed" d="M5.900 14.100l3.700-5.870a1.500 1.500 0 012.170-.4l2.950 2.210a.6.6 0 00.72 0l3.980-3.020c.53-.4 1.220.24.870.8l-3.700 5.870a1.500 1.500 0 01-2.170.4l-2.950-2.210a.6.6 0 00-.72 0l-3.980 3.020c-.53.400-1.220-.24-.87-.8z"/></svg></span>';
+    const gm = '<span class="as-ic as-gm"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="#4285f4" d="M2 6.500v11A1.500 1.500 0 003.500 19H6.500V10.300L2 6.500z" opacity=".0"/><path fill="#ea4335" d="M3 5.500l9 6.600 9-6.600v-.3A1.700 1.700 0 0019.300 4H4.700A1.700 1.700 0 003 5.700z"/><path fill="#4285f4" d="M3 7v10.300c0 .9.700 1.700 1.700 1.700H7V9.700z"/><path fill="#34a853" d="M21 7v10.300c0 .9-.7 1.700-1.700 1.700H17V9.700z"/><path fill="#fbbc04" d="M17 9.700V19h2.300c.9 0 1.700-.7 1.700-1.700V7z" opacity=".0"/></svg></span>';
+    return `<div class="card as-card"><details class="as-d" open>
+      <summary class="as-h"><span class="as-hi">💬</span><b>অ্যাডমিন সাপোর্ট</b><svg class="as-cv" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <p class="as-p">কোনো সমস্যা বা প্রশ্ন থাকলে নিচের যেকোনো একটিতে সরাসরি মেসেজ করুন।</p>
+      <div class="as-r"><a class="as-i" href="${esc(asupWa())}" target="_blank" rel="noopener">${wa}<span class="as-t"><b>হোয়াটসঅ্যাপ</b><small dir="ltr">${esc(ASUP.wa)}</small></span>${ar}</a>${cp('wa')}</div>
+      <div class="as-r"><a class="as-i" href="${esc(ASUP.ms)}" target="_blank" rel="noopener">${ms}<span class="as-t"><b>মেসেঞ্জার</b><small>সরাসরি মেসেজ করুন</small></span>${ar}</a></div>
+      <div class="as-r"><a class="as-i" href="mailto:${esc(ASUP.gm)}">${gm}<span class="as-t"><b>জিমেইল</b><small dir="ltr" class="as-em">${esc(ASUP.gm)}</small></span>${ar}</a>${cp('gm')}</div>
+    </details></div>`;
   };
 
 

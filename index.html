@@ -377,7 +377,7 @@ const me=()=>window.FBX?FBX.me():null;
 const ROLE=()=>(me()||{}).role||'';
 const adm=()=>ROLE()=='অ্যাডমিন'||ROLE()=='হিসাবরক্ষক';
 const canW=p=>{p=p||page;if(!me()||FBX.ro())return false;if(p=='sa'&&ROLE()=='সুপার এডমিন')return true;if(adm())return true;return ROLE()=='শিক্ষক'&&TW.includes(p)};
-const canV=p=>p=='homework'?ROLE()!='সুপার এডমিন':(p=='settings'||p=='notifs'||p=='donate')?ROLE()=='শিক্ষার্থী':p=='sa'?ROLE()=='সুপার এডমিন':ROLE()=='সুপার এডমিন'?false:!FBX.pageOk(p)?false:adm()||(ROLE()=='শিক্ষক'&&p!='setup'&&p!='portal'&&p!='support'&&!FIN.includes(p))||(ROLE()=='শিক্ষার্থী'&&SV.includes(p));
+const canV=p=>p=='homework'?ROLE()!='সুপার এডমিন':(p=='settings'||p=='notifs'||p=='donate')?ROLE()=='শিক্ষার্থী':p=='sa'?ROLE()=='সুপার এডমিন':ROLE()=='সুপার এডমিন'?false:!FBX.pageOk(p)?false:adm()||(ROLE()=='শিক্ষক'&&p!='setup'&&p!='portal'&&p!='support'&&p!='asup'&&!FIN.includes(p))||(ROLE()=='শিক্ষার্থী'&&SV.includes(p));
 const stu=()=>S.students.find(s=>s.id==(me()||{}).sid);
 function sessSave(){try{localStorage.setItem('madrasa-sess2',JSON.stringify({sa:SAF,t:TN,u:SE}))}catch(e){}}
 function loadS(){S=JSON.parse(SDEF);try{const d=localStorage.getItem(K);if(d)S=Object.assign(S,JSON.parse(d))}catch(e){}atMig()}

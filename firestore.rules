@@ -32,10 +32,13 @@ service cloud.firestore {
     // শিক্ষার্থীর লগইন (মোবাইল/Gmail -> অভ্যন্তরীণ ঠিকানা @stu.ilmora.app): অ্যাডমিন তৈরি করে, Gmail যাচাই হয় না।
     // এরা শুধু নিজের মাদরাসার 'student' সদস্য হিসেবেই অ্যাক্সেস পায়; মাদরাসা/পেমেন্ট/প্যাকেজ কিছুই বানাতে বা পড়তে পারে না।
     function stuAcct() { return request.auth != null && request.auth.token.email != null && request.auth.token.email.matches('.*@stu[.]ilmora[.]app'); }
-    function authAny() { return signedIn() || stuAcct(); }
+    // সুপার অ্যাডমিনের তৈরি মাদরাসা-অ্যাডমিন (Gmail + পাসওয়ার্ড; অভ্যন্তরীণ ঠিকানা @adm.ilmora.app): Gmail যাচাই লাগে না।
+    // শুধু নিজের মাদরাসার 'admin' সদস্য হিসেবেই অ্যাক্সেস পায়; নতুন মাদরাসা বানাতে পারে না (tenants create-এ signedIn() লাগে)।
+    function admAcct() { return request.auth != null && request.auth.token.email != null && request.auth.token.email.matches('.*@adm[.]ilmora[.]app'); }
+    function authAny() { return signedIn() || stuAcct() || admAcct(); }
     function isMember(t) {
       return authAny() && exists(mpath(t)) && get(mpath(t)).data.st == 'active'
-        && (signedIn() || get(mpath(t)).data.role == 'student');
+        && (signedIn() || (stuAcct() && get(mpath(t)).data.role == 'student') || (admAcct() && get(mpath(t)).data.role == 'admin'));
     }
     function roleOf(t) { return get(mpath(t)).data.role; }
     function isTAdmin(t) { return isMember(t) && roleOf(t) == 'admin'; }
@@ -260,8 +263,8 @@ service cloud.firestore {
 
     // ---------- সাবস্ক্রিপশন পেমেন্ট অনুরোধ ----------
     match /payments/{id} {
-      allow create: if signedIn() && isTAdmin(request.resource.data.t) && validPay(id);
-      allow get, list: if isSA() || (signedIn() && isTAdmin(resource.data.t));
+      allow create: if authAny() && isTAdmin(request.resource.data.t) && validPay(id);
+      allow get, list: if isSA() || (authAny() && isTAdmin(resource.data.t));
       // 'pending' অবস্থায় থাকলেই শুধু অনুমোদন/বাতিল করা যাবে — একই অনুরোধ দুইবার প্রসেস করে মেয়াদ দুইবার বাড়ানো ঠেকাতে
       allow update: if isSA() && resource.data.st == 'pending';
       allow delete: if isSA();
@@ -269,11 +272,11 @@ service cloud.firestore {
 
     // ---------- প্যাকেজ ও প্ল্যাটফর্ম সেটিং ----------
     match /plans/{p} {
-      allow read: if signedIn();
+      allow read: if authAny();
       allow write: if isSA();
     }
     match /platform/{d} {
-      allow read: if signedIn();
+      allow read: if authAny();
       allow write: if isSA();
     }
 

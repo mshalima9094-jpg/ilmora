@@ -31,7 +31,7 @@ const NI={
  homework:L('<path d="M4 5.5c2-1.3 5-1.3 7 0v13c-2-1.3-5-1.3-7 0z"/><path d="M20 5.5c-2-1.3-5-1.3-7 0v13c2-1.3 5-1.3 7 0z"/>'),
  support:L('<path d="M4 13v-1a8 8 0 0116 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M20 19v1a3 3 0 01-3 3h-3"/>')
 };
-NI.settings=NI.setup; NI.notifs=NI.bell;
+NI.settings=NI.setup; NI.notifs=NI.bell; NI.asup=NI.support;
 
 /* রঙিন কার্ড-আইকন (SVG, defs নিচে #uiDefs) */
 const IC={
