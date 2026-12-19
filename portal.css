@@ -442,7 +442,7 @@ body.stu-only .top .bell{display:none}
 .rc-ft{margin:10px 0 0;font-size:12.5px;color:#6b7694;text-align:center}
 .rcw{overflow-x:auto;border-radius:12px}
 .rc-ac{margin-top:10px;display:flex;gap:8px}.rc-ac .btn{flex:1}
-@media(max-width:640px){.rcw .rc{zoom:.5}}
+.rcw .rc{zoom:var(--fit,1)}@media(max-width:640px){.rcw .rc{zoom:var(--fit,.5)}}
 /* ===== দানের (প্রাপ্তি) রশিদ — ৫টি ডিজাইন (১ = ফুলেল নীল, ডিফল্ট) ===== */
 .rc-pk{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:2px;-webkit-overflow-scrolling:touch}
 .rc-pk button{flex:0 0 auto;border:1.5px solid var(--p,#1f6f5c);background:transparent;color:var(--p,#1f6f5c);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
@@ -495,7 +495,8 @@ body.stu-only .top .bell{display:none}
 .dz.d3{--nm:#fff;--ar:#d6e6ff;--ad:#eaf2ff;--abg:rgba(255,255,255,.1);--abd:#7fa8e6;--lb:#2a5a9c;--vl:#12263a;--b1:#0a2a63;--b2:#0a2a63;--b3:#0a2a63;--bb:#0a2a63;--dg:#fff}
 .dz.d4{--nm:#f7df8a;--ar:#f2d06b;--ad:#f3e3a8;--abg:rgba(0,0,0,.15);--abd:#e0b84a;--lb:#0a5c3a;--vl:#12301f;--b1:#fff;--b2:#fff;--b3:#fff;--bb:#2f9a66;--dg:#0a5c3a}
 .dz.d5{--nm:#1a1a1a;--ar:#1a1a1a;--ad:#8b1a2b;--abg:#fff;--abd:#8b1a2b;--lb:#444;--vl:#111;--b1:#fff;--b2:#fff;--b3:#fff;--bb:#333;--dg:#111}
-@media(max-width:640px){.rcw .dz{zoom:calc(var(--z,1)*.52)}}
+.rcw .dz{zoom:var(--fit,var(--z,1))}@media(max-width:640px){.rcw .dz{zoom:var(--fit,calc(var(--z,1)*.52))}}
+.rcw{overflow-x:hidden;text-align:center}.rcw .dz,.rcw .rc{text-align:left;margin:0 auto}
 
 /* ===== হোম: ৪টি স্ট্যাট কার্ড — আলাদা, লম্বা কার্ড নকশা (ছবির মতো) ===== */
 .sx-g2{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px!important;margin:10px 0 12px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
@@ -624,3 +625,9 @@ body.stu-only .top .bell{display:none}
 .as-em{word-break:break-all}
 .as-ar{flex:none;color:var(--m)}
 .as-cp{flex:none;width:74px;border:1px solid var(--b);border-radius:22px;background:color-mix(in srgb,var(--p) 4%,var(--c));color:var(--m);display:grid;place-items:center;cursor:pointer}
+
+/* পরীক্ষা আর্কাইভ (শিক্ষার্থী) */
+.sx-ary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.sx-arb{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:16px 14px;border:1px solid var(--b);border-radius:20px;background:var(--c);color:var(--ink,var(--t));font:inherit;cursor:pointer;box-shadow:var(--sh);width:100%}
+.sx-arb b{font-size:1.1em}.sx-arb small{color:var(--m)}
+.sx-arb.sx-arx{flex-direction:row;align-items:center;justify-content:space-between;margin-bottom:10px}.sx-arb.sx-arx div{display:flex;flex-direction:column;gap:2px}.sx-arb.sx-arx i{font-style:normal;font-size:1.6em;color:var(--m)}

@@ -41,6 +41,7 @@ const IC={
  wal:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 20l36-9 4 9z" fill="#c99a1c" stroke="#7a5600" stroke-width="1.600" stroke-linejoin="round"/><rect x="6" y="18" width="50" height="34" rx="6" fill="url(#gG)" stroke="#044d22" stroke-width="2"/><path d="M6 26h50" stroke="#065a2a" stroke-width="2"/><rect x="38" y="31" width="20" height="14" rx="5" fill="#0b7a38" stroke="#044d22" stroke-width="2"/><circle cx="46" cy="38" r="3" fill="url(#gY2)" stroke="#8a5a00" stroke-width="1.200"/></svg>`,
  hand:`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="34" cy="17" r="12" fill="url(#gY2)" stroke="#8a5a00" stroke-width="2"/><text x="34" y="23" text-anchor="middle" font-size="16" font-weight="800" fill="#7a5200" font-family="Arial,sans-serif">$</text><path d="M3 44l9-6 14 2 12 2c3 .5 3 5 0 5.500H27l15 1 14-9c3-2 6 1 3.500 3.500L44 58c-3 2-7 2.500-11 1.500L16 56 3 56z" fill="url(#gG)" stroke="#044d22" stroke-width="2" stroke-linejoin="round"/></svg>`,
  chart:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="38" width="12" height="20" rx="2" fill="url(#gG)"/><rect x="22" y="30" width="12" height="28" rx="2" fill="url(#gG)"/><rect x="38" y="22" width="12" height="36" rx="2" fill="url(#gG)"/><path d="M6 30L22 18l10 7 20-17" fill="none" stroke="#0b7a38" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 7h12v12" fill="none" stroke="#0b7a38" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ chartDn:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="38" width="12" height="20" rx="2" fill="url(#gG)"/><rect x="22" y="30" width="12" height="28" rx="2" fill="url(#gG)"/><rect x="38" y="22" width="12" height="36" rx="2" fill="url(#gG)"/><path d="M6 20L22 32l10-7 20 17" fill="none" stroke="#c0392b" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 43h12V31" fill="none" stroke="#c0392b" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
  quran:`<i class="pic qr"></i>`
 };
 
@@ -77,11 +78,11 @@ PG.dash=function(){
 <div class="dh-img">${img}</div></section>`;
  const sc=(l,v,c,ic,x='')=>`<div class="sc ${x}"><i class="ic${ic=='stu'?' wide':''}">${IC[ic]}</i><div class="sv"><small>${l}</small><b class="${c}">${v}</b></div></div>`;
  const plus=(fn,t)=>`<button class="pl2" type="button" aria-label="${t}" onclick="${fn}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`;
- const scp=(l,v,ic,id,items,lab,go)=>{const inc=ic=='stu',pb=`<button class="go" aria-label="${lab}" onclick="${go||`pmt(event,'${jx(id)}')`}">${inc?'':'<i class="mn">−</i>'}<span>${lab}</span>${inc?NI.arrow:''}</button>`,pl=inc?plus(`pmt(event,'${jx(id)}')`,'আয়'):plus("event.stopPropagation();go2('out')",'ব্যয়');return `<div class="sc big mb"><i class="ic${ic=='stu'?' wide':''}">${IC[ic]}</i><div class="sv"><small>${l}</small><b>${v}</b></div><div class="bt">${inc?pb+pl:pl+pb}</div><div class="pm" id="${id}" hidden>${items}</div></div>`};
+ const scp=(l,v,ic,id,items,lab,go)=>{const inc=ic=='stu',pb=`<button class="go" aria-label="${lab}" onclick="${go||`pmt(event,'${jx(id)}')`}">${inc?'':NI.arrow.replace('<svg class="i"','<svg class="i" style="transform:scaleX(-1)"')}<span>${lab}</span>${inc?NI.arrow:''}</button>`,pl=inc?plus(`pmt(event,'${jx(id)}')`,'আয়'):plus("event.stopPropagation();go2('out')",'ব্যয়');return `<div class="sc big mb"><i class="ic${ic=='stu'?' wide':''}">${IC[ic]}</i><div class="sv"><small>${l}</small><b>${v}</b></div><div class="bt">${inc?pb+pl:pl+pb}</div><div class="pm" id="${id}" hidden>${items}</div></div>`};
  const SGN={p:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',m:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M5 12h14"/></svg>'};
  const act=(k,lab,sg,fn,pm)=>`<div class="sc act dk ${k}" role="button" tabindex="0" aria-label="${lab}" onclick="${fn}" onkeydown="if(event.key=='Enter')this.click()"><b class="${k=='in'?'g':'rd'}">${lab}</b><span class="sgn">${sg}</span>${pm||''}</div>`;
  const dk4=sc('মোট শিক্ষার্থী',bn(S.students.length)+' জন','','stu','dk')+act('in','আয়',SGN.p,"pmt(event,'pmd1')",`<div class="pm" id="pmd1" hidden><button onclick="nav('fees')">💳 ফি ও বেতন</button><button onclick="go2('in','দান')">📥 আয় (দান)</button></div>`)+act('ex','ব্যয়',SGN.m,"go2('out')")+sc('মোট শিক্ষক',bn(S.teachers.length)+' জন','','tch','dk');
- const cards=`<div class="sg">${dk4}${scp('মোট শিক্ষার্থী',bn(S.students.length)+' জন','stu','pm1',`<button onclick="nav('fees')">💳 ফি ও বেতন</button><button onclick="go2('in','দান')">📥 আয় (দান)</button>`,'আয়')}${scp('মোট শিক্ষক',bn(S.teachers.length)+' জন','tch','pm2',`<button onclick="go2('out')">📤 ব্যয়</button>`,'ব্যয়',"event.stopPropagation();go2('out')")}${sc('আজকের আয়',tk(f('in',td)),'g','coin')}${sc('আজকের ব্যয়',tk(f('out',td)),'rd','wal')}${sc('চলতি মাসের আয়',tk(f('in',mo)),'g','hand')}${sc('চলতি মাসের ব্যয়',tk(f('out',mo)),'rd','hand')}${sc('চলতি বছরের আয়',tk(f('in',yr)),'g','chart')}${sc('চলতি বছরের ব্যয়',tk(f('out',yr)),'rd','chart')}${sc('সর্বমোট আয়',tk(f('in','')),'g','coin','tot')}${sc('সর্বমোট ব্যয়',tk(f('out','')),'rd','wal','tot')}</div>`;
+ const cards=`<div class="sg">${dk4}${scp('মোট শিক্ষার্থী',bn(S.students.length)+' জন','stu','pm1',`<button onclick="nav('fees')">💳 ফি ও বেতন</button><button onclick="go2('in','দান')">📥 আয় (দান)</button>`,'আয়')}${scp('মোট শিক্ষক',bn(S.teachers.length)+' জন','tch','pm2',`<button onclick="go2('out')">📤 ব্যয়</button>`,'ব্যয়',"event.stopPropagation();go2('out')")}${sc('আজকের আয়',tk(f('in',td)),'g','coin')}${sc('আজকের ব্যয়',tk(f('out',td)),'rd','wal')}${sc('চলতি মাসের আয়',tk(f('in',mo)),'g','hand')}${sc('চলতি মাসের ব্যয়',tk(f('out',mo)),'rd','hand')}${sc('চলতি বছরের আয়',tk(f('in',yr)),'g','chart')}${sc('চলতি বছরের ব্যয়',tk(f('out',yr)),'rd','chartDn')}${sc('সর্বমোট আয়',tk(f('in','')),'g','coin','tot')}${sc('সর্বমোট ব্যয়',tk(f('out','')),'rd','wal','tot')}</div>`;
  const fund=`<div class="ft"><div class="fh">${NI.cal}<b>ফান্ডভিত্তিক আয়-ব্যয়</b><select aria-label="সময়" onchange="dp=this.value;render()">${Object.entries(FPL).map(([k,v])=>`<option value="${k}" ${k==dp?'selected':''}>${v}</option>`).join('')}</select></div><div class="fw"><table class="ftb"><tr><th>ফান্ড</th><th>আয়</th><th>ব্যয়</th><th>হিসাব</th></tr>${fr.map(r=>`<tr><td>${esc(hand(r[0]))}</td><td class="g">${tk(r2(r[1]))}</td><td class="${r[2]?'rd':''}">${r[2]?tk(r2(r[2])):bn(0)}</td><td class="bl">${tk(r2(r[1]-r[2]))}</td></tr>`).join('')}<tr class="tt"><td>মোট</td><td class="g">${tk(r2(sm(fr,r=>r[1])))}</td><td class="rd">${tk(r2(sm(fr,r=>r[2])))}</td><td class="bl">${tk(r2(sm(fr,r=>r[1]-r[2])))}</td></tr></table></div><small class="fn">ক্যান্টিন ফান্ড ক্যান্টিন সেকশন থেকে নিজে হিসাব হয় (নগদ বিক্রি + বাকি আদায় − খরচ, নগদ ক্রয়, বাকি পরিশোধ, রিফান্ড)</small></div>`;
  return `${fix}${hdr}${cards}${fund}<div class="sg tot2">${sc('সর্বমোট আয়',tk(f('in','')),'g','coin')}${sc('সর্বমোট ব্যয়',tk(f('out','')),'rd','wal')}</div>
 <div class="card"><b>বছরের নিট স্থিতি (${bd(yr)})</b><div style="font-size:24px;font-weight:700">${tk(f('in',yr)-f('out',yr))}</div></div>
@@ -90,7 +91,7 @@ PG.dash=function(){
 };
 
 /* ---------- প্রতিটি রেন্ডারের পর: সাইডবার, নিচের বার, বেল ---------- */
-const BN=[['dash','হোম'],['students','শিক্ষার্থী'],['report','রিপোর্ট'],['setup','সেটিংস']];
+const BN=[['dash','হোম'],['menu','মেনু'],['students','শিক্ষার্থী'],['setup','সেটিংস']];
 function uiAfter(){
  const side=document.getElementById('side');if(!side)return;
  const h=side.querySelector('h3');
@@ -99,15 +100,19 @@ function uiAfter(){
  let nb=document.getElementById('bnav');
  if(!nb){nb=document.createElement('nav');nb.id='bnav';nb.setAttribute('aria-label','প্রধান মেনু');document.body.appendChild(nb)}
  const logged=!!side.innerHTML.trim();
- const items=BN.filter(x=>{try{return canV(x[0])}catch(e){return false}});
+ const items=BN.filter(x=>{if(x[0]=='menu')return true;try{return canV(x[0])}catch(e){return false}});
  nb.classList.toggle('on',logged&&items.length>1);
- nb.innerHTML=items.map((x,i)=>`${i&&i<items.length?'':''}<button type="button" class="${page==x[0]?'ft2b cur':''}" onclick="nav('${x[0]}')" aria-label="${x[1]}">${NI[x[0]]}<span>${x[1]}</span></button>`).join('');
+ nb.innerHTML=items.map((x,i)=>`${i&&i<items.length?'':''}<button type="button" class="${page==x[0]?'ft2b cur':''}" onclick="${x[0]=='menu'?"document.body.classList.toggle('nav')":"nav('"+x[0]+"')"}" aria-label="${x[1]}">${NI[x[0]]}<span>${x[1]}</span></button>`).join('');
  document.body.classList.toggle('on-dash',page=='dash'&&logged);document.body.dataset.pg=page;
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--p').trim()||'#0a7a38';
  const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');
  ttlSet();applyView();setTimeout(()=>{applyView();ttlSet();fitTtl()},60);
  if(!document.getElementById('vm')&&top){const vb=document.createElement('button');vb.id='vm';vb.className='vmb';vb.setAttribute('aria-label','মেনু');vb.innerHTML=NI.menu;vb.onclick=()=>document.body.classList.toggle('sbo');top.insertBefore(vb,document.getElementById('ttl'))}
  if(!window._sbc){window._sbc=1;document.addEventListener('click',e=>{if(innerWidth>=768&&e.target.closest('#side a,#side button,#side [onclick]'))setTimeout(()=>document.body.classList.remove('sbo'),60)})}
+  /* বাম-উপরের কোনায় ট্যাপ করলেও মেনু (সাইডবার) খুলবে */
+  let hz=document.getElementById('menuHit');
+  if(!hz){hz=document.createElement('div');hz.id='menuHit';hz.setAttribute('aria-hidden','true');hz.style.cssText='position:fixed;left:0;top:0;width:72px;z-index:60;background:transparent;-webkit-tap-highlight-color:transparent';hz.onclick=e=>{e.stopPropagation();document.body.classList.toggle('nav')};document.body.appendChild(hz)}
+  hz.style.height=(tp?tp.offsetHeight:56)+'px';hz.style.display=(logged&&innerWidth<768)?'block':'none';
   fitName();fitTtl();fitAmt();
  const bl=document.querySelector('.top .bell');if(bl)bl.classList.toggle('dot',!!(S.notices&&S.notices.length)&&logged);
 }

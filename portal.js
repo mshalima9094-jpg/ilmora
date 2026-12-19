@@ -85,7 +85,7 @@
   const rcZoom = I => (+((I || S.info || {}).rcFs) || 100) / 100;
   const rcAl = I => (I || S.info || {}).rcAlign || 'left';
   const rcShareOrPdf = async (html, title, fn) => {
-    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = html; document.body.appendChild(d); d.querySelectorAll('.dz').forEach(x => x.style.setProperty('--z', '1'));
+    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = html; document.body.appendChild(d); d.querySelectorAll('.dz').forEach(x => x.style.setProperty('--z', '1')); try { window.rcFitText && window.rcFitText(d) } catch (e) { }
     try {
       if (navigator.share && navigator.canShare && window.h2c && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)))) {
         try {
@@ -181,7 +181,7 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
   const setP = (tid, id, k, v) => { const L = LS(tid), c = L.cu.find(x => x.id == id); if (c) c[k] = v; else (L.ov[id] = L.ov[id] || {})[k] = v; try { save() } catch (e) { } };
   const mkLay = (def, tid) => { const L = LS(tid); return def.map(d => Object.assign({}, d, L.ov[d.id] || {})).concat(L.cu.map(c => Object.assign({}, c, { cu: 1 }))) };
   const EMB = n => 'data:image/svg+xml;utf8,' + encodeURIComponent(emblem(DON_EM[n] || '#8b1a2b'));
-  const imgSrc = (tid, src) => { const I = S.info || {}, im = LS(tid).img || {}; if (im[src]) return im[src]; if (src == 'lg') return I.logo || (/^don[2-5]$/.test(tid) ? EMB(+tid.slice(3)) : ''); if (src == 'wm') return (LS(tid).img || {}).lg || I.logo || ''; if (src == 'sg') return I.rcSig || ''; if (src == 'bg') return im.bg || SAL_BGS[salOf(tid) - 1] || SAL_BGS[0]; return '' };
+  const imgSrc = (tid, src) => { const I = S.info || {}, im = LS(tid).img || {}; if (im[src]) return im[src]; if (src == 'lg') return (I.rcNoLg && /^sal/.test(tid)) ? '' : I.logo || (/^don[2-5]$/.test(tid) ? EMB(+tid.slice(3)) : ''); if (src == 'wm') return (LS(tid).img || {}).lg || I.logo || ''; if (src == 'sg') return I.rcSig || ''; if (src == 'bg') return im.bg || SAL_BGS[salOf(tid) - 1] || SAL_BGS[0]; return '' };
   const subT = (tx, D, vb) => {
     const out = [];
     for (const ln of String(tx == null ? '' : tx).split('\n')) {
@@ -213,6 +213,7 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
     const sel = o.sel == e.id ? ' sel' : '', dd = `data-id="${esc(e.id)}"`;
     if (e.k == 'fg') return ctx.fg || '';
     if (e.k == 'i') {
+      if (e.src == 'lg' && /^sal/.test(tid) && (S.info || {}).rcNoLg) return '';
       const src = imgSrc(tid, e.src);
       if (!src) return o.ed ? `<div class="dz-e dz-ph${sel}" ${dd} style="${eSt(e)}"><span>${esc(e.nm || 'ছবি')}</span></div>` : '';
       return `<div class="dz-e dz-im${sel}" ${dd} style="${eSt(e)}"><img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:${e.fit || 'contain'}">${e.fade ? `<i class="dz-fd ${e.fade}"></i>` : ''}</div>`;
@@ -245,10 +246,10 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
   const SAL_DEF = n => {
     n = n || 1; const o = n == 1 ? 0 : 1, dy = o ? 48 : 0;
     const H1 = [
-      { id: 'lg', nm: 'লোগো', k: 'i', src: 'lg', fit: 'contain', x: 14, y: 8, w: 112, h: 112, bg: '#fff', r: 14 },
-      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 135, y: 4, w: 575, fs: 'auto', fm: 42, b: 1, c: '#fff', ff: 'ar', al: 'center', nw: 1 },
-      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 135, y: 62, w: 575, fs: 'auto', fm: 44, b: 1, c: '#ffe600', al: 'center', nw: 1 },
-      { id: 'ad', nm: 'ঠিকানা ও মোবাইল', k: 't', tx: '{iad}  মোবাইল: {ph}', x: 15, y: 130, w: 690, fs: 'auto', fm: 22, c: '#fff', al: 'center', nw: 1 }
+      { id: 'lg', nm: 'লোগো', k: 'i', src: 'lg', fit: 'contain', x: 14, y: 8, w: 112, h: 112 },
+      { id: 'ar', nm: 'আরবি নাম', k: 't', tx: '{ar}', x: 135, y: 4, w: 575, fs: 'auto', fm: 42, b: 1, c: 'var(--pr)', ff: 'ar', al: 'center', nw: 1 },
+      { id: 'nm', nm: 'মাদরাসার নাম', k: 't', tx: '{inst}', x: 135, y: 62, w: 575, fs: 'auto', fm: 44, b: 1, c: 'var(--pr)', al: 'center', nw: 1 },
+      { id: 'ad', nm: 'ঠিকানা ও মোবাইল', k: 't', tx: '{iad}  মোবাইল: {ph}', x: 15, y: 130, w: 690, fs: 'auto', fm: 22, c: '#111', al: 'center', nw: 1 }
     ];
     const H2 = [
       { id: 'lg', nm: 'লোগো (ঐচ্ছিক)', k: 'i', src: 'lg', fit: 'contain', x: 20, y: 14, w: 80, h: 80 },
@@ -269,7 +270,7 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
       { id: 'mt', nm: 'পরিশোধের মাধ্যম', k: 't', tx: 'পরিশোধের মাধ্যম: {mt}', x: 140, y: 846 + (o ? 22 : 0), w: 440, h: 46, fs: 17.5, b: 1, c: '#fff', bg: 'var(--pr)', bd: '2.5px solid #d9a82b', r: 20, al: 'center' },
       { id: 's1', nm: 'মুহতামিমের স্বাক্ষর', k: 't', tx: 'মুহতামিমের স্বাক্ষর', x: 50, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' },
       { id: 's2', nm: 'আদায়কারীর স্বাক্ষর', k: 't', tx: 'আদায়কারীর স্বাক্ষর', x: 470, y: 952 + (o ? 14 : 0), w: 200, fs: 16.5, b: 1, al: 'center', bt: 1, c: '#222' }
-    ]).concat(o ? [{ id: 'bn', nm: 'ব্যানার (বেতন আদায়ের রসিদ)', k: 'bn', x: 175, y: 222, w: 371, h: 87.5 }] : []);
+    ]).concat([{ id: 'bn', nm: 'ব্যানার (বেতন আদায়ের রসিদ)', k: 'bn', x: 175, y: o ? 222 : 160, w: 371, h: 87.5 }]);
   };
   const SAL_BG = () => `<defs>${lg('s1', '#cfe7f8', '#f3f9fe', 1)}${lg('sg', '#4db848', '#2f9e44')}</defs>
 <rect width="720" height="882" fill="url(#s1)"/>
@@ -333,7 +334,7 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
     const D = { inst: S.inst || '', ar: I.ar || '', iad: String(I.addr || '').trim(), ph: b2(String(I.ph || '').trim()), no: b2(t.no || ''), who: String(t.who || ''), method: t.method || '', addr: String(t.addr || ''), cat: String(t.cat || '') + (t.note ? ' — ' + t.note : ''), words: takaW(amt) + ' টাকা মাত্র', am: b2(amt.toLocaleString('en-IN')) + '/-', fn: String(I.rcNote || '').trim() || DON_NOTE, dg };
     const dtb = (e, sel, dd) => {
       const c = (l, v) => `<td class="l">${l}</td><td class="v">${esc(v)}</td>`;
-      return `<div class="dz-e dz-dtb${sel}" ${dd} style="${eSt(e, e.fs || 15)}"><table><colgroup><col style="width:15%"><col style="width:36%"><col style="width:11%"><col style="width:38%"></colgroup><tr>${c('দাতার নাম', D.who)}${c('মাধ্যম', D.method)}</tr><tr>${c('ঠিকানা', D.addr)}${c('খাত', D.cat)}</tr><tr>${c('পরিমাণ কথায়', D.words)}${c('অংকে', D.am)}</tr></table></div>`;
+      return `<div class="dz-e dz-dtb${sel}" ${dd} style="${eSt(e, e.fs || 15)}"><table><colgroup><col style="width:20%"><col style="width:31%"><col style="width:12%"><col style="width:37%"></colgroup><tr>${c('দাতার নাম', D.who)}${c('মাধ্যম', D.method)}</tr><tr>${c('ঠিকানা', D.addr)}${c('খাত', D.cat)}</tr><tr>${c('পরিমাণ কথায়', D.words)}${c('অংকে', D.am)}</tr></table></div>`;
     };
     const els = mkLay(donDef(n), tid), oo = { ed: o.ed, sel: o.sel, al };
     return `<div class="dz d${n}${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)}"><svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" style="pointer-events:none">${ART[n]()}</svg>${els.map(e => elHtml(e, D, oo, tid, { dtb })).join('')}</div>`;
@@ -370,7 +371,7 @@ ${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</sm
 <div class="rce-rw">${A('rcEdTog', "'hide'", e.hide ? '👁 দেখান' : '🙈 লুকান')}${e.cu ? A('rcEdDel', '', '🗑 মুছুন') : A('rcEdOne', '', '↺ এটি ডিফল্টে')}</div>`;
     }
     return `<b>${isS ? '🧾 বেতন আদায়ের রশিদ সেটিংস' : '💰 দান / আয়ের রিসিট সেটিংস'}</b>
-${isS ? `<label>ডিজাইন (৩টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${salPicker()}` : `<label>ডিজাইন (৫টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${donRcptPicker()}`}
+${isS ? `<label>ডিজাইন (৩টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${salPicker()}<label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" ${(S.info || {}).rcNoLg ? '' : 'checked'} onchange="salLogo(this.checked)" style="width:auto"> রশিদে লোগো দেখান</label>` : `<label>ডিজাইন (৫টির মধ্যে যেকোনো সময় বদলানো যাবে)</label>${donRcptPicker()}`}
 <div class="rce" data-t="${ty}" style="width:${Math.round(720 * k)}px;height:${Math.round(H * k)}px"><div style="width:720px;height:${H}px;transform:scale(${k});transform-origin:0 0" data-k="${k}">${pv}</div></div>
 <div class="rce-tb">${tb}</div>
 <div class="rce-rw">${A('rcEdAdd', '', '＋ নতুন লেখা যোগ', '')}${A('rcEdReset', '', '↺ সব ডিফল্টে ফিরুন')}${isS ? `<span>মূল রং</span><input type="color" value="${L.col || SAL_PRS[salN() - 1]}" onchange="rcEdCol(this.value)">` : ''}</div>
@@ -378,6 +379,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
 <p class="em" style="text-align:left">${isS ? 'মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে আসে। প্রতিটি লেখা ট্যাপ করে সরানো, ছোট-বড়, রং ও ফন্ট বদলানো যায়, আর "লেখা" ঘরে নিজের মতো সরাসরি লিখেও দেওয়া যায় (যেমন: স্থাপিত: ২০২৫ ঈসাব্দ)।' : 'মাদরাসার নাম, আরবি নাম, ঠিকানা, মোবাইল ও লোগো "প্রতিষ্ঠান তথ্য" পাতা থেকে বদলাবে।'}</p>`;
   };
   window.salPicker = () => `<div class="rc-pk" role="group" aria-label="বেতন রিসিটের ডিজাইন">${SAL_NM.map((x, i) => `<button type="button" class="${salN() == i + 1 ? 'on' : ''}" onclick="salStyle(${i + 1})">${bn(i + 1)}. ${x}</button>`).join('')}</div>`;
+  window.salLogo = on => { S.info = S.info || {}; S.info.rcNoLg = on ? 0 : 1; try { save() } catch (e) { } rcEdRefresh('sal') };
   window.salStyle = n => { S.info = S.info || {}; S.info.rcSal = n; SEL.sal = ''; try { save() } catch (e) { } rcEdRefresh('sal') };
   const rcEdRefresh = ty => { const c = document.querySelector('.rce-card[data-k="' + ty + '"]'); if (c) c.innerHTML = rcEdIn(ty) };
   window.rcEdUI = ty => `<div class="card rce-card" data-k="${ty}">${rcEdIn(ty)}</div>`;
@@ -457,7 +459,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     const ER = (P.er || []).filter(r => r.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     const T = (x, c, h) => prev ? `<div class="${c}">${h}</div>` : `<button type="button" class="${c}" onclick="nav('${x}')">${h}</button>`;
     const L = (x, t) => prev ? '' : `<button type="button" class="sx-ln" onclick="nav('${x}')">${t} ›</button>`;
-    const Q = [['routine', '⏰', 'রুটিন', '#0ea5e9', 'ক্লাস ও পরীক্ষার রুটিন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['donate', '🤲', 'অনুদান দিন', '#16a34a', 'মাদরাসায় অনুদান দিন'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['inst', '🏫', 'প্রতিষ্ঠান তথ্য', '#0891b2', 'মাদরাসার পরিচিতি'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['support', '🎧', 'লাইভ সাপোর্ট', '#06b6d4', 'কল ও মেসেজ করুন']];
+    const Q = [['routine', '⏰', 'রুটিন', '#0ea5e9', 'ক্লাস ও পরীক্ষার রুটিন'], ['exams', '📝', 'ফলাফল', '#8b5cf6', 'পরীক্ষার ফল'], ['exarch', '🗂️', 'পরীক্ষা আর্কাইভ', '#6366f1', 'সালভিত্তিক বিগত পরীক্ষার ফল'], ['donate', '🤲', 'অনুদান দিন', '#16a34a', 'মাদরাসায় অনুদান দিন'], ['notices', '📢', 'নোটিশ', '#f59e0b', 'সর্বশেষ খবর'], ['att', '📅', 'হাজিরা', '#10b981', 'উপস্থিতির হিসাব'], ['fees', '💳', 'ফি ও বেতন', '#ef4444', 'বকেয়া ও জমা'], ['portal', '🪪', 'আমার তথ্য', '#14b8a6', 'প্রোফাইল দেখুন'], ['inst', '🏫', 'প্রতিষ্ঠান তথ্য', '#0891b2', 'মাদরাসার পরিচিতি'], ['notifs', '🔔', 'নোটিফিকেশন', '#ec4899', 'নতুন বার্তা'], ['support', '🎧', 'লাইভ সাপোর্ট', '#06b6d4', 'কল ও মেসেজ করুন']];
     const MB = prev ? '<span class="sx-mb" aria-hidden="true">' + MENU_SVG + '</span>' : `<button type="button" class="sx-mb" aria-label="মেনু খুলুন" onclick="document.body.classList.toggle('nav')">${MENU_SVG}</button>`;
     const un = prev ? 0 : ntUnread(), BELL = prev ? '<span class="sx-mb sx-bell" aria-hidden="true">' + BELL_SVG + '</span>' : `<button type="button" class="sx-mb sx-bell" aria-label="নোটিফিকেশন" onclick="nav('notifs')">${BELL_SVG}${un ? `<b class="sx-bd">${un > 9 ? '৯+' : bn(un)}</b>` : ''}</button>`;
     return `<div class="sx-hero"><div class="sx-top"><div class="sx-in">${esc(S.inst || '')}</div>${BELL}</div><img alt="" width="1" height="1" style="display:none" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" onload="sxFit()">
@@ -470,7 +472,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     ${T('homework', 'sx-s', `<span class="sx-ic" style="--c1:#f97316">📚</span><small>হোমওয়ার্ক</small><b>${bn(HW.length)}টি</b>`)}
   </div>
   <h3 class="sx-h"><span>⚡ দ্রুত প্রবেশ</span></h3>
-  <div class="sx-q">${Q.map(q => T(q[0], 'sx-qi', `<i style="--c1:${q[3]}">${q[1]}</i><em class="sx-t"><span>${q[2]}</span><small>${q[4]}</small></em>`)).join('')}${T('settings', 'sx-qi wide sx-set', `<i style="--c1:#6366f1">⚙️</i><em class="sx-t"><span>সেটিংস</span><small>থিম, ফন্ট, পাসওয়ার্ড, লগআউট</small></em>`)}</div>
+  <div class="sx-q">${Q.map(q => T(q[0], q[0] == 'exarch' ? 'sx-qi wide' : 'sx-qi', `<i style="--c1:${q[3]}">${q[1]}</i><em class="sx-t"><span>${q[2]}</span><small>${q[4]}</small></em>`)).join('')}${T('settings', 'sx-qi wide sx-set', `<i style="--c1:#6366f1">⚙️</i><em class="sx-t"><span>সেটিংস</span><small>থিম, ফন্ট, পাসওয়ার্ড, লগআউট</small></em>`)}</div>
   ${HW.length ? `<h3 class="sx-h"><span>📚 হোমওয়ার্ক</span>${L('homework', 'সব দেখুন')}</h3><div class="sx-c">${HW.map(h => `<div class="sx-nt"><div><b>${esc(h.sub)} — ${esc(h.t)}</b></div><span class="sx-dt">${h.due ? dt(h.due) : ''}</span></div>`).join('')}</div>` : ''}
   ${TC.length ? `<h3 class="sx-h"><span>⏰ আজকের ক্লাস (${td})</span>${L('routine', 'পুরো রুটিন')}</h3><div class="sx-c">${TC.map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.time || '')}</span><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div></div>`).join('')}</div>` : ''}
   <h3 class="sx-h"><span>📢 সর্বশেষ নোটিশ</span>${L('notices', 'সব দেখুন')}</h3>
@@ -484,12 +486,30 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   SPG.notices = () => W(`<div class="sx-c">${(S.notices || []).filter(x => x.to != 'শিক্ষক').map(n => `<div class="sx-nt"><div><b>📢 ${esc(n.t)}</b><small style="white-space:pre-line">${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>`);
 
   /* ---------- ফলাফল ---------- */
-  SPG.exams = () => W((S._portal || []).map((r, i) => {
+  const sxExCard = (r, i) => {
     if (!r.pub) return `<div class="sx-c"><b>${esc(r.name)}</b>${em('⏳', 'ফলাফল এখনো প্রকাশিত হয়নি')}</div>`;
     return `<div class="sx-c sx-ex"><div class="sx-eh"><div><b>${esc(r.name)}</b>${r.year ? `<small>${esc(r.year)}</small>` : ''}</div><span class="sx-gd ${r.fail ? 'f' : ''}">${esc(r.g)}</span></div>
     <button type="button" class="sx-pb" onclick="sxPrintRes(${i})">🖨️ রেজাল্ট কার্ড প্রিন্ট করুন</button><div class="sx-g3"><div><small>মোট নম্বর</small><b>${bn(r.tot)}<small>/${bn(r.full)}</small></b></div><div><small>গড়</small><b>${bn(Math.round(r.p * 100) / 100)}%</b></div><div><small>মেধাক্রম</small><b>${r.fail ? '—' : bn(r.pos)}</b></div></div>
     ${r.subs.map(b => { const v = num(b.raw), w = isNaN(v) || !b.m ? null : Math.min(100, v / b.m * 100); return `<div class="sx-sb"><div class="sx-sr"><span>${esc(b.n)}</span><b>${esc(b.raw || '—')} / ${bn(b.m)}</b></div>${w == null ? '' : `<div class="sx-bar"><i class="${w < 33 ? 'r' : w < 60 ? 'y' : ''}" style="width:${w}%"></i></div>`}</div>` }).join('')}</div>`;
-  }).join('') || `<div class="sx-c">${em('📝', 'কোনো পরীক্ষার ফলাফল নেই')}</div>`);
+  };
+  SPG.exams = () => W((S._portal || []).map(sxExCard).join('') || `<div class="sx-c">${em('📝', 'কোনো পরীক্ষার ফলাফল নেই')}</div>`);
+
+  /* ---------- পরীক্ষা আর্কাইভ (সালভিত্তিক; শুধু নিজের ফল) ---------- */
+  let arY = null, arI = -1;
+  const arYr = r => en(r.year || '').trim() || 'অন্যান্য';
+  window.sxAr = (y, i) => { arY = y; arI = i; render(); scrollTo(0, 0) };
+  try { if (NAV.every(x => x[0] != 'exarch')) { const i0 = NAV.findIndex(x => x[0] == 'exams'); NAV.splice(i0 < 0 ? NAV.length : i0 + 1, 0, ['exarch', 'পরীক্ষা আর্কাইভ', '🗂️']) } if (!SV.includes('exarch')) SV.push('exarch') } catch (e) { }
+  if (!PG.exarch) PG.exarch = () => '';
+  SPG.exarch = () => {
+    const R = (S._portal || []).map((r, i) => ({ r, i })).filter(x => x.r.pub);
+    if (!R.length) return W(`<div class="sx-c">${em('🗂️', 'আর্কাইভে এখনো কোনো পরীক্ষার ফলাফল নেই')}</div>`);
+    const back = (t, f) => `<button type="button" class="sx-pb" style="margin:0 0 12px" onclick="${f}">← ${t}</button>`;
+    if (arI >= 0) { const x = R.find(q => q.i == arI); if (x) return W(back('পরীক্ষার তালিকা', "sxAr('" + jx(arYr(x.r)) + "',-1)") + sxExCard(x.r, x.i)); arI = -1 }
+    const yrs = [...new Set(R.map(x => arYr(x.r)))].sort((a, b) => (+b || 0) - (+a || 0) || a.localeCompare(b));
+    if (arY == null || !yrs.includes(arY)) return W(`<h3 class="sx-h"><span>🗂️ সাল বেছে নিন</span></h3><div class="sx-ary">${yrs.map(y => `<button type="button" class="sx-arb" onclick="sxAr('${jx(y)}',-1)"><b>${y == 'অন্যান্য' ? 'সাল নেই' : bn(en(y)) + ' সাল'}</b><small>${bn(R.filter(x => arYr(x.r) == y).length)}টি পরীক্ষা</small></button>`).join('')}</div>`);
+    const L = R.filter(x => arYr(x.r) == arY);
+    return W(back('সালের তালিকা', 'sxAr(null,-1)') + `<h3 class="sx-h"><span>${arY == 'অন্যান্য' ? 'সাল নেই' : bn(en(arY)) + ' সালের পরীক্ষা'}</span></h3>` + L.map(x => `<button type="button" class="sx-arb sx-arx" onclick="sxAr('${jx(arY)}',${x.i})"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.g)} · মোট ${bn(x.r.tot)}/${bn(x.r.full)}</small></div><i>›</i></button>`).join(''));
+  };
 
   /* ---------- ফি ---------- */
   SPG.fees = () => {
@@ -1259,4 +1279,42 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   const mo = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => scan(), 60) });
   const start = () => { scan(); mo.observe(document.body, { childList: true, subtree: true }) };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+
+
+/* ===== রশিদ স্ক্রিনের মাপে ঠিক বসানো + লম্বা লেখা ছোট করে নিজের ঘরে রাখা ===== */
+(function () {
+  const fitText = root => {
+    try {
+      root.querySelectorAll('.dz-e,.dz-dtb td,.dz-st td,.dz-tb td').forEach(el => {
+        if (el.dataset.fx) return;
+        const nw = getComputedStyle(el).whiteSpace === 'nowrap' || el.tagName === 'TD';
+        if (!nw) return;
+        let fs = parseFloat(getComputedStyle(el).fontSize) || 15, n = 0;
+        while (el.scrollWidth > el.clientWidth + 1 && fs > 8 && n++ < 40) { fs -= .5; el.style.fontSize = fs + 'px' }
+        if (n) el.dataset.fx = 1;
+      });
+    } catch (e) { }
+  };
+  window.rcFitText = fitText;
+  const fitBox = w => {
+    try {
+      const d = w.querySelector('.dz,.rc'); if (!d || !w.offsetParent) return;
+      fitText(d);
+      w.style.setProperty('--fit', '1');
+      const cw = w.getBoundingClientRect().width; if (!cw) return;
+      let f = 1;
+      for (let i = 0; i < 4; i++) {
+        const dw = d.getBoundingClientRect().width; if (!dw) break;
+        const r = cw / dw; if (Math.abs(r - 1) < .005) break;
+        f = Math.max(.15, Math.min(2, f * r)); w.style.setProperty('--fit', f.toFixed(4));
+      }
+      if (f > 1) w.style.setProperty('--fit', '1');
+    } catch (e) { }
+  };
+  let raf = 0;
+  const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { document.querySelectorAll('.rcw').forEach(fitBox); setTimeout(() => document.querySelectorAll('.rcw').forEach(fitBox), 350) }) };
+  new MutationObserver(m => { if (m.some(x => x.addedNodes.length && [...x.addedNodes].some(n => n.nodeType == 1 && (n.matches('.rcw,.dz,.rc') || n.querySelector('.rcw,.dz,.rc'))))) run() }).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', run); addEventListener('orientationchange', run);
+  run();
 })();

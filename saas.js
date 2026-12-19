@@ -1206,7 +1206,7 @@ W.loginUI = function () {
   $('#main').innerHTML = `<div class="card" style="max-width:420px;margin:24px auto"><h3 style="margin:0 0 4px">ILMORA</h3><small style="color:var(--m)">মাদরাসা ম্যানেজমেন্ট সিস্টেম</small>
   <form onsubmit="return login(event)" style="margin-top:10px">${inp('মোবাইল নম্বর বা Gmail', 'em', 'required autocomplete="username" autocapitalize="off"')}<label>পাসওয়ার্ড<input type="password" name="pw" required autocomplete="current-password"></label><button class="btn">লগইন</button></form>
   <p style="text-align:center;margin:12px 0 0"><a style="cursor:pointer;color:var(--p)" onclick="FBX.regUI()">🏫 নতুন মাদরাসা নিবন্ধন</a></p>
-  <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--b)"><button type="button" class="btn o" style="width:100%" onclick="demoStart()">👁 ডেমো দেখুন</button><small style="display:block;text-align:center;color:var(--m);margin-top:6px">রেজিস্ট্রেশন বা পেমেন্ট ছাড়াই অ্যাপের সব সুবিধা নিজে চালিয়ে দেখুন (নমুনা তথ্যসহ)</small></div>
+  <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--b)"><button type="button" class="btn o" style="width:100%" onclick="demoStart()">👁 মাদরাসা ম্যানেজমেন্ট ডেমো</button><button type="button" class="btn o" style="width:100%;margin-top:8px" onclick="demoStuStart()">🎓 শিক্ষার্থী পোর্টাল ডেমো</button><button type="button" class="btn" id="instBtn" style="width:100%;margin-top:8px" onclick="appInstall()">📲 অ্যাপ ইনস্টল করুন</button><small style="display:block;text-align:center;color:var(--m);margin-top:6px">রেজিস্ট্রেশন বা পেমেন্ট ছাড়াই নিজে চালিয়ে দেখুন (নমুনা তথ্যসহ)</small></div>
   <p style="text-align:center;margin:8px 0 0"><a style="cursor:pointer;color:var(--p)" onclick="FBX.forgot()">পাসওয়ার্ড ভুলে গেছেন?</a></p></div>`;
 };
 W.lockHelp = () => mdl('লগইন করতে পারছেন না?', '<p class="em" style="text-align:left"><b>পাসওয়ার্ড ভুলে গেলে:</b> লগইন পাতায় "পাসওয়ার্ড ভুলে গেছেন?" চাপুন; আপনার Gmail-এ রিসেট লিংক যাবে।<br><b>ইউজার/শিক্ষক/শিক্ষার্থী:</b> অ্যাডমিনও ইউজার পাতা থেকে রিসেট লিংক পাঠাতে পারেন।<br>ইন্টারনেট না থাকলে আগে একবার অনলাইনে লগইন করা ডিভাইসে অফলাইন লগইন চলে।</p>');
@@ -1333,6 +1333,16 @@ function demoStuStart() {
   page = 'dash'; try { history.replaceState(history.state, '', '#dash') } catch (e) { }
   render(); demoBar(); setTimeout(demoBar, 400);
 }
+/* অ্যাপ ইনস্টল */
+let _ip = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _ip = e });
+window.addEventListener('appinstalled', () => { _ip = null; toast('অ্যাপ ইনস্টল হয়েছে ✅') });
+W.appInstall = async function () {
+  if (_ip) { _ip.prompt(); try { await _ip.userChoice } catch (e) { } _ip = null; return }
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { toast('Safari-তে শেয়ার (⬆️) বাটন চেপে "Add to Home Screen" নিন'); return }
+  if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) { toast('অ্যাপ আগেই ইনস্টল করা আছে'); return }
+  toast('ব্রাউজারের মেনু (⋮) থেকে "ইনস্টল" বা "Add to Home screen" চাপুন')
+};
 function demoToReg() { logout(); setTimeout(() => FBX.regUI(), 50) }
 W.demoStart = demoStart; W.demoStuStart = demoStuStart; W.demoToReg = demoToReg;
 ['memAdd', 'memEdit', 'memSave', 'memReset', 'memToggle', 'memDel', 'cpw', 'payReq', 'resync', 'wipe', 'cfPut'].forEach(k => { const o = W.FBX[k]; if (typeof o !== 'function') return; W.FBX[k] = function (...a) { if (CTX && CTX.demo) { const e = a[0]; if (e && e.preventDefault) e.preventDefault(); toast('ডেমোতে এটি বন্ধ — নিবন্ধন করলে চালু হবে'); return false } return o.apply(this, a) } });

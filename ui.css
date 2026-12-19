@@ -504,3 +504,14 @@ input::-webkit-calendar-picker-indicator{opacity:.85;cursor:pointer}
 .imc-z input{flex:1;width:auto;padding:0;margin:0}
 .imc-ac{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
+
+/* মাদরাসার নামের শেপ: যে থিমই চালু থাকুক, সেই থিমের গাঢ় রং — নাম যেন স্পষ্ট ফোটে */
+.dh-pill{background:linear-gradient(180deg,color-mix(in srgb,var(--pd) 82%,#fff),var(--pd) 45%,color-mix(in srgb,var(--pd) 88%,#000)) padding-box,linear-gradient(180deg,#fff0a0,#f2bd0c 40%,#d9a406 68%,#ffe680) border-box;color:#fff}
+.dh-pill b{color:#fff;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+
+/* পরীক্ষা আর্কাইভ (অ্যাডমিন) */
+.ary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.arb{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:14px;border:1px solid var(--b);border-radius:14px;background:var(--c);color:var(--t);font:inherit;cursor:pointer;width:100%}
+.arb b{font-size:1.05em}.arb small{color:var(--m)}
+.arb.arx{position:relative;margin-bottom:8px;padding-right:34px}.arb.arx i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:1.5em;color:var(--m)}
+.ars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ars>div{background:var(--bg);border:1px solid var(--b);border-radius:12px;padding:8px 4px;text-align:center}.ars b{display:block;font-size:1.2em}
