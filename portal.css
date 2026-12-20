@@ -631,3 +631,23 @@ body.stu-only .top .bell{display:none}
 .sx-arb{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:16px 14px;border:1px solid var(--b);border-radius:20px;background:var(--c);color:var(--ink,var(--t));font:inherit;cursor:pointer;box-shadow:var(--sh);width:100%}
 .sx-arb b{font-size:1.1em}.sx-arb small{color:var(--m)}
 .sx-arb.sx-arx{flex-direction:row;align-items:center;justify-content:space-between;margin-bottom:10px}.sx-arb.sx-arx div{display:flex;flex-direction:column;gap:2px}.sx-arb.sx-arx i{font-style:normal;font-size:1.6em;color:var(--m)}
+
+/* শিক্ষার্থী হোম: নিচের হোম/মেনু বার নেই; সব মেনু টাইল একই মাপের */
+body.sx-home #bnav,body.sx-home #bnav.on{display:none!important}
+body.sx-home main{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.sx-q .sx-qi{min-height:132px;justify-content:flex-start}
+.sx-q .sx-qi i{width:64px;height:64px;font-size:30px;border-radius:22px}
+.sx-top .sx-in{width:100%}
+/* শিক্ষার্থী হোম: পিতার নাম হালকা ও একটু উপরে; ছবি একটু ডানে */
+.sx-pn .sx-fn{font-weight:300;opacity:.78;position:relative;top:-7px}
+.sx-pr .sx-av{margin-left:10px}
+
+/* সাপোর্ট চ্যাট: ছবি বাছাই বাটনের ভেতরের ফাইল-ইনপুট লুকানো */
+.sm-pic input[type=file]{display:none!important}
+.sm-pic{display:block}
+
+/* একাধিক সন্তান: সুইচ বাটন ও তালিকা */
+.sx-sw{display:flex;align-items:center;gap:6px;margin:4px auto 0;position:relative;z-index:1;padding:7px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.sx-kid{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;padding:14px;border:1px solid var(--b);border-radius:16px;background:var(--c);color:var(--t);font:inherit;text-align:left;cursor:pointer}
+.sx-kid span{font-weight:700;flex:1}.sx-kid small{color:var(--m)}.sx-kid i{font-style:normal;color:var(--g,#16a34a);font-weight:800}
+.sx-kid.on{border-color:var(--g,#16a34a);background:rgba(22,163,74,.08)}

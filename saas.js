@@ -144,6 +144,7 @@ async function loadCtx() {
   const [t, m] = await Promise.all([getDoc('tenants/' + ut.t), getDoc('tenants/' + ut.t + '/members/' + uid_)]);
   if (!t || !m || m.st !== 'active' || !RC[m.role]) { CTX = { uid: uid_, em, none: 1, off: m && m.st !== 'active' ? 1 : 0 }; TM = null; return }
   CTX = { uid: uid_, em, tid: ut.t, role: m.role, name: m.name || '', sid: m.sid || '', mc: !!m.mc, vf: !!m.vf, idn: m.em || '' };
+  if (m.role === 'student') { CTX.sids = memSids(m); let pk = ''; try { pk = ls.g(asKey(uid_)) || '' } catch (e) { } CTX.sid = CTX.sids.includes(pk) ? pk : (CTX.sids[0] || '') }
   TM = { id: ut.t, name: t.name, st: t.status, plan: t.plan || 'none', exp: t.expiresAt || 0, own: t.ownerUid };
 }
 async function refreshTM() {
@@ -153,11 +154,14 @@ async function refreshTM() {
     if (!t || !m || m.st !== 'active') { toast('আপনার অ্যাকাউন্ট বন্ধ বা সরানো হয়েছে'); return logout() }
     const wasP = TM && TM.st !== 'active';
     TM = { id: CTX.tid, name: t.name, st: t.status, plan: t.plan || 'none', exp: t.expiresAt || 0, own: t.ownerUid };
-    if (m.role !== CTX.role || m.sid !== CTX.sid) { CTX.role = m.role; CTX.sid = m.sid || '' }
+    if (m.role !== CTX.role) CTX.role = m.role; if (m.role === 'student') { CTX.sids = memSids(m); if (!CTX.sids.includes(CTX.sid)) CTX.sid = CTX.sids[0] || '' } else { CTX.sids = []; CTX.sid = '' }
     CTX.mc = !!m.mc; CTX.vf = !!m.vf; CTX.name = m.name || CTX.name; ctxSave();
     if (wasP && t.status === 'active') { applyCtx(); }
   } catch (e) { if (/PERMISSION/.test(String(e.message))) { /* সদস্যপদ বাতিল */ } }
 }
+/* একই অভিভাবকের একাধিক সন্তান: সদস্য-ডকুমেন্টে মূল sid + অতিরিক্ত sids[] ; সক্রিয় সন্তান CTX.sid-এ থাকে */
+const memSids = m => { const a = [], add = x => { x = String(x || ''); if (x && safeId(x) && !a.includes(x)) a.push(x) }; add(m && m.sid); (m && Array.isArray(m.sids) ? m.sids : []).forEach(add); return a };
+const asKey = u => 'ilmora-as-' + u;
 let LASTID = '';
 async function afterAuth(pw, em) {
   await loadCtx();
@@ -514,7 +518,7 @@ async function pubSync() {
   docs.cfg = JSON.stringify({ inst: S.inst, info: S.info || {}, inc: (typeof CI === 'function' ? CI() : []).slice(0, 40).map(x => String(x).slice(0, 60)), theme: S.theme || '', cl: (typeof CL === 'function' ? CL() : []), sup: (Array.isArray(S.sup) ? S.sup : []).slice(0, 20).map(c => ({ id: String(c.id), n: String(c.n || '').slice(0, 60), d: String(c.d || '').slice(0, 60), ph: String(c.ph || '').slice(0, 20) })) });
   docs.hw = JSON.stringify((S.homework || []).filter(h => !h.due || h.due >= new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).slice(0, 300).map(h => ({ id: h.id, cls: h.cls, sub: h.sub, t: h.t, b: h.b || '', due: h.due || '', date: h.date || '' })));
   const ms = MEM || await memLoad().catch(() => null) || [];
-  for (const m of ms) { if (m.role !== 'student' || !m.sid || m.st !== 'active') continue; const s = (S.students || []).find(x => x.id == m.sid); if (s && safeId(m.sid)) docs['p_' + m.sid] = JSON.stringify(portalOf(s)) }
+  for (const m of ms) { if (m.role !== 'student' || m.st !== 'active') continue; const ids = memSids(m), sib = ids.length > 1 ? ids.map(id => (S.students || []).find(x => x.id == id)).filter(Boolean).map(x => ({ id: x.id, name: x.name, cls: x.cls })) : null; for (const id of ids) { const s = (S.students || []).find(x => x.id == id); if (s) { const o = portalOf(s); if (sib && sib.length > 1) o.sib = sib; docs['p_' + id] = JSON.stringify(o) } } }
   for (const [id, j] of Object.entries(docs)) {
     const h = hs(j); if (SY.ph[id] === h || rbytes(j) > 950000) continue;
     await setDoc('tenants/' + TN + '/pub/' + id, { j, u: now() }); SY.ph[id] = h; ls.s(syK('ph'), JSON.stringify(SY.ph));
@@ -661,7 +665,11 @@ async function memAdd(e) {
   if (role !== 'student' && !within('users')) return false;
   if (b) b.disabled = true;
   try { const st = d.st === 'নিষ্ক্রিয়' ? 'disabled' : 'active'; if (role === 'student') await makeStu(TN, { id: d.em, name: String(d.name).trim(), sid: d.sid, pw, st }); else await makeUser(TN, { em, name: String(d.name).trim(), role, sid: d.sid, pw, st }); await memLoad(); SY.pubDirty = 1; toast(role === 'student' ? 'শিক্ষার্থীর লগইন তৈরি হয়েছে — মোবাইল/Gmail ও অস্থায়ী পাসওয়ার্ড তাকে জানান; প্রথম লগইনে সে নতুন পাসওয়ার্ড দেবে' : 'ইউজার যোগ হয়েছে — তার Gmail-এ যাচাইকরণ মেইল গেছে; প্রথম লগইনে পাসওয়ার্ড বদলাতে হবে'); e.target.reset(); render() }
-  catch (x) { toast(msgOf(x)) }
+  catch (x) {
+    const ex = role === 'student' && /আগেই একটি শিক্ষার্থী-লগইন/.test(String(x && x.message)) ? (MEM || []).find(u => u.role === 'student' && u.sk === stuKey(d.em)) : null;
+    if (ex && d.sid && memSids(ex).indexOf(d.sid) < 0) { if (b) b.disabled = false; await memLinkDo(ex.uid, d.sid, 1); e.target.reset(); return false }
+    toast(msgOf(x));
+  }
   if (b) b.disabled = false; return false;
 }
 function showPw(title, rows) {
@@ -680,7 +688,7 @@ async function memReset(uid_, tid) {      // পাসওয়ার্ড র�
       if (!a) throw new Error('রিসেট করা যায়নি; আবার চেষ্টা করুন');
       v--;
       try {
-        await setDoc(mPath(tid, a.uid), { role: m.role || 'student', name: m.name, em: m.em, sk: m.sk, st: m.st, sid: m.sid || '', mc: true, vf: !!m.vf, at: now() });
+        await setDoc(mPath(tid, a.uid), { role: m.role || 'student', name: m.name, em: m.em, sk: m.sk, st: m.st, sid: m.sid || '', ...(Array.isArray(m.sids) && m.sids.length ? { sids: m.sids } : {}), mc: true, vf: !!m.vf, at: now() });
         await setDoc('utn/' + a.uid, { t: tid });
         await setDoc('sidx/' + m.sk, { t: tid, v });
       } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid) } catch (y) { } await rawDelete(a.tok); throw x }
@@ -722,12 +730,44 @@ async function memSave(e, u) {
   try { await setDoc(mPath(TN, u), { role, name: String(d.name).trim(), sid: role === 'student' ? d.sid : '' }, ['role', 'name', 'sid']); document.querySelectorAll('.md').forEach(x => x.remove()); await memLoad(); SY.pubDirty = 1; render() } catch (x) { toast(msgOf(x)) }
   return false;
 }
+/* ---------- একই অভিভাবকের একাধিক সন্তান: অ্যাডমিন নিশ্চিত করে এক লগইনে যুক্ত করেন ---------- */
+async function memLinkDo(uid, sid, fromAdd) {
+  if (!canAdm()) return toast('অনুমতি নেই');
+  if (!navigator.onLine) return toast('ইন্টারনেট দরকার');
+  const m = (MEM || []).find(x => x.uid === uid), c = (S.students || []).find(x => x.id == sid);
+  if (!m || m.role !== 'student' || !c) return toast('শিক্ষার্থী পাওয়া যায়নি');
+  const ids = memSids(m); if (ids.includes(sid)) return toast('এই সন্তান আগেই যুক্ত আছে');
+  const kids = ids.map(id => (S.students.find(x => x.id == id) || {}).name || id).join(', ');
+  const other = (MEM || []).find(x => x.uid !== uid && x.role === 'student' && memSids(x).includes(sid));
+  const msg = (fromAdd ? 'এই মোবাইল/Gmail দিয়ে ' + m.name + '-এর লগইন আগে থেকেই আছে (সন্তান: ' + kids + ').\n\n' : '') + c.name + ' (' + (c.cls || '') + ') কে এই লগইনে (' + (m.em || m.name) + ') যুক্ত করবেন?\n\nএই লগইনে ঢুকলে অভিভাবক ' + (kids ? kids + ' ও ' : '') + c.name + ' — দুজনেরই ফলাফল, ফি, হাজিরা ও মেসেজ দেখতে পাবেন; উপরের বাটন দিয়ে সুইচ করা যাবে।' + (other ? '\n\n⚠ ' + c.name + '-এর আলাদা লগইনও আছে (' + other.name + '); সেটিও চালু থাকবে।' : '') + '\n\nনিশ্চিত যুক্ত করবেন?';
+  if (!confirm(msg)) return;
+  try {
+    const extra = (Array.isArray(m.sids) ? m.sids : []).filter(x => x && x !== m.sid); if (!extra.includes(sid)) extra.push(sid);
+    await setDoc(mPath(TN, uid), { sids: extra }, ['sids']);
+    document.querySelectorAll('.md').forEach(x => x.remove()); await memLoad(); SY.pubDirty = 1;
+    try { SY.ph = {}; await pubSync() } catch (y) { }
+    toast(c.name + ' কে ' + m.name + '-এর লগইনে যুক্ত করা হয়েছে'); render();
+  } catch (x) { toast(msgOf(x) + (/PERMISSION/i.test(String(x && (x.fs || x.message))) ? ' — Firestore rules আপডেট করে Publish করেছেন কি?' : ''), 1) }
+}
+async function memLink(e, uid) { e.preventDefault(); const sid = String(new FormData(e.target).get('sid') || ''); if (!sid) { toast('সন্তান বেছে নিন'); return false } await memLinkDo(uid, sid); return false }
+async function memUnlink(uid, sid) {
+  if (!canAdm()) return toast('অনুমতি নেই');
+  const m = (MEM || []).find(x => x.uid === uid), c = (S.students || []).find(x => x.id == sid) || {};
+  if (!m || sid === m.sid) return;
+  if (!confirm((c.name || 'এই সন্তান') + ' কে এই লগইন থেকে সরাবেন? অভিভাবক আর তার তথ্য এই লগইনে দেখতে পাবেন না।')) return;
+  try { await setDoc(mPath(TN, uid), { sids: (Array.isArray(m.sids) ? m.sids : []).filter(x => x && x !== sid && x !== m.sid) }, ['sids']); document.querySelectorAll('.md').forEach(x => x.remove()); await memLoad(); SY.pubDirty = 1; toast('সরানো হয়েছে'); render() } catch (x) { toast(msgOf(x)) }
+}
+function memKids(uid) {
+  const m = (MEM || []).find(x => x.uid === uid); if (!m || !canAdm()) return;
+  const ids = memSids(m), nm = id => (S.students || []).find(x => x.id == id) || {};
+  mdl('সন্তান যুক্ত করুন — ' + esc(m.name), `<p class="em" style="text-align:left">লগইন: <b>${esc(m.em || '')}</b>. একই অভিভাবকের আরেক সন্তানকে এই লগইনে যুক্ত করলে অভিভাবক এক লগইনেই সুইচ করে দুজনকে দেখতে পারবেন। যুক্ত করার আগে নিশ্চিত হয়ে নিন এরা একই অভিভাবকের সন্তান।</p>${ids.map(id => `<div class="row"><div><b>${esc(nm(id).name || id)}</b><small>${esc(nm(id).cls || '')}${id === m.sid ? ' · মূল সন্তান' : ''}</small></div>${id === m.sid ? '' : `<button class="x" onclick="FBX.memUnlink('${jx(uid)}','${jx(id)}')">সরান</button>`}</div>`).join('')}<form onsubmit="return FBX.memLink(event,'${jx(uid)}')"><label>আরেক সন্তান বেছে নিন<select name="sid" required><option value="">— বেছে নিন —</option>${(S.students || []).filter(x => !ids.includes(x.id)).map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.cls)})</option>`).join('')}</select></label><button class="btn">✅ নিশ্চিত করে যুক্ত করুন</button></form>`, { nopdf: 1 });
+}
 PG.users = () => {
   if (!MEM && navigator.onLine && CTX && !CTX.none && !PG._ml) { PG._ml = 1; memLoad().then(() => { PG._ml = 0; if (page === 'users') render() }).catch(() => { PG._ml = 0 }) }
   if (!canAdm()) return '<div class="card"><p class="em">শুধু অ্যাডমিন ইউজার ব্যবস্থাপনা করতে পারেন</p></div>';
   const L = MEM || [], nm = id => (S.students.find(s => s.id == id) || {}).name, p = planOf(TM && TM.plan);
   return `<div class="card"><details><summary>＋ নতুন ইউজার</summary><form onsubmit="return FBX.memAdd(event)">${inp('নাম', 'name', 'required')}${inp('মোবাইল নম্বর বা Gmail (শিক্ষার্থীর জন্য মোবাইল চলবে; বাকিদের Gmail)', 'em', 'required autocomplete="off"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label>${sel('ভূমিকা', 'role', ROLES)}<label>শিক্ষার্থী (শুধু "শিক্ষার্থী" ভূমিকার জন্য)<select name="sid"><option value="">— নেই —</option>${S.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.cls)})</option>`).join('')}</select></label>${sel('অবস্থা', 'st', ['সক্রিয়', 'নিষ্ক্রিয়'])}<button class="btn">সংরক্ষণ করুন</button></form></details>${p.maxUsers ? `<small style="color:var(--m)">প্যাকেজ সীমা: ${bn(L.length)}/${bn(p.maxUsers)} জন</small>` : ''}</div>
-  <div class="card">${MEM ? '' : '<p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p>'}${L.map(u => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>${esc(u.name)}</b><small>${esc(RC[u.role] || u.role)} · ${u.st === 'active' ? 'সক্রিয়' : 'নিষ্ক্রিয়'}${u.em ? ' · ' + esc(u.em) : ''}${u.sid && nm(u.sid) ? ' · ' + esc(nm(u.sid)) : ''}${u.mc ? ' · পাসওয়ার্ড বদলানো বাকি' : ''}</small></div><div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s o" onclick="FBX.memEdit('${jx(u.uid)}')">সম্পাদনা</button><button class="btn s o" onclick="FBX.memReset('${jx(u.uid)}')">পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.memToggle('${jx(u.uid)}')">${u.st === 'active' ? 'নিষ্ক্রিয়' : 'সক্রিয়'}</button><button class="x" onclick="FBX.memDel('${jx(u.uid)}')">মুছুন</button></div></div>`).join('') || (MEM ? '<p class="em">কোনো ইউজার নেই</p>' : '')}</div>
+  <div class="card">${MEM ? '' : '<p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p>'}${L.map(u => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>${esc(u.name)}</b><small>${esc(RC[u.role] || u.role)} · ${u.st === 'active' ? 'সক্রিয়' : 'নিষ্ক্রিয়'}${u.em ? ' · ' + esc(u.em) : ''}${memSids(u).length ? ' · ' + memSids(u).map(id => esc(nm(id) || id)).join(' + ') : ''}${u.mc ? ' · পাসওয়ার্ড বদলানো বাকি' : ''}</small></div><div class="r" style="gap:6px;flex-wrap:wrap">${u.role === 'student' && u.sk ? `<button class="btn s o" onclick="FBX.memKids('${jx(u.uid)}')">👨‍👦 সন্তান যুক্ত</button>` : ''}<button class="btn s o" onclick="FBX.memEdit('${jx(u.uid)}')">সম্পাদনা</button><button class="btn s o" onclick="FBX.memReset('${jx(u.uid)}')">পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.memToggle('${jx(u.uid)}')">${u.st === 'active' ? 'নিষ্ক্রিয়' : 'সক্রিয়'}</button><button class="x" onclick="FBX.memDel('${jx(u.uid)}')">মুছুন</button></div></div>`).join('') || (MEM ? '<p class="em">কোনো ইউজার নেই</p>' : '')}</div>
   <div class="card"><b>ভূমিকা অনুযায়ী অনুমতি</b><div class="row"><div><b>অ্যাডমিন</b><small>সবকিছু দেখা, করা ও ইউজার ব্যবস্থাপনা</small></div></div><div class="row"><div><b>হিসাবরক্ষক</b><small>সবকিছু দেখা ও করা (ইউজার ব্যবস্থাপনা ছাড়া)</small></div></div><div class="row"><div><b>শিক্ষক</b><small>নোটিশ, রুটিন ও পরীক্ষা/রেজাল্ট তৈরি ও সম্পাদনা; বাকি সব শুধু দেখা</small></div></div><div class="row"><div><b>শিক্ষার্থী</b><small>শুধু নিজের রেজাল্ট, নোটিশ, মাসিক ফি ও প্রতিষ্ঠানের তথ্য দেখা</small></div></div><p class="em" style="text-align:left">এই অনুমতিগুলো Firebase সার্ভারের Security Rules দিয়ে প্রয়োগ হয়; ব্রাউজারের ডেটা বদলে কেউ অন্য মাদরাসা বা ভূমিকার ডেটা পাবে না।</p></div>`;
 };
 
@@ -1254,7 +1294,7 @@ async function cf(method, name, blob) {
 W.login = login; W.logout = logout; W.saEnter = saEnter; W.saHome = saHome;
 W.FBX = {
   me: meF, ro: isExp, gate, onSave, boot, login, register, regUI, cpw, reauth, cloudUI, within, pageOk, bk, restoreFile, restoreText, undoRestore, resync, wipe, sync, connect, online,
-  memAdd, memEdit, memSave, memReset, memToggle, memDel, saLoad, saTab, saClean, planDel, saApprove, saTog, saPlan, saExt, saDel, saEnter, saNew, saReset, payOk, planSave, platSave, payReq, forgot, verCheck, verResend, regComplete, cfPut: (n, b) => cf('PUT', n, b), cfGet: n => cf('GET', n), cfDel: n => cf('DELETE', n),
+  memAdd, memLink, memUnlink, memKids, memEdit, memSave, memReset, memToggle, memDel, saLoad, saTab, saClean, planDel, saApprove, saTog, saPlan, saExt, saDel, saEnter, saNew, saReset, payOk, planSave, platSave, payReq, forgot, verCheck, verResend, regComplete, cfPut: (n, b) => cf('PUT', n, b), cfGet: n => cf('GET', n), cfDel: n => cf('DELETE', n),
   holdOk, holdNo, confKeep: conflictsKeep, confClear: () => { SY.conf = []; syPersist(); render() },
   _t: { pubSync, get MEM() { return MEM }, explode, scan, pull, push, SY, applyRemote, get CTX() { return CTX }, set CTX(v) { CTX = v }, get TM() { return TM }, set TM(v) { TM = v }, applyCtx, makeUser, phKey, hs }
 };
