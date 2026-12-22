@@ -86,22 +86,22 @@ service cloud.firestore {
     match /sidx/{k} {
       allow get: if true;
       allow list: if false;
-      allow create: if signedIn() && request.resource.data.keys().hasOnly(['t', 'v'])
+      allow create: if (signedIn() || admAcct()) && request.resource.data.keys().hasOnly(['t', 'v'])
         && request.resource.data.t is string && request.resource.data.v is int
         && request.resource.data.v >= 0 && request.resource.data.v < 10
         && (isSA() || isTAdmin(request.resource.data.t));
-      allow update: if signedIn() && request.resource.data.keys().hasOnly(['t', 'v'])
+      allow update: if (signedIn() || admAcct()) && request.resource.data.keys().hasOnly(['t', 'v'])
         && request.resource.data.t == resource.data.t
         && request.resource.data.v is int && request.resource.data.v > resource.data.v
         && request.resource.data.v <= resource.data.v + 10
         && (isSA() || isTAdmin(resource.data.t));
-      allow delete: if signedIn() && (isSA() || isTAdmin(resource.data.t));
+      allow delete: if (signedIn() || admAcct()) && (isSA() || isTAdmin(resource.data.t));
     }
 
     // ---------- ইউজার -> মাদরাসা ----------
     match /utn/{u} {
       allow get: if authAny() && (me() == u || isSA());
-      allow create: if signedIn()
+      allow create: if (signedIn() || admAcct())
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t is string
         && (
@@ -112,7 +112,7 @@ service cloud.firestore {
               && tdoc(request.resource.data.t).ownerUid == me())
         );
       allow update: if false;
-      allow delete: if signedIn() && (isSA() || isTAdmin(resource.data.t));
+      allow delete: if (signedIn() || admAcct()) && (isSA() || isTAdmin(resource.data.t));
     }
 
     // ---------- মাদরাসা ----------

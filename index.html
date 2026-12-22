@@ -349,16 +349,23 @@ cv.toBlob(bl=>{if(!bl)return done(f);done(new File([bl],'crop.jpg',{type:'image/
 addEventListener('resize',layout);layout()};
 im.src=uu});
 const imgFit=async(f,kind,alpha)=>{try{if(f&&IMG_CROP[kind]){const c=await imgCrop(f,kind);if(!c)return null;f=c}}catch(e){}return imgFit0(f,kind,alpha)};
-const imgFit0=(f,kind,alpha)=>new Promise(r=>{const l=IMGL[kind]||IMGL.img,mp=l[0],mb=l[1]*1024;if(imgBad(f,kind))return r(null);
-const i=new Image,uu=URL.createObjectURL(f);
-i.onerror=()=>{URL.revokeObjectURL(uu);toast('ছবিটি খোলা যায়নি; অন্য ছবি দিন।',1);r(null)};
-i.onload=()=>{URL.revokeObjectURL(uu);const W=i.naturalWidth||i.width||mp,H=i.naturalHeight||i.height||mp,M=Math.max(W,H),k0=Math.min(1,mp/M),png=alpha==2||(alpha&&/^image\/(png|webp|gif|svg)/.test(f.type||''));
+/* ছবি খোলার ৩টি উপায়: createImageBitmap (বড়/EXIF ছবি ভালো সামলায়) → blob URL → FileReader; সব ব্যর্থ হলে null */
+const imgLoad=async f=>{
+const fromUrl=src=>new Promise(res=>{const i=new Image;i.onload=()=>res(i.naturalWidth?i:null);i.onerror=()=>res(null);i.src=src});
+try{if(window.createImageBitmap){const bm=await createImageBitmap(f);if(bm&&bm.width)return{d:bm,W:bm.width,H:bm.height}}}catch(e){}
+try{const u=URL.createObjectURL(f),i=await fromUrl(u);URL.revokeObjectURL(u);if(i)return{d:i,W:i.naturalWidth,H:i.naturalHeight}}catch(e){}
+try{const u=await new Promise((a,b)=>{const fr=new FileReader;fr.onload=()=>a(fr.result);fr.onerror=()=>b(fr.error);fr.readAsDataURL(f)}),i=await fromUrl(u);if(i)return{d:i,W:i.naturalWidth,H:i.naturalHeight}}catch(e){}
+return null};
+const imgFit0=(f,kind,alpha)=>new Promise(async r=>{const l=IMGL[kind]||IMGL.img,mp=l[0],mb=l[1]*1024;if(imgBad(f,kind))return r(null);
+const g0=await imgLoad(f);if(!g0){toast('ছবিটি খোলা যায়নি। JPG বা PNG ছবি দিন (HEIC/অন্য ফরম্যাট চলে না); ক্যামেরা ছবি হলে গ্যালারি থেকে আবার বেছে নিন।',1);return r(null)}
+const i=g0.d;
+{const W=g0.W||mp,H=g0.H||mp,M=Math.max(W,H),k0=Math.min(1,mp/M),png=alpha==2||(alpha&&/^image\/(png|webp|gif|svg)/.test(f.type||''));
 const enc=(k,p,q)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));const x=c.getContext('2d');if(!p){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(i,0,0,c.width,c.height);return c.toDataURL(p?'image/png':'image/jpeg',q)};
 const tryJ=()=>{let k=k0;for(;;){for(const q of[.8,.7,.6,.5,.4,.3,.2]){const u=enc(k,0,q);if(imgB(u)<=mb)return u}if(k*M<=40)return null;k*=.8}};
 const tryP=()=>{let k=k0;for(;;){const u=enc(k,1);if(imgB(u)<=mb)return u;if(k*M<=64)return null;k*=.8}};
 const o=png?(tryP()||tryJ()):tryJ();
-if(!o){toast('ছবি ছোট করে '+bd(l[1])+' KB-এর মধ্যে আনা গেল না। অন্য বা সহজ ছবি দিন।',1);return r(null)}r(o)};
-i.src=uu});
+try{if(i.close)i.close()}catch(e){}
+if(!o){toast('ছবি ছোট করে '+bd(l[1])+' KB-এর মধ্যে আনা গেল না। অন্য বা সহজ ছবি দিন।',1);return r(null)}r(o)}});
 const inp=(l,n,o='')=>`<label>${l}<input name="${n}" ${o}></label>`;
 const sel=(l,n,a,v='')=>`<label>${l}<select name="${n}">${a.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
 const IN=['দান','যাকাত','সদকা','ফিতরা','মাসিক চাঁদা','কুরবানির চামড়া','অন্যান্য আয়'],OUT=['শিক্ষক বেতন','বিদ্যুৎ বিল','বাড়ি ভাড়া','খাবার','মেরামত','কিতাব ও সামগ্রী','অন্যান্য ব্যয়'],FU=['সাধারণ ফান্ড','গুরাবা ফান্ড'],MT=['নগদ','বিকাশ','রকেট','নগদ (Nagad)','ব্যাংক'];

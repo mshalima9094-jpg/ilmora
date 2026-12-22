@@ -645,11 +645,14 @@ async function makeStu(tid, o) {        // শিক্ষার্থীর ল
   for (; v < 5 && !a; v++) { try { a = await rawSignUp(stuEm(k, v), o.pw) } catch (x) { if (!/EMAIL_EXISTS/.test(String(x.message))) throw x } }
   if (!a) throw new Error('লগইন তৈরি করা যায়নি; কিছুক্ষণ পরে আবার চেষ্টা করুন');
   v--;
+  let step = 'sidx';
   try {
     await createDoc('sidx/' + k, { t: tid, v });
-    await setDoc(mPath(tid, a.uid), { role: 'student', name: o.name, em: String(o.id).trim(), sk: k, st: o.st || 'active', sid: o.sid || '', mc: true, vf: false, at: now() });
+    step = 'members';
+    await setDoc(mPath(tid, a.uid), { role: 'student', name: o.name, em: String(o.id).trim(), sk: k, st: o.st || 'active', sid: o.sid || '', mc: true, vf: true, at: now() });
+    step = 'utn';
     await setDoc('utn/' + a.uid, { t: tid });
-  } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid); await delDoc('sidx/' + k) } catch (y) { } await rawDelete(a.tok); throw x }
+  } catch (x) { try { x.step = step } catch (z) { } try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid); await delDoc('sidx/' + k) } catch (y) { } await rawDelete(a.tok); throw x }
   return { uid: a.uid };
 }
 async function memAdd(e) {
@@ -668,7 +671,7 @@ async function memAdd(e) {
   catch (x) {
     const ex = role === 'student' && /আগেই একটি শিক্ষার্থী-লগইন/.test(String(x && x.message)) ? (MEM || []).find(u => u.role === 'student' && u.sk === stuKey(d.em)) : null;
     if (ex && d.sid && memSids(ex).indexOf(d.sid) < 0) { if (b) b.disabled = false; await memLinkDo(ex.uid, d.sid, 1); e.target.reset(); return false }
-    toast(msgOf(x));
+    toast(msgOf(x) + (x && x.step && /PERMISSION|অনুমতি/i.test(String(x.message || x.fs || '') + msgOf(x)) ? ' [ধাপ: ' + x.step + ']' : ''));
   }
   if (b) b.disabled = false; return false;
 }
@@ -1002,7 +1005,8 @@ function gate() {
   if (TM.st === 'pending') return payGate('new');
   if (isExp()) return payGate('exp');
   if (CTX.mc) return gcard('🔑 নতুন পাসওয়ার্ড দিন', `<p class="em" style="text-align:left">আপনার পাসওয়ার্ড অস্থায়ী। চালিয়ে যেতে নিজের নতুন পাসওয়ার্ড দিন।</p><form onsubmit="event.preventDefault();FBX.cpw(this.p.value)"><label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="p" required minlength="8" autocomplete="new-password"></label><button class="btn">সংরক্ষণ</button></form>${out}`);
-  if (CTX.role === 'student' && !CTX.sa && !stuOk()) return stuVerifyCard(out);
+  // শিক্ষার্থী: নতুন পাসওয়ার্ড দেওয়ার পর আর আইডি/রোল/শ্রেণি যাচাই লাগে না — পোর্টাল নিজে থেকেই চালু হয় (শুধু তথ্য না এলে অপেক্ষার কার্ড)
+  if (CTX.role === 'student' && !CTX.sa && !(S.students || [])[0]) return gcard('⏳ আপনার তথ্য লোড হচ্ছে', `<p class="em" style="text-align:left">ইন্টারনেট চালু আছে কিনা দেখুন। তথ্য না এলে অ্যাডমিনকে "শিক্ষার্থী পোর্টাল" পাতা থেকে আপনার তথ্য প্রকাশ করতে বলুন।</p><div class="f2"><button class="btn" onclick="FBX.connect()">আবার চেষ্টা</button></div>${out}`);
   return '';
 }
 function banners() {
