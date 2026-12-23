@@ -102,8 +102,9 @@ service cloud.firestore {
     match /utn/{u} {
       allow get: if authAny() && (me() == u || isSA());
       allow create: if (signedIn() || admAcct())
-        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.keys().hasOnly(['t', 'ts'])
         && request.resource.data.t is string
+        && (!('ts' in request.resource.data) || (request.resource.data.ts is list && request.resource.data.ts.size() <= 20))
         && (
           isSA()
           || isTAdmin(request.resource.data.t)
@@ -111,7 +112,13 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/tenants/$(request.resource.data.t)/members/$(u))
               && tdoc(request.resource.data.t).ownerUid == me())
         );
-      allow update: if false;
+      // একাধিক মাদরাসা: ব্যবহারকারী নিজে (বা Super Admin) শুধু সেই মাদরাসায় সুইচ/যুক্ত করতে পারে যেখানে সদস্য-ডকুমেন্ট আছে
+      // ('ts' তালিকা শুধু সুবিধার জন্য; অ্যাপ প্রতিটি মাদরাসায় সদস্যপদ যাচাই করে তবেই দেখায়)
+      allow update: if (signedIn() || admAcct()) && (me() == u || isSA())
+        && request.resource.data.keys().hasOnly(['t', 'ts'])
+        && request.resource.data.t is string
+        && (!('ts' in request.resource.data) || (request.resource.data.ts is list && request.resource.data.ts.size() <= 20))
+        && exists(/databases/$(database)/documents/tenants/$(request.resource.data.t)/members/$(u));
       allow delete: if (signedIn() || admAcct()) && (isSA() || isTAdmin(resource.data.t));
     }
 
