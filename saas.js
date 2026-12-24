@@ -647,8 +647,14 @@ const conflictsKeep = () => {
   let n = 0; for (const c of SY.conf) { if (c.v && !c.d) { localSet(c.c, c.i, c.v, 0); n++ } }
   SY.conf = []; ls.s(K, JSON.stringify(S)); scan(true); syPersist(); render(); sync('push'); toast(n + 'টি পরিবর্তন ফিরিয়ে আনা হয়েছে')
 };
-const holdOk = () => { scan(true); syPersist(); sync('push'); render() };
-const holdNo = () => { for (const k of (SY.hold || [])) delete SY.sh[k]; SY.hold = null; SY.pt = 0; syPersist(); sync('connect'); toast('ক্লাউড থেকে রেকর্ড ফিরিয়ে আনা হচ্ছে') };
+const holdOk = btn => {
+  const keys = SY.hold || [];
+  if (keys.length >= 10 && btn && !btn.dataset.s) { btn.dataset.s = 1; btn.textContent = 'নিশ্চিত? আবার চাপুন'; return }    // অনেক রেকর্ড হলে দুইবার চাপতে হবে
+  const cur = explode(S);
+  for (const k of keys) { const s0 = SY.sh[k]; if (s0 && !cur.has(k)) SY.pn[k] = { u: SU(), d: 1, c: kc(k), i: ki(k), o: s0.o, h: 'del' } }    // ব্যবহারকারী নিজে নিশ্চিত করেছেন, তাই wiped-সুরক্ষা এখানে খাটবে না
+  SY.hold = null; syPersist(); sync('push'); render();
+};
+const holdNo = () => { for (const k of (SY.hold || [])) delete SY.sh[k]; SY.hold = null; SY.pt = 0; syPersist(); render(); sync('connect'); toast('ক্লাউড থেকে রেকর্ড ফিরিয়ে আনা হচ্ছে') };
 
 /* ======================================================================
    ইউজার / রোল ব্যবস্থাপনা (Firebase Auth + members)
@@ -1052,7 +1058,7 @@ function cloudUI() {
   <div class="row"><span>মাদরাসা</span><b>${esc(TM ? TM.name : '—')}</b></div>
   <div class="row"><span>অবস্থা</span><b>${navigator.onLine ? 'অনলাইন' : 'অফলাইন'} · ${SY.err && SY.err != 'reauth' ? '<span class="rd">' + esc(SY.err) + '</span>' : p ? 'আপলোড বাকি: ' + bn(p) : 'আপ-টু-ডেট'}</b></div>
   <div class="row"><span>সর্বশেষ সিঙ্ক</span><b>${SY.last ? new Date(SY.last).toLocaleString('bn-BD', { hour12: true }) : '—'}</b></div>
-  <div class="f2" style="margin-top:10px"><button class="btn" onclick="FBX.sync('connect');toast('সিঙ্ক শুরু')">এখনই সিঙ্ক</button>${stu ? '' : '<button class="btn o" onclick="if(!this.dataset.s){this.dataset.s=1;this.textContent=\'নিশ্চিত?\';return}FBX.resync()">ক্লাউড থেকে নতুন করে মেলান</button>'}</div>
+  <div class="f2" style="margin-top:10px"><button class="btn" onclick="FBX.sync('connect');toast('সিঙ্ক শুরু')">এখনই সিঙ্ক</button><button class="btn o" onclick="appUpdate(this)">🔄 অ্যাপ আপডেট</button>${stu ? '' : '<button class="btn o" onclick="if(!this.dataset.s){this.dataset.s=1;this.textContent=\'নিশ্চিত?\';return}FBX.resync()">ক্লাউড থেকে নতুন করে মেলান</button>'}</div>
   <div class="f2" style="margin-top:10px"><button class="btn o" onclick="FBX.cpw()">🔑 পাসওয়ার্ড বদলান</button><button class="btn" style="background:var(--r)" onclick="logout()">লগআউট</button></div>
   ${stu || ls.g(K + ':pre') === null ? '' : '<div class="f2" style="margin-top:10px"><button class="btn o" onclick="FBX.undoRestore()">↶ শেষ রিস্টোর বাতিল করুন</button></div>'}
   ${stu || p ? '' : '<div style="margin-top:10px"><button class="btn s o" onclick="FBX.wipe()">এই ডিভাইস থেকে মাদরাসার ডেটা মুছুন (ক্লাউডে থাকবে)</button></div>'}</div>`;
@@ -1100,7 +1106,7 @@ function banners() {
   const h = [];
   if (isExp()) h.push('<b class="rd">⚠ সাবস্ক্রিপশনের মেয়াদ শেষ</b> — এখন শুধু দেখা ও ব্যাকআপ নেওয়া যাবে। সেটিং থেকে নবায়ন করুন।');
   if (SY.err === 'reauth' && CTX.role !== 'student' || SY.err === 'reauth') h.push('অনলাইন সিঙ্ক বন্ধ আছে। <a style="cursor:pointer;color:var(--p)" onclick="FBX.reauth()">পাসওয়ার্ড দিয়ে চালু করুন</a>');
-  if (SY.hold) h.push(`<b class="rd">⚠ একসাথে ${bn(SY.hold.length)}টি রেকর্ড মুছে গেছে।</b> ভুলে হলে ক্লাউড থেকে ফিরিয়ে আনুন। <div class="f2" style="margin-top:6px"><button class="btn s o" onclick="FBX.holdNo()">ফিরিয়ে আনুন</button><button class="btn s" onclick="FBX.holdOk()">মোছা নিশ্চিত করুন</button></div>`);
+  if (SY.hold) h.push(`<b class="rd">⚠ একসাথে ${bn(SY.hold.length)}টি রেকর্ড মুছে গেছে।</b> ভুলে হলে ক্লাউড থেকে ফিরিয়ে আনুন। <div class="f2" style="margin-top:6px"><button class="btn s o" onclick="FBX.holdNo()">ফিরিয়ে আনুন</button><button class="btn s" onclick="FBX.holdOk(this)">মোছা নিশ্চিত করুন</button></div>`);
   if (SY.conf.length) h.push(`অন্য ডিভাইসের নতুন পরিবর্তনের কারণে ${bn(SY.conf.length)}টি পরিবর্তন প্রতিস্থাপিত হয়েছে। <div class="f2" style="margin-top:6px"><button class="btn s o" onclick="FBX.confKeep()">আমারটা রাখুন</button><button class="btn s" onclick="FBX.confClear()">ঠিক আছে</button></div>`);
   if (SY.big && SY.big.length) h.push('<b class="rd">কিছু রেকর্ড (ছবিসহ) খুব বড়; ছবি ছোট করে আবার সংরক্ষণ করুন।</b>');
   if (h.length) $('#main').insertAdjacentHTML('afterbegin', `<div id="fbn" class="card" style="border:2px solid #dc2626">${h.join('<hr style="border:0;border-top:1px solid var(--b)">')}</div>`);
@@ -1484,7 +1490,103 @@ W.adminLike = adminLike; W.spP = spP; W.stuDue = stuDue; W.D7 = D7; W.pubSync = 
 Object.defineProperty(W, 'CTX', { get: () => CTX, set: v => CTX = v, configurable: true });
 W.SY = SY;
 
-try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.t === 'upd' && !W.__updShown) { W.__updShown = 1; toast('🆕 অ্যাপের নতুন আপডেট এসেছে — অ্যাপ বন্ধ করে আবার খুললে চালু হবে') } }) } catch (e) { }
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.t === 'upd' && !W.__updShown) { W.__updShown = 1; updBar() } }) } catch (e) { }
+/* ===== হাজিরা মেশিন (ZKTeco): নেটওয়ার্ক (Cloud Function → punches) ও ক্যাবেল (USB/ফাইল ইম্পোর্ট) — দুটোই একই হাজিরা রেকর্ডে বসে ===== */
+const MC = { devs: [], ld: 0, busy: 0, msg: '', has: null }; W.MC = MC;
+const MCW = 'https://ilmora-machine.hmdmamun281.workers.dev';                                                // মেশিন-রিসিভার (Cloudflare Worker) এর ঠিকানা, যেমন 'https://ilmora-machine.আপনার-নাম.workers.dev' — গাইড দেখুন; ফাঁকা থাকলে মেশিন (নেটওয়ার্ক) বন্ধ, USB ফাইল চলবে
+W.mcHost = () => MCW.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+const mcEn = v => String(v == null ? '' : v).replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)).trim();
+const mcPin = v => mcEn(v).replace(/^0+(?=\d)/, '');
+function mcFind(pin) {                                         // মেশিনের আইডি = শিক্ষার্থীর "আইডি নং" (শিক্ষকের ক্ষেত্রে তার আইডি/সিরিয়াল নং)
+  const p = mcPin(pin); if (!p) return '';
+  const st = (S.students || []).find(x => mcPin(x.sno) === p); if (st) return 's:' + st.id;
+  const tc = (S.teachers || []).find(x => mcPin(x.sno || x.tno || x.eno || x.pin) === p); return tc ? 't:' + tc.id : '';
+}
+function mcApply(pin, ds, tm) {                                // ১ = বসেছে, ০ = আগেই ছিল/বাদ, -১ = আইডি মেলেনি
+  const k = mcFind(pin); if (!k) return -1;
+  const r = atGet(ds, k), FT = atFT(k), seq = FT ? ['i', 'o', 'i2', 'o2'] : ['i', 'o'], gap = Math.max(1, +atCfg().gap || 10);
+  const n = seq.findIndex(f => !r[f]); if (n < 0) return 0;
+  if (n > 0 && atMinOf(tm) - atMinOf(r[seq[n - 1]]) < gap) return 0;   // দ্বিতীয়বার চেপে ধরা / একই পাঞ্চ আবার আসা
+  r[seq[n]] = tm; if (r.st == 'অনুপস্থিত' || r.st == 'ছুটি') delete r.st;
+  return 1;
+}
+function mcRun(list) {                                         // list: [{pin, ts:'YYYY-MM-DD HH:MM'}] → {ok, un:{pin:true}, done:[index]}
+  list.sort((a, b) => a.ts.localeCompare(b.ts));
+  const res = { ok: 0, dup: 0, un: {}, unIdx: [], all: false }, lim = atAdd(today(), 1);
+  res.all = atWMut(() => { list.forEach((x, i) => { const ds = x.ts.slice(0, 10), tm = x.ts.slice(11, 16); if (ds > lim) return; const r = mcApply(x.pin, ds, tm); if (r > 0) res.ok++; else if (r < 0) { res.un[mcPin(x.pin)] = 1; res.unIdx.push(i) } else res.dup++ }) });
+  return res;
+}
+async function mcw(path, body) {                                // Cloudflare Worker-এর সাথে যোগাযোগ
+  if (!MCW) throw new Error('মেশিন-সার্ভারের (Cloudflare Worker) ঠিকানা এখনো বসানো হয়নি');
+  const r = await fetch(MCW.replace(/\/+$/, '') + path, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.e || ('HTTP ' + r.status)); e.http = r.status; throw e }
+  return j;
+}
+const mcDv = () => (MC.devs || []).filter(d => d.tk).map(d => ({ sn: d._id, tk: d.tk }));
+async function mcPull() {                                      // মেশিনের পাঞ্চ Worker থেকে নামিয়ে হাজিরায় বসানো (অ্যাপ খোলা থাকলে প্রতি ৩০ সেকেন্ডে ও নেট ফিরলে)
+  if (!MCW || MC.busy || !TN || !CTX || CTX.demo || CTX.sa || !adminLike() || isExp() || !navigator.onLine || SY.busy || typeof atWMut !== 'function') return;
+  if (!canW('att')) return;                                    // অনুমতি না থাকলে চুপচাপ বাদ
+  MC.busy = 1;
+  try {
+    if (MC.has === null) { try { await W.mcLoad() } catch (x) { if (x && (x.http === 403 || /PERMISSION/.test(String(x.fs || x.message)))) MC.has = false; return } }
+    if (!MC.has) return;                                       // মেশিন নিবন্ধিত না থাকলে কিছুই করা হয় না
+    const dv = mcDv(); if (!dv.length) return;
+    const r = await mcw('/api/pull', { d: dv });
+    (MC.devs || []).forEach(d => { if (r.seen && r.seen[d._id]) d.seen = r.seen[d._id] });
+    const ds = r.p || []; if (!ds.length) return;
+    const list = ds.map(d => ({ pin: d.pin, ts: String(d.ts || '').slice(0, 16), id: d.id })).filter(x => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(x.ts));
+    const bad = ds.filter(d => !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(String(d.ts || '')));
+    const old = atAdd(today(), -7), res = mcRun(list); if (!res.all) return;
+    const del = list.filter((x, i) => !res.unIdx.includes(i) || x.ts.slice(0, 10) < old).map(x => x.id).concat(bad.map(d => d.id));   // আইডি না-মেলা পাঞ্চ ৭ দিন রাখা হয় (পরে শিক্ষার্থী যোগ করলে বসবে)
+    if (del.length) await mcw('/api/ack', { d: dv, ids: del });
+    const un = Object.keys(res.un).length;
+    if (res.ok) { try { render() } catch (e) { } toast('🖥️ মেশিন থেকে ' + res.ok + ' টি হাজিরা বসেছে' + (un ? ' · ' + un + ' টি আইডি মেলেনি' : '')) }
+  } finally { MC.busy = 0 }
+}
+W.mcPull = mcPull;
+W.mcLoad = async () => {
+  if (!TN) return; const rs = await runQuery('', { from: [{ collectionId: 'devices' }], where: { fieldFilter: { field: { fieldPath: 't' }, op: 'EQUAL', value: { stringValue: TN } } } });
+  MC.devs = rs.filter(x => x.document).map(x => dd(x.document)); MC.has = MC.devs.length > 0;
+};
+const mcKey = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a, x => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x % 62]).join('') };
+W.mcAdd = async e => {
+  e.preventDefault(); const f = e.target.elements, sn = String(f.sn.value || '').trim(), nm = String(f.nm.value || '').trim().slice(0, 60), code = String(f.cd.value || '').trim();
+  if (!/^[A-Za-z0-9_-]{4,40}$/.test(sn)) { toast('সিরিয়াল নং ঠিক নয় (ইংরেজি অক্ষর/সংখ্যা, ৪-৪০ ঘর)'); return false }
+  try {
+    const old = (MC.devs || []).find(d => d._id === sn); if (old) { toast('এই মেশিন আগেই যোগ করা আছে'); return false }
+    const tk = mcKey(); await mcw('/api/claim', { sn, tk, code });                // আগে Worker-এ নিবন্ধন (কী সহ)
+    try { await createDoc('devices/' + sn, { t: TN, nm: nm || 'মেশিন', at: now(), tk }) }
+    catch (x) { try { await mcw('/api/unclaim', { sn, tk }) } catch (y) { } throw x }
+    await W.mcLoad(); toast('মেশিন যোগ হয়েছে'); render(); setTimeout(() => mcPull().catch(() => { }), 500);
+  } catch (x) { toast(/ALREADY_EXISTS|exist/i.test(String(x.message)) ? 'এই সিরিয়াল আগেই নিবন্ধিত' : msgOf(x)) }
+  return false;
+};
+W.mcDel = async sn => {
+  if (!confirm('এই মেশিনের সংযোগ মুছবেন?')) return;
+  try { const d = (MC.devs || []).find(x => x._id === sn); if (d && d.tk && MCW) { try { await mcw('/api/unclaim', { sn, tk: d.tk }) } catch (y) { } } await delDoc('devices/' + sn); await W.mcLoad(); render() } catch (x) { toast(msgOf(x)) }
+};
+W.mcFile = inp => {                                            // ক্যাবেল/USB: মেশিন থেকে নামানো attlog.dat / CSV / TXT
+  const fl = inp.files && inp.files[0]; if (!fl) return; if (!atWOk()) { inp.value = ''; return }
+  const fr2 = new FileReader();
+  fr2.onload = () => {
+    const list = [];
+    String(fr2.result || '').split(/\r?\n/).forEach(l => {
+      l = mcEn(l); let m = /(\d{4})-(\d{2})-(\d{2})[ T]+(\d{1,2}):(\d{2})/.exec(l), d, t;
+      if (m) { d = m[1] + '-' + m[2] + '-' + m[3]; t = m[4].padStart(2, '0') + ':' + m[5] }
+      else { m = /(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})[ T]+(\d{1,2}):(\d{2})/.exec(l); if (!m) return; d = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); t = m[4].padStart(2, '0') + ':' + m[5] }
+      const pin = l.split(/[\t,;\s]+/).filter(Boolean)[0]; if (!pin || /^\d{4}-/.test(pin)) return;
+      list.push({ pin, ts: d + ' ' + t });
+    });
+    if (!list.length) { MC.msg = 'ফাইলে কোনো হাজিরা লাইন পাওয়া যায়নি (তারিখ-সময়সহ লাইন লাগবে)'; render(); return }
+    const res = mcRun(list), un = Object.keys(res.un);
+    MC.msg = '✅ ' + res.ok + ' টি নতুন হাজিরা বসেছে · ' + res.dup + ' টি আগেই ছিল' + (un.length ? ' · আইডি মেলেনি: ' + un.slice(0, 20).join(', ') + (un.length > 20 ? '…' : '') : '');
+    render();
+  };
+  fr2.readAsText(fl); inp.value = '';
+};
+setInterval(() => { if (!document.hidden) mcPull().catch(() => { }) }, 30000);
+addEventListener('online', () => setTimeout(() => mcPull().catch(() => { }), 1500));   // নেট ফিরলেই সঙ্গে সঙ্গে আপডেট
+
 /* স্বয়ংক্রিয় প্রকাশ: আটকে থাকলে প্রতি মিনিটে ও নেট ফিরলে আবার চেষ্টা (ফলাফল বাদে সবকিছু) */
 const autoPub = () => { if (!document.hidden && navigator.onLine && TN && CTX && CTX.role === 'teacher' && !SY.busy) hwPub().catch(() => { }); if (!document.hidden && SY.pubDirty && navigator.onLine && !SY.busy && TN && CTX && !CTX.demo && adminLike() && !isExp()) pubSync().catch(() => { }) };
 setInterval(autoPub, 60000); addEventListener('online', () => setTimeout(autoPub, 1500));

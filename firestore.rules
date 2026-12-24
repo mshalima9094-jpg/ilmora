@@ -283,6 +283,18 @@ service cloud.firestore {
       allow delete: if isSA();
     }
 
+    // ---------- হাজিরা মেশিনের সিরিয়াল -> মাদরাসা (শুধু মাদরাসার অ্যাডমিন যোগ/দেখতে পারে; 'tk' = Cloudflare Worker-এর গোপন কী) ----------
+    match /devices/{sn} {
+      allow get, list: if isSA() || (authAny() && isTAdmin(resource.data.t));
+      allow create: if authAny() && isTAdmin(request.resource.data.t)
+        && request.resource.data.keys().hasOnly(['t', 'nm', 'at', 'tk'])
+        && request.resource.data.nm is string && request.resource.data.nm.size() <= 60
+        && request.resource.data.tk is string && request.resource.data.tk.matches('^[A-Za-z0-9]{20,64}$')
+        && sn.matches('^[A-Za-z0-9_-]{4,40}$');
+      allow update: if false;
+      allow delete: if isSA() || (authAny() && isTAdmin(resource.data.t));
+    }
+
     // ---------- প্যাকেজ ও প্ল্যাটফর্ম সেটিং ----------
     match /plans/{p} {
       allow read: if authAny();

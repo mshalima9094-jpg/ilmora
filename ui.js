@@ -82,8 +82,8 @@ PG.dash=function(){
  const scp=(l,v,ic,id,items,lab,go)=>{const inc=ic=='stu',pb=`<button class="go" aria-label="${lab}" onclick="${go||`pmt(event,'${jx(id)}')`}">${inc?'':NI.arrow.replace('<svg class="i"','<svg class="i" style="transform:scaleX(-1)"')}<span>${lab}</span>${inc?NI.arrow:''}</button>`,pl=inc?plus(`pmt(event,'${jx(id)}')`,'আয়'):plus("event.stopPropagation();go2('out')",'ব্যয়');return `<div class="sc big mb"><i class="ic${ic=='stu'?' wide':''}">${IC[ic]}</i><div class="sv"><small>${l}</small><b>${v}</b></div><div class="bt">${inc?pb+pl:pl+pb}</div><div class="pm" id="${id}" hidden>${items}</div></div>`};
  const SGN={p:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',m:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M5 12h14"/></svg>'};
  const act=(k,lab,sg,fn,pm)=>`<div class="sc act dk ${k}" role="button" tabindex="0" aria-label="${lab}" onclick="${fn}" onkeydown="if(event.key=='Enter')this.click()"><b class="${k=='in'?'g':'rd'}">${lab}</b><span class="sgn">${sg}</span>${pm||''}</div>`;
- const dk4=sc('মোট শিক্ষার্থী',bn(S.students.length)+' জন','','stu','dk')+act('in','আয়',SGN.p,"pmt(event,'pmd1')",`<div class="pm" id="pmd1" hidden><button onclick="nav('fees')">💳 ফি ও বেতন</button><button onclick="go2('in','দান')">📥 আয় (দান)</button></div>`)+act('ex','ব্যয়',SGN.m,"go2('out')")+sc('মোট শিক্ষক',bn(S.teachers.length)+' জন','','tch','dk');
- const cards=`<div class="sg">${dk4}${scp('মোট শিক্ষার্থী',bn(S.students.length)+' জন','stu','pm1',`<button onclick="nav('fees')">💳 ফি ও বেতন</button><button onclick="go2('in','দান')">📥 আয় (দান)</button>`,'আয়')}${scp('মোট শিক্ষক',bn(S.teachers.length)+' জন','tch','pm2',`<button onclick="go2('out')">📤 ব্যয়</button>`,'ব্যয়',"event.stopPropagation();go2('out')")}${sc('আজকের আয়',tk(f('in',td)),'g','coin')}${sc('আজকের ব্যয়',tk(f('out',td)),'rd','wal')}${sc('চলতি মাসের আয়',tk(f('in',mo)),'g','hand')}${sc('চলতি মাসের ব্যয়',tk(f('out',mo)),'rd','handOut')}${sc('চলতি বছরের আয়',tk(f('in',yr)),'g','chart')}${sc('চলতি বছরের ব্যয়',tk(f('out',yr)),'rd','chartDn')}${sc('সর্বমোট আয়',tk(f('in','')),'g','coin','tot')}${sc('সর্বমোট ব্যয়',tk(f('out','')),'rd','wal','tot')}</div>`;
+ const dk4=sc('মোট শিক্ষার্থী',bn(S.students.length)+' জন','','stu','dk')+act('in','আয়',SGN.p,"pmt(event,'pmd1')",`<div class="pm" id="pmd1" hidden><button onclick="nav('fees')">💳 ফি ও বেতন</button><button onclick="go2('in','দান')">📥 আয় (দান)</button></div>`)+act('ex','ব্যয়',SGN.m,"go2('out')")+sc('মোট শিক্ষক/শিক্ষিকা',bn(S.teachers.length)+' জন','','tch','dk');
+ const cards=`<div class="sg">${dk4}${scp('মোট শিক্ষার্থী',bn(S.students.length)+' জন','stu','pm1',`<button onclick="nav('fees')">💳 ফি ও বেতন</button><button onclick="go2('in','দান')">📥 আয় (দান)</button>`,'আয়')}${scp('মোট শিক্ষক/শিক্ষিকা',bn(S.teachers.length)+' জন','tch','pm2',`<button onclick="go2('out')">📤 ব্যয়</button>`,'ব্যয়',"event.stopPropagation();go2('out')")}${sc('আজকের আয়',tk(f('in',td)),'g','coin')}${sc('আজকের ব্যয়',tk(f('out',td)),'rd','wal')}${sc('চলতি মাসের আয়',tk(f('in',mo)),'g','hand')}${sc('চলতি মাসের ব্যয়',tk(f('out',mo)),'rd','handOut')}${sc('চলতি বছরের আয়',tk(f('in',yr)),'g','chart')}${sc('চলতি বছরের ব্যয়',tk(f('out',yr)),'rd','chartDn')}${sc('সর্বমোট আয়',tk(f('in','')),'g','coin','tot')}${sc('সর্বমোট ব্যয়',tk(f('out','')),'rd','wal','tot')}</div>`;
  const fund=`<div class="ft"><div class="fh">${NI.cal}<b>ফান্ডভিত্তিক আয়-ব্যয়</b><select aria-label="সময়" onchange="dp=this.value;render()">${Object.entries(FPL).map(([k,v])=>`<option value="${k}" ${k==dp?'selected':''}>${v}</option>`).join('')}</select></div><div class="fw"><table class="ftb"><tr><th>ফান্ড</th><th>আয়</th><th>ব্যয়</th><th>হিসাব</th></tr>${fr.map(r=>`<tr><td>${esc(hand(r[0]))}</td><td class="g">${tk(r2(r[1]))}</td><td class="${r[2]?'rd':''}">${r[2]?tk(r2(r[2])):bn(0)}</td><td class="bl">${tk(r2(r[1]-r[2]))}</td></tr>`).join('')}<tr class="tt"><td>মোট</td><td class="g">${tk(r2(sm(fr,r=>r[1])))}</td><td class="rd">${tk(r2(sm(fr,r=>r[2])))}</td><td class="bl">${tk(r2(sm(fr,r=>r[1]-r[2])))}</td></tr></table></div><small class="fn">ক্যান্টিন ফান্ড ক্যান্টিন সেকশন থেকে নিজে হিসাব হয় (নগদ বিক্রি + বাকি আদায় − খরচ, নগদ ক্রয়, বাকি পরিশোধ, রিফান্ড)</small></div>`;
  return `${fix}${hdr}${cards}${fund}<div class="sg tot2">${sc('সর্বমোট আয়',tk(f('in','')),'g','coin')}${sc('সর্বমোট ব্যয়',tk(f('out','')),'rd','wal')}</div>
 <div class="card"><b>বছরের নিট স্থিতি (${bd(yr)})</b><div style="font-size:24px;font-weight:700">${tk(f('in',yr)-f('out',yr))}</div></div>
@@ -132,3 +132,42 @@ try{uiAfter()}catch(e){}
 /* পিসিতে তারিখ/মাসের ঘরে ক্লিক করলেই ক্যালেন্ডার খুলবে (মোবাইলের মতো) */
 (function(){try{if(!window.matchMedia||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;document.addEventListener('click',function(e){var i=e.target;if(!i||i.tagName!=='INPUT'||i.disabled||i.readOnly)return;if(!/^(date|month|week|time|datetime-local)$/.test(i.type))return;if(typeof i.showPicker==='function'){try{i.showPicker()}catch(_){}}},true)}catch(_){}})();
 
+
+/* ---------- এক ক্লিকে অ্যাপ আপডেট (শুধু অ্যাপের ফাইল নতুন করে আনে; তথ্য মোছে না) ---------- */
+async function appUpdate(btn) {
+  const fail = () => { if (btn) btn.disabled = false; toast('ইন্টারনেট সংযোগ দেখে আবার চাপুন', 1) };
+  if (btn) btn.disabled = true;
+  try {
+    const t = await fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }); if (!t.ok) return fail();    // নেট না থাকলে ক্যাশ মুছব না
+    if ('caches' in window) await Promise.all((await caches.keys()).filter(k => k.startsWith('ilmora-')).map(k => caches.delete(k)));
+    const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (g) await g.update().catch(() => { });
+    location.reload();
+  } catch (e) { fail() }
+}
+function updBar() {
+  if (document.getElementById('updBar')) return;
+  const b = document.createElement('button');
+  b.id = 'updBar'; b.type = 'button'; b.className = 'btn'; b.textContent = '🆕 নতুন আপডেট এসেছে — চালু করতে চাপুন';
+  b.style.cssText = 'position:fixed;left:12px;right:12px;width:auto;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:99998';
+  b.onclick = () => appUpdate(b);
+  document.body.appendChild(b);
+}
+/* প্রতিবার অ্যাপ সামনে এলে সার্ভারের ভার্সন মিলিয়ে দেখে */
+let appVer = '';
+async function verChk() {
+  try {
+    const m = (await (await fetch('sw.js?t=' + Date.now(), { cache: 'no-store' })).text()).match(/ilmora-v\d+/);
+    if (!m) return;
+    if (!appVer) appVer = m[0]; else if (appVer !== m[0]) updBar();
+  } catch (e) { }
+}
+if (/^https?:/.test(location.protocol)) { verChk(); document.addEventListener('visibilitychange', () => { if (!document.hidden) verChk() }); setInterval(() => { if (!document.hidden) verChk() }, 120000); addEventListener('online', verChk) }
+
+/* ---------- ছাত্র/শিক্ষকের ছবি ক্রপ (ঐচ্ছিক) ---------- */
+async function cropPhoto(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const c = await imgCrop(f, 'photo');    // অ্যাপের নিজস্ব ক্রপ পর্দা (জুম ও অনুপাতসহ)
+  if (!c) { inp.value = ''; return }
+  const t = new DataTransfer(); t.items.add(new File([c], 'cropped_' + (c.name || 'photo.jpg'), { type: c.type })); inp.files = t.files;    // নাম দেখে সংরক্ষণের সময় আবার ক্রপ চাইবে না
+  imgChk(inp, inp.name);
+}
