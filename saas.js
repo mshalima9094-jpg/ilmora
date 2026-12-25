@@ -1148,9 +1148,9 @@ SPG.exams = () => {
 const D7 = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 const spP = () => S._pj || { s: (S.students || [])[0] || {}, fees: S.tx || [], results: S._portal || [], att: null, rt: [], er: [] };
 function stuDue(P) {
-  const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), L = []; let due = 0; const pm = {}; (P.fees || []).forEach(t => { if (t.month) pm[t.month] = (pm[t.month] || 0) + (+t.amt || 0) }); const ad = feeCarry(pm, +s.fee || 0, cm);
+  const s = P.s || {}, cm = fcm(), y = fyOf(cm), L = []; let due = 0; const pm = {}; (P.fees || []).forEach(t => { if (t.month) pm[t.month] = (pm[t.month] || 0) + (+t.amt || 0) }); const ad = feeCarry(pm, +s.fee || 0, cm);
   for (let i = 1; i <= 12; i++) {
-    const m = y + '-' + String(i).padStart(2, '0'); if (m > cm) break;
+    const m = fyMs(y)[i - 1]; if (m > cm) break;
     const pd = ad[m] || 0, d = Math.max(0, (+s.fee || 0) - pd);
     L.push({ m, pd, d }); due += d;
   }

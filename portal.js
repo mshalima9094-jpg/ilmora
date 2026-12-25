@@ -427,11 +427,11 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   };
   window.donRcptAfter = t => { try { if (t && t.id) donRcptShow(t) } catch (e) { } };
   const mch = (P, pay) => {
-    const s = P.s || {}, y = today().slice(0, 4), cm = today().slice(0, 7), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
+    const s = P.s || {}, cm = fcm(), y = fyOf(cm), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
     (P.fees || []).forEach(t => { if ((t.ftype || 'salary') != 'salary' && t.tm && String(t.tfy) == y) TF[t.tm] = (TF[t.tm] || 0) + (+t.amt || 0) });
-    const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || String(t.date || '').slice(0, 4)) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
+    const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || fyOf(mk(t.date))) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
     const mcell = i => {
-      const n = MS[i], m = y + '-' + String(i + 1).padStart(2, '0'), pd = AD[m] || 0;
+      const m = fyMs(y)[i], n = fyLbl(m), pd = AD[m] || 0;
       const c = !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';
       const adv = pay && c == 'f' && f && m > cm && !sxPrevPaid(P, m);
       const ic = c == 'g' ? '✔' : c == 'r' ? '✖' : c == 'p' ? '◐' : adv ? '＋' : '·';
@@ -440,12 +440,11 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     let h = '';
     for (let g = 0; g < 3; g++) {
       for (let k = 0; k < 4; k++) h += mcell(g * 4 + k);
-      const n = g + 1, pd = TF[n] || 0, started = cm >= y + '-' + String(g * 4 + 1).padStart(2, '0'), c = pd > 0 ? 'g' : started ? 'r' : 'f', ic = pd > 0 ? '✔' : started ? '✖' : '·';
+      const n = g + 1, pd = TF[n] || 0, started = cm >= fyMs(y)[g * 4], c = pd > 0 ? 'g' : started ? 'r' : 'f', ic = pd > 0 ? '✔' : started ? '✖' : '·';
       h += pd > 0 ? `<button type="button" class="${c} clk ft" onclick="sxRcT(${n})"><small>ফি ${TRL[g]}</small><i>${ic}</i></button>` : `<div class="${c} ft"><small>ফি ${TRL[g]}</small><i>${ic}</i></div>`;
-      const hp = HF[n] || 0, hc = hp > 0 ? (HS && hp < HS ? 'p' : 'g') : started ? 'r' : 'f', hi = hp > 0 ? (HS && hp < HS ? '◐' : '✔') : started ? '✖' : '·';
-      h += `<div class="${hc} ft hs"><small>আবাসন ${TRL[g]}</small><i>${hi}</i></div>`;
     }
-    return '<div class="sx-mc t6">' + h + '</div><div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span></div><div class="sx-lg sx-lg2"><span class="ft">ফি = পরীক্ষার ফি</span><span class="ft">আবাসন = হোস্টেল ফি</span></div>';
+    const R = resN(), rh = [1, 2].slice(0, R).map(n => { const hp = HF[n] || 0, on = cm >= fyMs(y)[(n - 1) * 6], hc = hp > 0 ? (HS && hp < HS ? 'p' : 'g') : on ? 'r' : 'f', hi = hp > 0 ? (HS && hp < HS ? '◐' : '✔') : on ? '✖' : '·'; return `<div class="${hc} ft hs"><small>${R == 1 ? 'আবাসন ফি' : 'আবাসন ' + TRL[n - 1]}</small><i>${hi}</i></div>` }).join('');
+    return '<div class="sx-mc t6" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + h + '</div>' + (R ? `<div class="sx-mc" style="grid-template-columns:repeat(${R},1fr)">${rh}</div>` : '') + '<div class="sx-lg"><span class="g">✔ জমা</span><span class="p">◐ আংশিক</span><span class="r">✖ বকেয়া</span></div><div class="sx-lg sx-lg2"><span class="ft">ফি = পরীক্ষার ফি</span><span class="ft">আবাসন = হোস্টেল ফি</span></div>';
   };
 
   /* ---------- হোম ---------- */
