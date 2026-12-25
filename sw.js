@@ -1,6 +1,6 @@
-const C='ilmora-v82';
-const A=['./','index.html','idcard.js','designs/idc/f1.jpg','designs/idc/b1.jpg','designs/idc/f2.jpg','designs/idc/b2.jpg','designs/idc/f3.jpg','designs/idc/b3.jpg','designs/idc/f4.jpg','designs/idc/b4.jpg','designs/idc/f5.jpg','designs/idc/b5.jpg','saas.js','ui.css','ui.js','inst.js','portal.js','portal.css','qpaper.js','qpaper.html','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','designs/adm_seal.png','designs/sal-bg1.jpg','designs/sal-bg2.jpg','designs/sal-bg3.jpg','designs/adm1.png','designs/adm2.png','designs/adm3.png','designs/adm4.png','designs/adm5.png','fonts/SolaimanLipi.ttf','fonts/nf1.woff','fonts/nf2.woff','fonts/nf3.woff','fonts/nf4.woff','fonts/nf5.woff','fonts/nf6.woff','fonts/nf7.woff','fonts/nf8.woff','fonts/nf9.woff','fonts/nf10.woff','fonts/nf11.woff','fonts/nf12.woff','fonts/nf13.woff'];
-/* এই পাতাগুলো কোড (লজিক) — এগুলো সবসময় ইন্টারনেট থাকলে সরাসরি নেটওয়ার্ক থেকে আনা হবে, যাতে নতুন আপডেট দিলে কাউকে ম্যানুয়াল রিফ্রেশ/ক্যাশ ভার্সন বাড়াতে না হয়। অফলাইনে পুরনো কপি থেকে চলবে। */
+const C='ilmora-v94';
+const A=['./','index.html','idcard.js','saas.js','ui.css','ui.js','inst.js','portal.js','portal.css','qpaper.js','qpaper.html','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','designs/adm_seal.png','designs/sal-bg1.jpg','designs/sal-bg2.jpg','designs/sal-bg3.jpg','designs/adm1.png','designs/adm2.png','designs/adm3.png','designs/adm4.png','designs/adm5.png','fonts/SolaimanLipi.ttf','fonts/nf1.woff','fonts/nf2.woff','fonts/nf3.woff','fonts/nf4.woff','fonts/nf5.woff','fonts/nf6.woff','fonts/nf7.woff','fonts/nf8.woff','fonts/nf9.woff','fonts/nf10.woff','fonts/nf11.woff','fonts/nf12.woff','fonts/nf13.woff'];
+/* কোড ফাইল: সেভ করা কপি থেকে সাথে সাথে খোলে, পেছনে নতুন কপি নামে; আপডেট দেখা যায় পরের বার খুললে */
 const SHELL=new Set(['./','index.html','idcard.js','saas.js','ui.js','inst.js','portal.js','qpaper.js','qpaper.html','ui.css','portal.css','manifest.json']);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
@@ -10,12 +10,10 @@ if(u.origin!=location.origin&&!/^(fonts\.|cdnjs\.cloudflare\.com$)/.test(u.hostn
 const nav=r.mode=='navigate',root=u.pathname==new URL('./',location).pathname,name=root?'./':u.pathname.split('/').pop();
 const key=nav&&root?'./':r,isShell=nav||root||SHELL.has(name);
 if(isShell){
-/* কোড ফাইল: আগে নেটওয়ার্ক (এক রিফ্রেশেই নতুন ভার্সন); অফলাইন বা নেট খুব ধীর (৫ সেকেন্ড) হলে ক্যাশ থেকে */
+
 const net=fetch(r.url,{cache:'no-store',credentials:'same-origin'}).then(async x=>{if(x.ok){const c=await caches.open(C);await c.put(key,x.clone())}return x}).catch(()=>null);
 e.waitUntil(net);
-e.respondWith(caches.match(key,{ignoreSearch:true}).then(hit=>{
-if(!hit)return net.then(x=>x||caches.match('./')).then(x=>x||new Response('',{status:504}));
-return Promise.race([net,new Promise(ok=>setTimeout(ok,5000,null))]).then(x=>x&&x.ok?x:hit)}));
+e.respondWith(caches.match(key,{ignoreSearch:true}).then(hit=>hit||net.then(x=>x||caches.match('./')).then(x=>x||new Response('',{status:504}))));
 return;
 }
 /* স্থির ফাইল (ছবি/ফন্ট): আগে ক্যাশ (সাথে সাথে খোলে), পেছনে নেটওয়ার্ক থেকে নতুন কপি এনে ক্যাশ হালনাগাদ */

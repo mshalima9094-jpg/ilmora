@@ -70,7 +70,7 @@
   /* টানা মাসগুলো সংক্ষেপে: "জানুয়ারি থেকে এপ্রিল ২০২৬" */
   const rcMonths = arr => {
     const u = [...new Set(arr.filter(x => /^\d{4}-\d{2}$/.test(x)))].sort(), out = [];
-    const idx = m => +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1), nm = m => new Date(m + '-01').toLocaleDateString('bn-BD', { month: 'long' }), yy = m => String(m.slice(0, 4)).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+    const idx = m => +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1), nm = m => +m.slice(0, 4) < 1900 ? HM[+m.slice(5, 7) - 1] : new Date(m + '-01').toLocaleDateString('bn-BD', { month: 'long' }), yy = m => String(m.slice(0, 4)).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
     let i = 0;
     while (i < u.length) {
       let j = i; while (j + 1 < u.length && idx(u[j + 1]) === idx(u[j]) + 1) j++;
@@ -429,7 +429,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   const mch = (P, pay) => {
     const s = P.s || {}, cm = fcm(), y = fyOf(cm), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
     (P.fees || []).forEach(t => { if ((t.ftype || 'salary') != 'salary' && t.tm && String(t.tfy) == y) TF[t.tm] = (TF[t.tm] || 0) + (+t.amt || 0) });
-    const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || fyOf(mk(t.date))) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
+    const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || fyOf(fyMk(t.date))) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
     const mcell = i => {
       const m = fyMs(y)[i], n = fyLbl(m), pd = AD[m] || 0;
       const c = !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';

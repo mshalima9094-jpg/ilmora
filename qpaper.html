@@ -43,7 +43,7 @@ textarea{min-height:76px}
 .paper{background:#fff;color:#000;font-family:"SolaimanLipi","Noto Serif Bengali","Noto Sans Bengali",serif;box-shadow:0 4px 18px rgba(0,0,0,.18);transform-origin:top left}
 .pc{text-align:center}
 .ptm{display:flex;justify-content:space-between;border-bottom:1.5px solid #000;padding:4px 0;margin-top:4px;font-weight:600}
-.pq{margin:0;display:flex;justify-content:space-between;gap:10px}
+.pq{margin:0;display:flow-root}.pm{float:inline-end;margin-inline-start:10px}
 .psec{text-align:center;font-weight:700;border-bottom:1px solid #000;margin:10px 0 4px}
 .po{display:grid;grid-template-columns:1fr 1fr;margin:2px 0 4px 22px;gap:0 12px}
 .gal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
@@ -94,16 +94,17 @@ function mk(_,lay,info,qs){
  const l={...D.lay,...lay},g=geo(l),I={...D.info,...info},[w0,h0]=PG[g.pg],[w,h]=g.or==="l"?[h0,w0]:[w0,h0],rtl=S.lang==="ar"||S.lang==="ur",mg=l.gap/2,two=g.cl==2;let n=0,sn=0;
  const R=x=>x.h?x.text:esc(x.text),mm=x=>x.m?"["+esc(x.m)+"]":"";
  const st=x=>`${x.f?`font-family:'${x.f}',serif;`:""}${x.fs?`font-size:${x.fs}px;`:""}${x.rtl?"direction:rtl;text-align:right;":""}`,dr=x=>x.rtl?'dir="rtl"':"";
+ const wide=x=>x.rtl||/text-align|align=/.test(x.text||"");
  const body=qs.map(x=>{
   if(x.t==="sec")return`<div class="psec" style="${l.su?"":"border:0;"}${st(x)}" ${dr(x)}>${R(x)}</div>`;
   if(x.t==="pass")return`<div style="margin:${mg}px 0;${x.bd?"border:1px solid #000;padding:4px 8px;":""}text-align:justify;${st(x)}" ${dr(x)}>${R(x)}</div>`;
-  if(x.t==="sub"){sn++;return`<div class="pq" style="margin:${mg}px 0 ${mg}px 22px"><div style="${st(x)}" ${dr(x)}>${L[(sn-1)%4]}) ${R(x)}</div><div>${mm(x)}</div></div>`}
+  if(x.t==="sub"){sn++;return`<div class="pq" style="margin:${mg}px 0 ${mg}px 22px"><span class="pm">${mm(x)}</span>${wide(x)?`<div>${L[(sn-1)%4]})</div><div style="clear:both;${st(x)}" ${dr(x)}>${R(x)}</div>`:`<span style="${st(x)}">${L[(sn-1)%4]}) ${R(x)}</span>`}</div>`}
   if(x.t==="words")return`<div class="po" style="margin:${mg}px 0 ${mg}px 4px;grid-template-columns:1fr 1fr 1fr;${st(x)}" ${dr(x)}>${R(x).replace(/<\/(div|p)>/g,"<br>").replace(/<(div|p)[^>]*>/g,"").split("<br>").filter(t=>t.trim()).map((t,j)=>`<div>${bn(j+1)}. ${t}</div>`).join("")}</div>`;
   if(x.t==="table")return`<table style="width:100%;border-collapse:collapse;margin:${mg}px 0">${x.d.map((r,y)=>`<tr>${r.map(c=>`<td style="border:1px solid #000;padding:3px 6px;text-align:center;${x.hd&&!y?"font-weight:700":""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
   if(x.t==="img")return`<div style="display:flex;justify-content:${{left:"flex-start",center:"center",right:"flex-end"}[x.al||"center"]};gap:10px;margin:${mg}px 0;break-inside:avoid">${x.im.map(m=>`<div style="width:${x.w}%;text-align:center"><img src="${m.src}" style="width:100%">${m.cap?`<div style="font-size:12px">${esc(m.cap)}</div>`:""}</div>`).join("")}</div>`;
   n++;sn=0;
   const o=(x.t==="mcq"||x.t==="tick")?`<div class="po">${x.o.map((v,j)=>`<div>${x.t==="tick"?"☐ ":L[j]+") "}${esc(v)}</div>`).join("")}</div>`:"";
-  return`<div class="pq" style="margin:${mg}px 0"><div><b>${bn(n)}নং প্রশ্ন:</b> ${x.rtl?`<div style="${st(x)}" dir="rtl">${R(x)}</div>`:`<span style="${st(x)}">${R(x)}</span>`}${o}</div><div>${mm(x)}</div></div>`}).join("");
+  return`<div class="pq" style="margin:${mg}px 0"><span class="pm">${mm(x)}</span><b>${bn(n)}নং প্রশ্ন:</b> ${wide(x)?`<div style="clear:both;${st(x)}" ${dr(x)}>${R(x)}</div>`:`<span style="${st(x)}">${R(x)}</span>`}${o}</div>`}).join("");
  const inner=`<div class="pc" style="font-size:${l.name}px;font-weight:700">${esc(I.name)}</div>${l.sa&&I.addr?`<div class="pc" style="font-size:${l.addr}px">${esc(I.addr)}</div>`:""}
  <div class="pc" style="font-size:${l.exam}px;font-weight:700">${esc(I.exam)}</div><div class="pc" style="font-size:${l.subj}px"><b>জামাত:</b> ${esc(I.cls)} &nbsp; <b>বিষয়:</b> ${esc(I.subj)}</div>${I.extra?`<div class="pc">${esc(I.extra)}</div>`:""}
  <div class="ptm" style="font-size:${l.time}px;margin-top:${4+l.hg}px;margin-bottom:${l.tg}px;border-bottom:${l.tl?"1.5px solid #000":"0"}"><span>সময়: ${esc(I.time)}</span><span>পূর্ণমান: ${esc(I.marks)}</span></div>
