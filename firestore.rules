@@ -22,7 +22,8 @@ service cloud.firestore {
 
     // ---------- সাধারণ ফাংশন ----------
     // signedIn = লগইন + Gmail যাচাই সম্পন্ন (ID token-এর email_verified দাবি)
-    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    // যাচাইকরণ ইমেইল বন্ধ: ইমেইলসহ লগইনই যথেষ্ট (শিক্ষার্থী/অভ্যন্তরীণ অ্যাডমিন ঠিকানা বাদে)
+    function signedIn() { return request.auth != null && request.auth.token.email != null && !stuAcct() && !admAcct(); }
     function me() { return request.auth.uid; }
     function isSA() {
       return signedIn() && exists(/databases/$(database)/documents/superAdmins/$(me()));

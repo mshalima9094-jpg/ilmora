@@ -107,18 +107,18 @@ const ctxSave = () => { if (CTX && CTX.demo) return; if (CTX) ls.s(CKEY, JSON.st
 const staff = () => CTX && !CTX.none && (CTX.sa || ['admin', 'accountant', 'teacher'].includes(CTX.role));
 const isExp = () => !!(TM && TM.exp > 0 && now() > TM.exp && !(CTX && CTX.sa));
 const DEFPLANS = [
-  { id: 'basic', name: 'বেসিক', price: 150, maxStudents: 100, maxUsers: 3, portal: false, lock: ['canteen', 'report'], order: 1, note: 'ছোট মাদরাসা / মক্তবের জন্য',
+  { id: 'basic', name: 'স্টার্টার (Starter)', price: 990, maxStudents: 100, maxUsers: 3, portal: false, lock: ['canteen', 'report'], order: 1, note: 'ছোট মাদরাসা / মক্তবের জন্য',
     perks: ['শিক্ষার্থী ১০০ জন পর্যন্ত', 'স্টাফ ইউজার ৩ জন (অ্যাডমিন + ২)', 'শিক্ষার্থী, শিক্ষক, হাজিরা, ফি, আয়-ব্যয়, নোটিশ, রুটিন', 'পরীক্ষা ও রেজাল্ট', 'অফলাইনে কাজ + ক্লাউড ব্যাকআপ ও সিঙ্ক'] },
-  { id: 'medium', name: 'মিডিয়াম', price: 250, maxStudents: 300, maxUsers: 10, portal: true, lock: ['canteen'], order: 2, note: 'মাঝারি আকারের মাদরাসার জন্য',
+  { id: 'medium', name: 'প্রফেশনাল (Professional)', price: 1290, maxStudents: 300, maxUsers: 10, portal: true, lock: ['canteen'], order: 2, note: 'মাঝারি আকারের মাদরাসার জন্য',
     perks: ['শিক্ষার্থী ৩০০ জন পর্যন্ত', 'স্টাফ ইউজার ১০ জন', 'বেসিকের সব সুবিধা', 'রিপোর্ট ও হিসাব', 'শিক্ষার্থী পোর্টাল (শিক্ষার্থী নিজের ফলাফল/তথ্য দেখবে)'] },
-  { id: 'super', name: 'সুপার', price: 350, maxStudents: 0, maxUsers: 0, portal: true, lock: [], order: 3, note: 'বড় প্রতিষ্ঠানের জন্য — সীমাহীন',
+  { id: 'super', name: 'প্রিমিয়াম (Premium)', price: 1490, maxStudents: 0, maxUsers: 0, portal: true, lock: [], order: 3, note: 'বড় প্রতিষ্ঠানের জন্য — সীমাহীন',
     perks: ['শিক্ষার্থী ও ইউজার সীমাহীন', 'মিডিয়ামের সব সুবিধা', 'ক্যান্টিন ব্যবস্থাপনা', 'অগ্রাধিকার সাপোর্ট'] }
 ];
 const NOPLAN = { id: 'none', name: 'নেই', price: 0, maxStudents: 0, maxUsers: 0, portal: false, lock: [], order: 0, note: '', perks: [] };
 const planOf = id => (!id || id === 'none') ? NOPLAN : ((PLANS || DEFPLANS).find(p => p.id === id)) || NOPLAN;
 async function plansLoad(force) {
   if (PLANS && !force) return PLANS;
-  try { const l = await listDocs('plans'); PLANS = l.length ? l.map(p => Object.assign(p, { id: p._id, lock: Array.isArray(p.lock) ? p.lock : [], perks: Array.isArray(p.perks) ? p.perks : [], portal: !!p.portal })).sort((a, b) => (a.order || 0) - (b.order || 0)) : DEFPLANS.slice() } catch (e) { PLANS = PLANS || DEFPLANS.slice() }
+  try { const l = await listDocs('plans'); PLANS = l.length ? l.map(p => Object.assign(p, { id: p._id, lock: Array.isArray(p.lock) ? p.lock : [], perks: Array.isArray(p.perks) ? p.perks : [], portal: !!p.portal })).map(p => { const u = ({basic:['বেসিক','স্টার্টার (Starter)',990],medium:['মিডিয়াম','প্রফেশনাল (Professional)',1290],super:['সুপার','প্রিমিয়াম (Premium)',1490]})[p.id]; return u && p.name === u[0] ? Object.assign(p, { name: u[1], price: u[2] }) : p }).sort((a, b) => (a.order || 0) - (b.order || 0)) : DEFPLANS.slice() } catch (e) { PLANS = PLANS || DEFPLANS.slice() }
   return PLANS;
 }
 
@@ -128,10 +128,6 @@ function applyCtx() {
 }
 async function loadCtx() {
   const uid_ = CC.uid, em = CC.email;
-  let ev = false;
-  if (isStuEm(em)) ev = true;                                                   // অ্যাডমিনের তৈরি শিক্ষার্থী অ্যাকাউন্ট: Gmail যাচাই লাগে না
-  else try { ev = await lookupEv(await token()) } catch (e) { if (isNet(e)) throw e; ev = false }
-  if (!ev) { CTX = { uid: uid_, em, none: 1, unv: 1 }; TM = null; return }    // Gmail যাচাই না হওয়া পর্যন্ত কিছুই খোলে না
   CC.exp = 0; ccSave(); await token();                                         // যাচাইয়ের পর নতুন টোকেন (email_verified দাবিসহ)
   const sa = isStuEm(em) ? null : await getDoc('superAdmins/' + uid_);
   if (sa) { CTX = { uid: uid_, em, sa: 1, name: sa.name || 'সুপার এডমিন', tn: '' }; TM = null; return }
@@ -152,16 +148,19 @@ async function loadCtx() {
     CTX.tns = r.filter(Boolean);
   }
 }
+// অনুমোদনের অপেক্ষায় থাকলে ১৫ সেকেন্ড পরপর দেখে; অনুমোদন হলেই অ্যাপ খুলে যায়
+setInterval(() => { if (!document.hidden && CTX && !CTX.sa && TM && TM.st === 'pending') refreshTM(); }, 15000);
 async function refreshTM() {
   if (!CTX || CTX.sa || CTX.none || !navigator.onLine || !CC.rt) return;
   try {
     const [t, m] = await Promise.all([getDoc('tenants/' + CTX.tid), getDoc('tenants/' + CTX.tid + '/members/' + CTX.uid)]);
     if (!t || !m || m.st !== 'active') { toast('আপনার অ্যাকাউন্ট বন্ধ বা সরানো হয়েছে'); return logout() }
-    const wasP = TM && TM.st !== 'active';
+    const wasP = TM && TM.st !== 'active', oldPlan = TM && TM.plan;
     TM = { id: CTX.tid, name: t.name, st: t.status, plan: t.plan || 'none', exp: t.expiresAt || 0, own: t.ownerUid };
     if (m.role !== CTX.role) CTX.role = m.role; if (m.role === 'student') { CTX.sids = memSids(m); if (!CTX.sids.includes(CTX.sid)) CTX.sid = CTX.sids[0] || '' } else { CTX.sids = []; CTX.sid = '' }
     CTX.mc = !!m.mc; CTX.vf = !!m.vf; CTX.name = m.name || CTX.name; ctxSave();
-    if (wasP && t.status === 'active') { applyCtx(); }
+    if (!wasP && oldPlan !== TM.plan) { await plansLoad(true); render(); toast('প্যাকেজ হালনাগাদ হয়েছে: ' + planOf(TM.plan).name) }
+    if (wasP && t.status === 'active') { applyCtx(); page = 'dash'; render(); toast('অ্যাকাউন্ট চালু হয়েছে'); setTimeout(() => sync('connect'), 100); }
   } catch (e) { if (/PERMISSION/.test(String(e.message))) { /* সদস্যপদ বাতিল */ } }
 }
 /* একই অভিভাবকের একাধিক সন্তান: সদস্য-ডকুমেন্টে মূল sid + অতিরিক্ত sids[] ; সক্রিয় সন্তান CTX.sid-এ থাকে */
@@ -298,7 +297,7 @@ function regUI() {
   const hasLeg = !REG.sa && (() => { const o = jp(ls.g(K0), null); return o && ((o.students || []).length || (o.teachers || []).length || (o.tx || []).length) })();
   const o = document.createElement('div'); o.className = 'md';
   o.innerHTML = `<div class="tb"><b style="font-size:18px">🏫 নতুন মাদরাসা নিবন্ধন</b><button class="btn s o" onclick="this.parentNode.parentNode.remove()">✕ বন্ধ</button></div>
-  <p class="em" style="text-align:left">Gmail দিয়ে নিবন্ধন করুন। Gmail যাচাই করার পর মাসিক প্যাকেজের পেমেন্ট পাতা আসবে; পেমেন্ট নিশ্চিত হলে অ্যাপ চালু হবে। ${hasLeg ? '<b>এই ফোনের পুরোনো তথ্য নিরাপদে সাথে যাবে; কিছু মুছবে না।</b>' : ''}</p>
+  <p class="em" style="text-align:left">Gmail দিয়ে নিবন্ধন করুন। নিবন্ধন করলেই প্যাকেজের পেমেন্ট পাতা আসবে; পেমেন্ট নিশ্চিত হলে অ্যাপ চালু হবে। ${hasLeg ? '<b>এই ফোনের পুরোনো তথ্য নিরাপদে সাথে যাবে; কিছু মুছবে না।</b>' : ''}</p>
   <form onsubmit="return FBX.register(event)">${inp('মাদরাসার নাম', 'name', 'required')}${inp('অ্যাডমিনের নাম', 'an', 'required')}${inp('Gmail ঠিকানা (লগইন আইডি)', 'em', 'required type="email" inputmode="email" autocomplete="username"')}
   <label>পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label>
   ${hasLeg ? '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="leg" value="1" checked style="width:auto"> এই ফোনের পুরোনো তথ্য সাথে নিন</label>' : ''}
@@ -314,10 +313,9 @@ async function register(e) {
   if (b) b.disabled = true;
   try {
     await auth('signUp', em, pw);
-    try { await oob('VERIFY_EMAIL', { idToken: await token() }) } catch (y) { }       // না গেলে যাচাই-পাতা থেকে আবার পাঠানো যাবে
     ls.s(REGK, JSON.stringify({ uid: CC.uid, name: String(d.name).trim(), an: String(d.an).trim(), leg: d.leg ? '1' : '' }));
     document.querySelectorAll('.md').forEach(x => x.remove());
-    toast('নিবন্ধন সম্পন্ন — এখন Gmail যাচাই করুন');
+    toast('নিবন্ধন সম্পন্ন — প্যাকেজ বেছে পেমেন্ট করুন');
     await afterAuth(pw, em);
   } catch (x) { toast(msgOf(x)); if (b) b.disabled = false }
   return false;
@@ -674,7 +672,22 @@ function within(kind) {
   if (n >= lim) { toast('এই প্যাকেজে সর্বোচ্চ ' + bn(lim) + ' জন; প্যাকেজ আপগ্রেড করুন'); return false }
   return true;
 }
-const pageOk = p => !TM || (CTX && CTX.sa) || !(planOf(TM.plan).lock || []).includes(p);
+const planHas = (pl, p) => !(pl.lock || []).includes(p) && (p !== 'portal' || !!pl.portal);
+const pageOk = p => !TM || (CTX && CTX.sa) || TM.plan === 'none' || planHas(planOf(TM.plan), p);
+const shortPlan = n => String(n || '').replace(/\s*\(.*\)\s*$/, '');
+function lockCard(p) {
+  const cur = planOf(TM && TM.plan), up = (PLANS || DEFPLANS).filter(x => x.order > cur.order && planHas(x, p)).sort((a, b) => a.order - b.order).map(x => shortPlan(x.name));
+  const want = up.length ? up.join(' অথবা ') : 'প্রিমিয়াম', f = LOCKABLE().find(n => n[0] === p);
+  return `<div class="card" style="text-align:center;border:2px solid var(--p)"><div style="font-size:44px">🔒</div><b style="display:block;font-size:19px;margin:6px 0">${esc(want)} প্যাকেজ নিন</b><p class="em">${f ? '“' + esc(f[1]) + '” ' : 'এই '}ফিচারটি আপনার বর্তমান প্যাকেজে (${esc(shortPlan(cur.name))}) নেই।</p>${CTX && CTX.role === 'admin' ? '<button class="btn" onclick="nav(\'setup\')">💎 প্যাকেজ আপগ্রেড করুন</button>' : '<p class="em">মাদরাসার অ্যাডমিনকে প্যাকেজ আপগ্রেড করতে বলুন।</p>'}</div>`;
+}
+function saGive(id) {
+  const t = SAD.T.find(x => x.id === id), top = (PLANS || DEFPLANS).filter(x => x.price > 0).sort((a, b) => b.order - a.order)[0];
+  if (!saOk() || !t || !top) return;
+  if (!confirm('“' + t.name + '”-কে ' + top.name + ' প্যাকেজ দেবেন?')) return;
+  const o = { plan: top.id };
+  if (t.status === 'pending') { o.status = 'active'; o.expiresAt = 0 } else if (t.expiresAt && t.expiresAt < now()) o.expiresAt = 0;
+  saSet(id, o).then(() => { const n = SAD.T.find(x => x.id === id); if (n && n.plan === top.id) toast(shortPlan(top.name) + ' প্যাকেজ দেওয়া হয়েছে') });
+}
 const mPath = (t, u) => 'tenants/' + t + '/members/' + u;
 async function makeUser(tid, o) {      // Auth অ্যাকাউন্ট (আসল Gmail) + member + utn; ব্যর্থ হলে রোলব্যাক
   const em = emKey(o.em); if (!emOk(em)) throw new Error(EMMSG);
@@ -683,7 +696,7 @@ async function makeUser(tid, o) {      // Auth অ্যাকাউন্ট (�
     await setDoc(mPath(tid, a.uid), { role: o.role, name: o.name, em, st: o.st || 'active', sid: o.role === 'student' ? (o.sid || '') : '', mc: o.mc !== false, at: now() });
     await setDoc('utn/' + a.uid, { t: tid });
   } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid) } catch (y) { } await rawDelete(a.tok); throw x }
-  try { await fr(IDT + 'sendOobCode?key=' + CC.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: a.tok }) }) } catch (y) { }
+  
   return { uid: a.uid, em };
 }
 async function makeAdm(tid, o) {        // সুপার অ্যাডমিনের তৈরি মাদরাসা-অ্যাডমিন: Gmail + পাসওয়ার্ড, কোনো যাচাই-মেইল ছাড়া সরাসরি চালু
@@ -858,7 +871,7 @@ async function saLoad() {
 }
 const stBadge = s => s === 'pending' ? '<span class="rd">পেমেন্টের অপেক্ষায়</span>' : s === 'suspended' ? '<span class="rd">বন্ধ</span>' : 'সক্রিয়';
 async function saSet(id, o, mask) { if (!saOk()) return; try { await setDoc('tenants/' + id, o, mask || Object.keys(o)); await saLoad() } catch (e) { toast(msgOf(e)) } }
-const saApprove = id => { const t = SAD.T.find(x => x.id === id); saSet(id, { status: 'active', plan: t && t.plan && t.plan !== 'none' ? t.plan : 'basic', expiresAt: now() + 30 * 864e5 }) };
+const saApprove = id => { const t = SAD.T.find(x => x.id === id); saSet(id, { status: 'active', plan: t && t.plan && t.plan !== 'none' ? t.plan : 'basic', expiresAt: 0 }) };
 const saTog = id => { const t = SAD.T.find(x => x.id === id); if (t) saSet(id, { status: t.status === 'suspended' ? 'active' : 'suspended' }) };
 const saPlan = (id, v) => saSet(id, { plan: v });
 function saExt(id, days) { const t = SAD.T.find(x => x.id === id); if (!t) return; const base = Math.max(now(), t.expiresAt || 0); saSet(id, { expiresAt: days ? base + days * 864e5 : 0 }) }
@@ -915,9 +928,9 @@ async function saNew(e) {
   if (pw.length < 8 || pwWeak(pw)) return toast(PWMSG), false;
   if (b) b.disabled = true; const tid = 'm' + uid();
   try {
-    await setDoc('tenants/' + tid, { name: String(d.name).trim(), status: 'active', plan: d.plan || 'basic', expiresAt: now() + 30 * 864e5, ownerUid: CTX.uid, createdAt: now() });
+    await setDoc('tenants/' + tid, { name: String(d.name).trim(), status: 'active', plan: d.plan || 'basic', expiresAt: 0, ownerUid: CTX.uid, createdAt: now() });
     try { await makeAdm(tid, { em, name: String(d.an).trim(), pw, mc: true }) } catch (x) { await delDoc('tenants/' + tid); throw x }
-    toast('মাদরাসার একাউন্ট তৈরি হয়েছে — পেমেন্ট ও ভেরিফিকেশন ছাড়াই চালু (৩০ দিন)'); e.target.reset(); await saLoad();
+    toast('মাদরাসার একাউন্ট তৈরি হয়েছে — পেমেন্ট ও ভেরিফিকেশন ছাড়াই চালু (মেয়াদ সীমাহীন)'); e.target.reset(); await saLoad();
   } catch (x) { toast(msgOf(x)) }
   if (b) b.disabled = false; return false;
 }
@@ -965,16 +978,19 @@ async function payOk(id, yes) {
   try {
     const writes = [];
     if (yes && t) {
-      const o = { plan: p.plan, expiresAt: Math.max(now(), t.expiresAt || 0) + 30 * 864e5 };
+      const o = { plan: p.plan, expiresAt: 0 };
       if (t.status === 'pending') o.status = 'active';          // প্রথম পেমেন্ট নিশ্চিত হলে অ্যাপ চালু
       writes.push({ update: { name: docName('tenants/' + t.id), fields: toF(o) }, updateMask: { fieldPaths: Object.keys(o) } });
     }
     writes.push({ update: { name: docName('payments/' + id), fields: toF({ st: yes ? 'approved' : 'rejected' }) }, updateMask: { fieldPaths: ['st'] } });
     await commit(writes);     // মেয়াদ বাড়ানো ও স্ট্যাটাস বদল — একই ব্যাচে, তাই আংশিক প্রয়োগ/ডাবল-অ্যাড হবে না
-    toast(yes ? 'পেমেন্ট অনুমোদিত — ৩০ দিন যুক্ত হয়েছে' : 'প্রত্যাখ্যাত'); await saLoad();
+    toast(yes ? 'পেমেন্ট অনুমোদিত' : 'প্রত্যাখ্যাত'); await saLoad();
   } catch (e) { toast(msgOf(e)) }
 }
-const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup', 'settings', 'notifs', 'homework', 'donate'].includes(n[0]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা
+const LOCKABLE = () => NAV.filter(n => !['sa', 'dash', 'setup', 'settings', 'notifs', 'homework', 'donate'].includes(n[0])).concat(SUBF(), ATT.map(x => ['at_' + x[0], x[2], x[1]]));   // প্যাকেজে চালু/বন্ধ করা যায় এমন পাতা ও ভেতরের ফিচার
+const SUBF = () => [['ex_card', 'রেজাল্ট কার্ড', '🧾'], ['ex_adm', 'প্রবেশপত্র', '🎫'], ['ex_seat', 'সিট বন্টন', '🪑'], ['ex_rep', 'পরীক্ষার রিপোর্ট ও পরিসংখ্যান', '📈'], ['ex_pub', 'ফলাফল প্রকাশ', '📢']];
+/* প্যাকেজ বাছাই পাতায় ঐ প্যাকেজের চালু ফিচার, আইকনসহ */
+const planFeats = p => LOCKABLE().filter(n => !(p.lock || []).includes(n[0]) && (n[0] !== 'portal' || p.portal)).map(n => `<div style="display:flex;gap:8px;margin:4px 0"><span>✅</span><span>${esc(n[2])} ${esc(n[1])}</span></div>`).join('')
 async function planSave(e) {
   e.preventDefault(); if (!saOk()) return false;
   const f = e.target, d = Object.fromEntries(new FormData(f)), id = String(d.id || '').trim().toLowerCase();
@@ -999,7 +1015,7 @@ async function platSave(e) {
 }
 const planForm = p => {
   const isNew = !p.id, lk = p.lock || [];
-  return `<form onsubmit="return FBX.planSave(event)" style="border-top:1px solid var(--b);padding-top:10px;margin-top:10px">${isNew ? '' : `<div class="row"><b style="font-size:17px">${esc(p.name)}</b><b>${tk(p.price)}/মাস</b></div>`}<div class="fg">${inp('আইডি (ইংরেজি)', 'id', `required value="${esc(p.id || '')}" ${p.id ? 'readonly' : ''}`)}${inp('নাম', 'name', `required value="${esc(p.name || '')}"`)}${inp('মাসিক মূল্য (৳)', 'price', `required inputmode="numeric" value="${p.price || 0}"`)}${inp('সর্বোচ্চ শিক্ষার্থী (০=সীমাহীন)', 'ms', `inputmode="numeric" value="${p.maxStudents || 0}"`)}${inp('সর্বোচ্চ ইউজার (০=সীমাহীন)', 'mu', `inputmode="numeric" value="${p.maxUsers || 0}"`)}${inp('ক্রম', 'ord', `inputmode="numeric" value="${p.order || 9}"`)}</div>
+  return `<form onsubmit="return FBX.planSave(event)" style="border-top:1px solid var(--b);padding-top:10px;margin-top:10px">${isNew ? '' : `<div class="row"><b style="font-size:17px">${esc(p.name)}</b><b>${tk(p.price)}</b></div>`}<div class="fg">${inp('আইডি (ইংরেজি)', 'id', `required value="${esc(p.id || '')}" ${p.id ? 'readonly' : ''}`)}${inp('নাম', 'name', `required value="${esc(p.name || '')}"`)}${inp('মূল্য (৳)', 'price', `required inputmode="numeric" value="${p.price || 0}"`)}${inp('সর্বোচ্চ শিক্ষার্থী (০=সীমাহীন)', 'ms', `inputmode="numeric" value="${p.maxStudents || 0}"`)}${inp('সর্বোচ্চ ইউজার (০=সীমাহীন)', 'mu', `inputmode="numeric" value="${p.maxUsers || 0}"`)}${inp('ক্রম', 'ord', `inputmode="numeric" value="${p.order || 9}"`)}</div>
   <div style="margin-top:8px"><b style="font-size:14px">✅ চালু ফিচার <small style="font-weight:400;color:var(--m)">(টিক দেওয়া পাতা এই প্যাকেজে পাওয়া যাবে)</small></b>${LOCKABLE().map(n => `<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="pg" value="${esc(n[0])}" ${isNew || !lk.includes(n[0]) ? 'checked' : ''} style="width:auto;margin:0"> ${esc(n[2])} ${esc(n[1])}</label>`).join('')}</div>
   <label>শিক্ষার্থী পোর্টাল<select name="portal"><option value="1" ${p.portal ? 'selected' : ''}>আছে</option><option value="0" ${p.portal ? '' : 'selected'}>নেই</option></select></label>
   <label>সুবিধার তালিকা — পেমেন্ট পাতায় যা দেখাবে (প্রতি লাইনে একটি)<textarea name="perks" rows="5">${esc((p.perks || []).join('\n'))}</textarea></label>${inp('মন্তব্য (প্যাকেজের নিচে ছোট লেখা)', 'note', `value="${esc(p.note || '')}"`)}
@@ -1015,10 +1031,10 @@ PG.sa = () => {
   const head = SAD.err ? `<div class="card"><b class="rd">লোড হয়নি:</b> ${esc(SAD.err)} <button class="btn s o" onclick="FBX.saLoad()">আবার</button></div>` : !SAD.ok ? '<div class="card"><p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p></div>' : '';
   let body = '';
   if (tab === 'req') {
-    body = `<div class="card"${SAD.pay.length ? ' style="border:2px solid var(--p)"' : ''}><b>💳 পেমেন্ট অনুরোধ (${bn(SAD.pay.length)})</b><p class="em" style="text-align:left">শুধু যারা পেমেন্ট জমা দিয়েছেন তাদের অনুরোধই এখানে আসে। বিকাশ/নগদ/রকেটের অ্যাপে TrxID ও টাকা মিলিয়ে অনুমোদন দিন; অনুমোদনে ৩০ দিন যুক্ত হয়।</p>${SAD.pay.map(p => { const t = T.find(x => x.id === p.t), pr = planOf(p.plan).price; return `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(t ? t.name : 'মুছে ফেলা মাদরাসা')}</b><small>${esc(planOf(p.plan).name)} · ${tk(p.amt)} · ${esc(p.method)} · TrxID ${esc(p.trx)} · ${esc(p.from)} · ${dt(p.at)}</small>${pr && p.amt !== pr ? `<small class="rd">⚠ প্যাকেজের বর্তমান মূল্য ${tk(pr)}; পাঠানো টাকা মিলিয়ে দেখুন</small>` : ''}</div><div class="r" style="gap:6px">${t ? `<button class="btn s" onclick="FBX.payOk('${jx(p.id)}',1)">অনুমোদন</button>` : ''}<button class="x" onclick="FBX.payOk('${jx(p.id)}',0)">বাতিল</button></div></div>` }).join('') || '<p class="em">কোনো পেমেন্ট অনুরোধ নেই</p>'}</div>`;
+    body = `<div class="card"${SAD.pay.length ? ' style="border:2px solid var(--p)"' : ''}><b>💳 পেমেন্ট অনুরোধ (${bn(SAD.pay.length)})</b><p class="em" style="text-align:left">শুধু যারা পেমেন্ট জমা দিয়েছেন তাদের অনুরোধই এখানে আসে। বিকাশ/নগদ/রকেটের অ্যাপে TrxID ও টাকা মিলিয়ে অনুমোদন দিন; অনুমোদনে মেয়াদ সীমাহীন হয়।</p>${SAD.pay.map(p => { const t = T.find(x => x.id === p.t), pr = planOf(p.plan).price; return `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(t ? t.name : 'মুছে ফেলা মাদরাসা')}</b><small>${esc(planOf(p.plan).name)} · ${tk(p.amt)} · ${esc(p.method)} · TrxID ${esc(p.trx)} · ${esc(p.from)} · ${dt(p.at)}</small>${pr && p.amt !== pr ? `<small class="rd">⚠ প্যাকেজের বর্তমান মূল্য ${tk(pr)}; পাঠানো টাকা মিলিয়ে দেখুন</small>` : ''}</div><div class="r" style="gap:6px">${t ? `<button class="btn s" onclick="FBX.payOk('${jx(p.id)}',1)">অনুমোদন</button>` : ''}<button class="x" onclick="FBX.payOk('${jx(p.id)}',0)">বাতিল</button></div></div>` }).join('') || '<p class="em">কোনো পেমেন্ট অনুরোধ নেই</p>'}</div>`;
   } else if (tab === 'mad') {
     body = `<div class="card"><details><summary>＋ নতুন মাদরাসার একাউন্ট তৈরি</summary><form onsubmit="return FBX.saNew(event)">${inp('মাদরাসার নাম', 'name', 'required')}${inp('অ্যাডমিনের নাম', 'an', 'required')}${inp('অ্যাডমিনের Gmail (লগইন আইডি)', 'em', 'required type="email" inputmode="email"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label><label>প্যাকেজ<select name="plan">${pl.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label><p class="em" style="text-align:left">এখান থেকে তৈরি অ্যাকাউন্টে পেমেন্ট ও Gmail ভেরিফিকেশন লাগে না; গ্রাহক সরাসরি এই Gmail ও পাসওয়ার্ড দিয়ে ঢুকতে পারবেন।</p><button class="btn">একাউন্ট তৈরি করুন</button></form></details></div>
-  <div class="card"><b>🏫 মাদরাসার একাউন্টসমূহ (${bn(vis.length)})</b>${vis.map(t => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(t.name)}</b><small>${stBadge(t.status)} · প্যাকেজ: ${esc(planOf(t.plan).name)} · মেয়াদ: ${t.expiresAt ? dt(t.expiresAt) + (t.expiresAt < now() ? ' <span class="rd">(শেষ)</span>' : '') : 'মেয়াদহীন'}</small></div><div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s" onclick="FBX.saEnter('${jx(t.id)}')">প্রবেশ</button><select onchange="FBX.saPlan('${jx(t.id)}',this.value)" style="width:auto">${pl.map(p => `<option value="${esc(p.id)}" ${p.id === t.plan ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',30)">+১ মাস</button><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',365)">+১ বছর</button><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',0)">মেয়াদহীন</button>${t.status === 'pending' ? '' : `<button class="btn s o" onclick="FBX.saTog('${jx(t.id)}')">${t.status === 'suspended' ? 'চালু করুন' : 'বন্ধ করুন'}</button>`}<button class="btn s o" onclick="FBX.saReset('${jx(t.id)}')">অ্যাডমিন পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.saLinkUI('${jx(t.id)}')">🔗 অ্যাডমিন যুক্ত করুন</button><button class="x" onclick="if(!this.dataset.s){this.dataset.s=1;this.textContent='নিশ্চিত? ক্লাউডের সব তথ্য মুছবে';return}FBX.saDel('${jx(t.id)}')">🗑 মুছুন</button></div></div>`).join('') || '<p class="em">কোনো একাউন্ট নেই</p>'}${hid ? `<p class="em" style="text-align:left">পেমেন্ট জমা না দেওয়া ${bn(hid)}টি অসম্পূর্ণ নিবন্ধন তালিকায় দেখানো হচ্ছে না। <button class="btn s o" onclick="FBX.saClean()">এগুলো মুছে ফেলুন</button></p>` : ''}</div>`;
+  <div class="card"><b>🏫 মাদরাসার একাউন্টসমূহ (${bn(vis.length)})</b>${vis.map(t => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>${esc(t.name)}</b><small>${stBadge(t.status)} · প্যাকেজ: ${esc(planOf(t.plan).name)} · মেয়াদ: ${t.expiresAt ? dt(t.expiresAt) + (t.expiresAt < now() ? ' <span class="rd">(শেষ)</span>' : '') : 'সীমাহীন'}</small></div><div class="r" style="gap:6px;flex-wrap:wrap"><button class="btn s" onclick="FBX.saEnter('${jx(t.id)}')">প্রবেশ</button><button class="btn s" ${planOf(t.plan).order >= Math.max(...pl.map(x => x.order)) ? 'disabled' : ''} onclick="FBX.saGive('${jx(t.id)}')">⭐ প্রিমিয়াম দিন</button><select aria-label="প্যাকেজ বদলান" onchange="FBX.saPlan('${jx(t.id)}',this.value)" style="width:auto">${pl.map(p => `<option value="${esc(p.id)}" ${p.id === t.plan ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',30)">+১ মাস</button><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',365)">+১ বছর</button><button class="btn s o" onclick="FBX.saExt('${jx(t.id)}',0)">সীমাহীন</button>${t.status === 'pending' ? '' : `<button class="btn s o" onclick="FBX.saTog('${jx(t.id)}')">${t.status === 'suspended' ? 'চালু করুন' : 'বন্ধ করুন'}</button>`}<button class="btn s o" onclick="FBX.saReset('${jx(t.id)}')">অ্যাডমিন পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.saLinkUI('${jx(t.id)}')">🔗 অ্যাডমিন যুক্ত করুন</button><button class="x" onclick="if(!this.dataset.s){this.dataset.s=1;this.textContent='নিশ্চিত? ক্লাউডের সব তথ্য মুছবে';return}FBX.saDel('${jx(t.id)}')">🗑 মুছুন</button></div></div>`).join('') || '<p class="em">কোনো একাউন্ট নেই</p>'}${hid ? `<p class="em" style="text-align:left">পেমেন্ট জমা না দেওয়া ${bn(hid)}টি অসম্পূর্ণ নিবন্ধন তালিকায় দেখানো হচ্ছে না। <button class="btn s o" onclick="FBX.saClean()">এগুলো মুছে ফেলুন</button></p>` : ''}</div>`;
   } else if (tab === 'pkg') {
     body = `<div class="card"><b>📦 প্যাকেজ — মূল্য ও সুবিধা</b><p class="em" style="text-align:left">মূল্য, সীমা, চালু ফিচার ও সুবিধার তালিকা যেকোনো সময় বদলানো যায়। সংরক্ষণ করলে সব মাদরাসার পেমেন্ট পাতায় নতুন মূল্য/সুবিধা দেখাবে; ফিচার বদল চালু মাদরাসাগুলোতেও কার্যকর হবে।</p>${pl.map(planForm).join('')}<details style="margin-top:12px"><summary>＋ নতুন প্যাকেজ</summary>${planForm({})}</details></div>`;
   } else {
@@ -1044,7 +1060,7 @@ function subCard() {
   if (!TM || !CTX || CTX.none || (CTX.sa && !TN) || CTX.role === 'student') return '';
   if (PAYS === null && CTX.role === 'admin' && navigator.onLine) { PAYS = []; payLoad() }
   const p = planOf(TM.plan), pt = bdPlat(), pl = (PLANS || DEFPLANS).filter(x => x.price > 0);
-  return `<div class="card"><b>💎 সাবস্ক্রিপশন</b><div class="row"><span>প্যাকেজ</span><b>${esc(p.name)}${p.price ? ' · ' + tk(p.price) + '/মাস' : ''}</b></div><div class="row"><span>মেয়াদ</span><b class="${isExp() ? 'rd' : ''}">${TM.exp ? dt(TM.exp) + (isExp() ? ' (শেষ)' : '') : 'মেয়াদহীন'}</b></div><div class="row"><span>শিক্ষার্থী সীমা</span><b>${p.maxStudents ? bn((S.students || []).length) + '/' + bn(p.maxStudents) : 'সীমাহীন'}</b></div><div class="row"><span>ইউজার সীমা</span><b>${p.maxUsers ? bn((MEM || []).length) + '/' + bn(p.maxUsers) : 'সীমাহীন'}</b></div>
+  return `<div class="card"><b>💎 সাবস্ক্রিপশন</b><div class="row"><span>প্যাকেজ</span><b>${esc(p.name)}${p.price ? ' · ' + tk(p.price) : ''}</b></div><div class="row"><span>মেয়াদ</span><b class="${isExp() ? 'rd' : ''}">${TM.exp ? dt(TM.exp) + (isExp() ? ' (শেষ)' : '') : 'সীমাহীন'}</b></div><div class="row"><span>শিক্ষার্থী সীমা</span><b>${p.maxStudents ? bn((S.students || []).length) + '/' + bn(p.maxStudents) : 'সীমাহীন'}</b></div><div class="row"><span>ইউজার সীমা</span><b>${p.maxUsers ? bn((MEM || []).length) + '/' + bn(p.maxUsers) : 'সীমাহীন'}</b></div>
   ${CTX.role === 'admin' ? `<details style="margin-top:8px"><summary>প্যাকেজ নবায়ন / আপগ্রেড</summary><p class="em" style="text-align:left">বিকাশ ${pnum(pt.bkash)} · নগদ ${pnum(pt.nagad)} · রকেট ${pnum(pt.rocket)} (পার্সোনাল, Send Money)। টাকা পাঠিয়ে নিচের ফর্ম পূরণ করুন।</p><form onsubmit="return FBX.payReq(event)"><label>প্যাকেজ<select name="plan">${pl.map(x => `<option value="${esc(x.id)}">${esc(x.name)} — ${tk(x.price)}</option>`).join('')}</select></label>${sel('মাধ্যম', 'method', ['বিকাশ', 'নগদ', 'রকেট'])}${inp('ট্রানজ্যাকশন আইডি', 'trx', 'required')}${inp('যে নম্বর থেকে পাঠিয়েছেন', 'from', 'required inputmode="tel"')}<button class="btn">অনুরোধ পাঠান</button></form>${(PAYS || []).map(x => `<div class="row"><span>${dt(x.at)} · ${esc(planOf(x.plan).name)}</span><b>${x.st === 'approved' ? 'অনুমোদিত' : x.st === 'rejected' ? 'বাতিল' : 'অপেক্ষমাণ'}</b></div>`).join('')}</details>` : ''}</div>`;
 }
 
@@ -1067,8 +1083,8 @@ const gcard = (t, h) => `<div class="card" style="max-width:520px;margin:24px au
 let PLATTRY = 0;
 function payGate(kind) {
   const out = '<div class="f2" style="margin-top:12px">' + tnBtn() + '<button class="btn" style="background:var(--r)" onclick="logout()">লগআউট</button></div>';
-  const title = kind === 'exp' ? '⏰ সাবস্ক্রিপশনের মেয়াদ শেষ' : '💳 মাসিক প্যাকেজ বেছে নিন';
-  if (CTX.role !== 'admin') return gcard(title, `<p class="em" style="text-align:left"><b>${esc(TM.name)}</b>-এর সাবস্ক্রিপশন এখন চালু নেই। মাদরাসার অ্যাডমিনকে মাসিক পেমেন্ট সম্পন্ন করতে বলুন।</p><button class="btn" onclick="FBX.connect().then(()=>render())">⟳ আবার দেখুন</button>${out}`);
+  const title = kind === 'exp' ? '⏰ সাবস্ক্রিপশনের মেয়াদ শেষ' : '💳 প্যাকেজ বেছে নিন';
+  if (CTX.role !== 'admin') return gcard(title, `<p class="em" style="text-align:left"><b>${esc(TM.name)}</b>-এর সাবস্ক্রিপশন এখন চালু নেই। মাদরাসার অ্যাডমিনকে পেমেন্ট সম্পন্ন করতে বলুন।</p><button class="btn" onclick="FBX.connect().then(()=>render())">⟳ আবার দেখুন</button>${out}`);
   if (navigator.onLine) {
     if (PLANS === null) plansLoad().then(() => render());
     if (PAYS === null) { PAYS = []; payLoad() }
@@ -1076,8 +1092,8 @@ function payGate(kind) {
   }
   const pt = bdPlat(), pl = (PLANS || DEFPLANS).filter(x => x.price > 0), P = PAYS || [], pendP = P.some(x => x.st === 'pending');
   return `<div style="max-width:560px;margin:16px auto">
-  <div class="card"><h3 style="margin:0 0 6px">${title}</h3><p class="em" style="text-align:left"><b>${esc(TM.name)}</b> চালু করতে একটি প্যাকেজ বেছে মাসিক পেমেন্ট করুন। পেমেন্ট যাচাই হলেই অ্যাপ চালু হবে।</p>${pendP ? '<p class="rd" style="text-align:left"><b>⏳ আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে।</b></p>' : ''}</div>
-  ${pl.map(p => `<div class="card"><div class="row"><b style="font-size:18px">${esc(p.name)}</b><b style="font-size:18px">${tk(p.price)}/মাস</b></div>${p.note ? `<small style="color:var(--m)">${esc(p.note)}</small>` : ''}<div style="margin-top:6px">${(p.perks || []).map(x => `<div>✔ ${esc(x)}</div>`).join('')}</div></div>`).join('')}
+  <div class="card"><h3 style="margin:0 0 6px">${title}</h3><p class="em" style="text-align:left"><b>${esc(TM.name)}</b> চালু করতে একটি প্যাকেজ বেছে পেমেন্ট করুন। পেমেন্ট যাচাই হলেই অ্যাপ চালু হবে।</p>${pendP ? '<p class="rd" style="text-align:left"><b>⏳ আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে।</b></p>' : ''}</div>
+  ${pl.map(p => `<div class="card"><div class="row"><b style="font-size:18px">${esc(p.name)}</b><b style="font-size:18px">${tk(p.price)}</b></div>${p.note ? `<small style="color:var(--m)">${esc(p.note)}</small>` : ''}<div style="margin-top:8px"><b>ফিচারসমূহ</b>${planFeats(p)}</div><div style="margin-top:6px">${(p.perks || []).map(x => `<div>✔ ${esc(x)}</div>`).join('')}</div></div>`).join('')}
   <div class="card"><b>পেমেন্ট নম্বর (Send Money — পার্সোনাল)</b><div class="row"><span>বিকাশ</span><b style="user-select:all">${pnum(pt.bkash)}</b></div><div class="row"><span>নগদ</span><b style="user-select:all">${pnum(pt.nagad)}</b></div><div class="row"><span>রকেট</span><b style="user-select:all">${pnum(pt.rocket)}</b></div></div>
   <div class="card"><b>টাকা পাঠানোর পর তথ্য দিন</b><form onsubmit="return FBX.payReq(event)"><label>প্যাকেজ<select name="plan">${pl.map(x => `<option value="${esc(x.id)}">${esc(x.name)} — ${tk(x.price)}</option>`).join('')}</select></label>${sel('মাধ্যম', 'method', ['বিকাশ', 'নগদ', 'রকেট'])}${inp('ট্রানজ্যাকশন আইডি (TrxID)', 'trx', 'required')}${inp('যে নম্বর থেকে পাঠিয়েছেন', 'from', 'required inputmode="tel"')}<button class="btn">পেমেন্ট জমা দিন</button></form></div>
   ${P.length ? `<div class="card"><b>পেমেন্টের অবস্থা</b>${P.map(x => `<div class="row"><span>${dt(x.at)} · ${esc(planOf(x.plan).name)} · ${esc(x.method)}</span><b class="${x.st === 'rejected' ? 'rd' : ''}">${x.st === 'approved' ? 'অনুমোদিত' : x.st === 'rejected' ? 'বাতিল' : 'অপেক্ষমাণ'}</b></div>`).join('')}</div>` : ''}
@@ -1389,7 +1405,7 @@ async function cf(method, name, blob) {
 }
 W.login = login; W.logout = logout; W.saEnter = saEnter; W.saHome = saHome;
 W.FBX = {
-  me: meF, ro: isExp, gate, onSave, boot, login, register, regUI, cpw, reauth, cloudUI, within, pageOk, bk, restoreFile, restoreText, undoRestore, resync, wipe, sync, connect, online,
+  me: meF, ro: isExp, gate, onSave, boot, login, register, regUI, cpw, reauth, cloudUI, within, pageOk, lockCard, saGive, bk, restoreFile, restoreText, undoRestore, resync, wipe, sync, connect, online,
   memAdd, memLink, memUnlink, memKids, tnMenu, tnSwitchUI, tnPick, tnAddUI, tnAdd, saLinkUI, saLinkSrc, saLink, memEdit, memSave, memReset, memToggle, memDel, saLoad, saTab, saClean, planDel, saApprove, saTog, saPlan, saExt, saDel, saEnter, saNew, saReset, payOk, planSave, platSave, payReq, forgot, verCheck, verResend, regComplete, cfPut: (n, b) => cf('PUT', n, b), cfGet: n => cf('GET', n), cfDel: n => cf('DELETE', n),
   holdOk, holdNo, confKeep: conflictsKeep, confClear: () => { SY.conf = []; syPersist(); render() },
   _t: { pubSync, get MEM() { return MEM }, explode, scan, pull, push, SY, applyRemote, get CTX() { return CTX }, set CTX(v) { CTX = v }, get TM() { return TM }, set TM(v) { TM = v }, applyCtx, makeUser, phKey, hs }

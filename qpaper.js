@@ -28,7 +28,7 @@
   });
 
   function sync() {
-    const on = page === ID && !!me() && canV(ID) && !FBX.gate();
+    const on = page === ID && !!me() && canV(ID) && FBX.pageOk(ID) && !FBX.gate();
     if (fr && (!on || owner !== K)) { box.remove(); box = fr = null; }
     $('#main').style.cssText = on ? 'min-height:0;padding-bottom:0' : '';
     if (!on) return;

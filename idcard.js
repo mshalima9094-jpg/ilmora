@@ -1,7 +1,7 @@
 /* আইডি কার্ড — ৫টি ডিজাইন (সামনে+পেছনে), শ্রেণিভিত্তিক হাই-রেজল্যুশন PDF */
 const IDC=[{"f":{"logo":[[755,182,114]],"photo":["o",755,1087,265],"t":[["ar",755,386,1080,105,72,"#fff"],["nm",755,492,1390,100,74,"#e9c87e"],["adph",755,585,1260,60,44,"#fff"],["sn",755,1475,800,135,100,"#17629a"],["tf",755,2352,1000,75,48,"#fff"]],"r":{"lx":380,"cx":685,"vx":738,"vw":540,"ys":[1617,1718,1815,1914,2015,2115],"ref":212},"bn":[755,699,490,44,"#14213d"]},"b":{"logo":[[756,222,155]],"t":[["ar",756,470,1180,115,70,"#fff"],["nm",756,600,1200,105,100,"#fff"],["ad",756,712,1180,72,62,"#fff"],["ph",756,797,600,70,52,"#fff"],["tb",756,2358,1360,85,56,"#fff"]],"qr":[495,1470,522,522,500],"sg":[756,2150,430,130,"#14213d",0]}},{"f":{"logo":[[755,124,78]],"photo":["a",534,640,979,1180,890],"t":[["ar",765,298,1150,100,70,"#fff"],["nm",750,396,1230,100,72,"#fff"],["ad",762,486,760,62,44,"#fff"],["ph",732,555,500,58,42,"#fff"],["sn",755,1250,580,100,74,"#fff"],["tf",755,2285,780,60,40,"#fff"]],"r":{"lx":421,"cx":668,"vx":742,"vw":440,"ys":[1522,1616,1711,1807,1905,2000],"ref":177},"bn":[755,1364,370,40,"#fff"]},"b":{"logo":[[755,190,150]],"t":[["ar",765,445,1120,100,70,"#14512f"],["nm",756,565,1200,105,100,"#14512f"],["ad",745,682,1180,72,62,"#14512f"],["ph",725,770,520,65,52,"#14512f"],["tb",755,2304,1330,95,56,"#fff"]],"qr":[479,1401,557,594,525],"sg":[756,2165,430,130,"#ffffff",2215]}},{"f":{"logo":[[756,158,128]],"photo":["r",566,808,946,1230,45],"t":[["ar",765,342,1150,95,70,"#fff"],["nm",750,442,1230,100,72,"#fff"],["ad",762,528,760,58,44,"#fff"],["ph",748,592,500,54,42,"#fff"],["sn",756,1362,650,100,74,"#fff"],["tf",755,2330,780,60,40,"#fff"]],"r":{"lx":420,"cx":670,"vx":742,"vw":540,"ys":[1512,1598,1687,1774,1861,1945],"ref":177},"bn":[755,687,470,44,"#0b3d24"]},"b":{"logo":[[755,202,165]],"t":[["ar",765,440,1120,100,70,"#14512f"],["nm",745,548,1200,105,100,"#14512f"],["ad",745,668,1180,72,62,"#14512f"],["ph",725,760,520,65,52,"#14512f"],["tb",755,2306,1330,95,56,"#fff"]],"qr":[481,1378,550,578,515],"sg":[756,2086,400,108,"#14512f",2128]}},{"f":{"logo":[[755,183,105]],"photo":["a",545,925,968,1350,1090],"t":[["ar",755,385,1010,95,70,"#fff"],["nm",755,485,1390,100,74,"#ecc873"],["ad",755,600,800,64,48,"#14213d"],["ph",755,683,540,58,46,"#fff"],["sn",755,1425,640,100,76,"#fff"],["tf",755,2369,960,70,46,"#fff"]],"r":{"lx":388,"cx":683,"vx":735,"vw":560,"ys":[1580,1690,1792,1897,2000,2105],"ref":212},"bn":[755,785,470,44,"#f3d78d"]},"b":{"logo":[[756,235,128]],"t":[["ar",765,472,1140,100,70,"#14294f"],["nm",750,592,1200,108,100,"#14294f"],["ad",745,712,1180,72,62,"#14294f"],["ph",725,803,540,65,52,"#14294f"],["tb",755,2312,1330,85,56,"#fff"]],"qr":[563,1481,387,400,368],"sg":[756,2110,420,118,"#14294f",2158]}},{"f":{"logo":[[741,176,100]],"photo":["a",528,930,953,1420,1110],"t":[["ar",741,383,1060,100,70,"#fff"],["nm",741,498,1365,100,72,"#eec06a"],["adph",741,606,1240,58,44,"#fff"],["sn",740,1510,660,105,78,"#fff"],["tf",741,2464,930,66,46,"#fff"]],"r":{"lx":375,"cx":676,"vx":728,"vw":580,"ys":[1683,1795,1905,2015,2125,2235],"ref":208},"bn":[741,750,500,46,"#4a0f16"]},"b":{"logo":[[742,235,138]],"t":[["ar",755,515,1150,100,70,"#5a1218"],["nm",737,632,1200,108,100,"#5a1218"],["ad",737,742,1180,74,62,"#5a1218"],["ph",715,830,540,64,52,"#5a1218"],["tb",741,2459,1310,82,56,"#fff"]],"qr":[562,1597,362,374,342],"sg":[743,2232,430,135,"#5a1218",2284]}}];
-let idcFontOn=0;
-function idcFonts(){if(idcFontOn)return Promise.resolve();return new Promise(r=>{document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;700&family=Amiri:wght@700&display=swap">');const l=document.head.lastElementChild;l.onload=()=>{idcFontOn=1;r()};l.onerror=()=>{l.remove();r()};setTimeout(r,4000)})}
+let idcFontP=null;
+function idcFonts(){return idcFontP||(idcFontP=new Promise(r=>{document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;700&family=Amiri:wght@700&display=swap">');const l=document.head.lastElementChild;l.onload=()=>r();l.onerror=()=>{l.remove();r();setTimeout(()=>{idcFontP=null},60000)};setTimeout(r,4000)}))}
 const idcTitle=te=>{const v=String((S.info||{})[te?'idcTt':'idcTs']||'').trim();return v||(te?'শিক্ষক আইডি কার্ড':'শিক্ষার্থী আইডি কার্ড')};
 /* পদবি দেখে কর্মচারী চেনা; ব্যক্তির নিজস্ব শিরোনাম থাকলে সেটাই আগে */
 const idcStaffRe=new RegExp('দারোয়ান|প্রহরী|গার্ড|হিসাব|বাবুর্চি|রাঁধুনি|খাদেম|পরিচ্ছন্ন|ঝাড়ুদার|আয়া|পিয়ন|অফিস|কেরানি|ড্রাইভার|চালক|কর্মচারী'.normalize('NFC'));
@@ -60,11 +60,11 @@ const idcMid=(x,v,a,y)=>{x.textBaseline='alphabetic';const m=x.measureText(v);x.
 /* পেছনের নির্দেশনা: ছবিতে থাকা পুরোনো লেখা মুছে নিজের লেখা বসানো */
 const IDC_NOTE='এই কার্ডটি ব্যবহারকারী ব্যতিত অন্য কোথাও পাওয়া গেলে অত্র মাদরাসায় পৌঁছে দেওয়ার জন্য বিশেষভাবে অনুরোধ করা হলো।\nজাযাকাল্লাহ।';
 const IDC_NB=[{c:[756,1172,1050,330],e:[[195,992,1315,1352]]},{c:[756,1085,940,330],e:[[262,912,1250,1215],[330,1215,1182,1268]]},{c:[765,1070,950,330],e:[[265,885,1295,1252]]},{c:[756,1120,900,310],e:[[322,948,1208,1062],[270,1060,1240,1250],[332,1250,1188,1292]]},{c:[745,1178,910,320],e:[[278,990,1215,1072],[236,1070,1252,1150],[252,1150,1236,1260],[332,1260,1150,1358]]}];
-function idcNote(x,n,text){const{c:[cx,cy,w,h],e}=IDC_NB[n-1],t=x.getTransform(),p=x.getImageData(Math.round((e[0][0]+6)*t.a),Math.round((e[0][1]+6)*t.d),1,1).data;
+function idcNote(x,n,text,E){const{c:[cx,cy,w,h],e}=IDC_NB[n-1],t=x.getTransform(),p=x.getImageData(Math.round((e[0][0]+6)*t.a),Math.round((e[0][1]+6)*t.d),1,1).data;
 x.fillStyle=`rgb(${p[0]},${p[1]},${p[2]})`;e.forEach(([a,b,c,d])=>x.fillRect(a,b-6,c-a,d-b+12));
 let z=Math.round(58*idcS('note',n)),L;const wrap=()=>{x.font='700 '+z+'px '+IDC_F;L=[];text.split('\n').forEach(par=>{let l='';par.split(/\s+/).filter(Boolean).forEach(q=>{const m=l?l+' '+q:q;if(l&&x.measureText(m).width>w){L.push(l);l=q}else l=m});L.push(l)})};
 for(wrap();(L.length*z*1.45>h||L.some(l=>x.measureText(l).width>w))&&z>20;wrap())z-=2;
-x.fillStyle='#161616';x.textAlign='center';x.direction='ltr';L.forEach((l,i)=>idcMid(x,l,cx,cy+(i-(L.length-1)/2)*z*1.45))}
+x.fillStyle='#161616';x.textAlign='center';x.direction='ltr';E('note',[cx-w/2,cy-L.length*z*.73,w,L.length*z*1.45],()=>L.forEach((l,i)=>idcMid(x,l,cx,cy+(i-(L.length-1)/2)*z*1.45)))}
 /* শিক্ষক কার্ড: সারির সাথে আইকনও জায়গা বদলায় (ডিজাইন ৩-এ আইকন নেই) */
 function idcIcons(x,bg,n,ys){const cx=[314,362,0,314,304][n-1];if(!cx)return;const w=88,h=76;
 const cut=i=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(bg,cx-w/2,ys[i]-h/2,w,h,0,0,w,h);return g};
@@ -78,39 +78,44 @@ if(t=='o')x.arc(a,b,c,0,7);
 else if(t=='r'){x.moveTo(a+e,b);x.arcTo(c,b,c,d,e);x.arcTo(c,d,a,d,e);x.arcTo(a,d,a,b,e);x.arcTo(a,b,c,b,e)}
 else{const m=(a+c)/2;x.moveTo(a,d);x.lineTo(a,e);x.bezierCurveTo(a,b+(e-b)*.35,m-(m-a)*.35,b+(e-b)*.3,m,b);x.bezierCurveTo(m+(c-m)*.35,b+(e-b)*.3,c,b+(e-b)*.35,c,e);x.lineTo(c,d)}
 x.closePath()}
+/* প্রতিটি অংশের নিজস্ব সরানো (x,y) ও সাইজ (s); bx=[বাম,উপর,চওড়া,উচ্চতা] */
+function idcEl(x,hits,n,id,bx,draw){const o=(((S.info||{}).idcPos||{})[n]||{})[id]||{},s=o.s||1,dx=o.x||0,dy=o.y||0,cx=bx[0]+bx[2]/2,cy=bx[1]+bx[3]/2;
+x.save();x.translate(cx+dx,cy+dy);x.scale(s,s);x.translate(-cx,-cy);draw();x.restore();
+hits[id]=[cx+dx-bx[2]*s/2,cy+dy-bx[3]*s/2,bx[2]*s,bx[3]*s]}
 /* side: 'f' সামনে, 'b' পেছনে */
 async function idcDraw(n,side,s){const d=IDC[n-1][side],bg=await idcImg('designs/idc/'+side+n+'.jpg');if(!bg)throw new Error('ডিজাইন লোড হয়নি');
 const c=document.createElement('canvas'),W=1276,k=W/bg.width;c.width=W;c.height=Math.round(bg.height*k);
 await idcFonts();await document.fonts.load('700 40px "Hind Siliguri"','শিক্ষা').catch(()=>{});
 const x=c.getContext('2d');x.scale(k,k);x.drawImage(bg,0,0);
+const hits={},E=(id,bx,f)=>idcEl(x,hits,n,side+'_'+id,bx,f);c.hits=hits;c.bw=bg.width;
 if(n==2&&side=='f'){for(let i=0;i<260;i+=2){x.globalAlpha=1;x.drawImage(bg,628,2050,3,260,630+i,2050,2.5,260);x.globalAlpha=i/260;x.drawImage(bg,892,2050,3,260,630+i,2050,2.5,260)}x.globalAlpha=1}
 const logo=await idcImg((S.info||{}).logo);
-d.logo.forEach(([a,b,r])=>{x.save();if(side=='b'){const R=r+38;idcRing(x,a,b+8,R);b+=8;r=R-24}x.beginPath();x.arc(a,b,r,0,7);x.fillStyle='#fff';x.fill();x.clip();
-if(logo){const q=Math.min(r*1.66/logo.width,r*1.66/logo.height),w=logo.width*q,h=logo.height*q;x.drawImage(logo,a-w/2,b-h/2,w,h)}else{x.font=Math.round(r)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';x.fillText('🕌',a,b)}x.restore()});
+d.logo.forEach(([a,b,r])=>E('logo',[a-r,b-r,r*2,r*2],()=>{x.save();if(side=='b'){const R=r+38;idcRing(x,a,b+8,R);b+=8;r=R-24}x.beginPath();x.arc(a,b,r,0,7);x.fillStyle='#fff';x.fill();x.clip();
+if(logo){const q=Math.min(r*1.66/logo.width,r*1.66/logo.height),w=logo.width*q,h=logo.height*q;x.drawImage(logo,a-w/2,b-h/2,w,h)}else{x.font=Math.round(r)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';x.fillText('🕌',a,b)}x.restore()}));
 if(side=='f'){const im=await idcImg(s.photo),p=d.photo,o=p[0]=='o',L=o?p[1]-p[3]:p[1],T=o?p[2]-p[3]:p[2],w=o?p[3]*2:p[3]-p[1],h=o?p[3]*2:p[4]-p[2];
-x.save();idcPath(x,p);x.clip();x.fillStyle='#e8eef0';x.fillRect(L,T,w,h);
-if(im){const q=Math.max(w/im.width,h/im.height);x.drawImage(im,L+(w-im.width*q)/2,T+(h-im.height*q)*.3,im.width*q,im.height*q)}x.restore()}
+E('photo',[L,T,w,h],()=>{x.save();idcPath(x,p);x.clip();x.fillStyle='#e8eef0';x.fillRect(L,T,w,h);
+if(im){const q=Math.max(w/im.width,h/im.height);x.drawImage(im,L+(w-im.width*q)/2,T+(h-im.height*q)*.3,im.width*q,im.height*q)}x.restore()})}
 if(n==4&&side=='f'){const q=x.createLinearGradient(300,0,1212,0);q.addColorStop(0,'#d4ab55');q.addColorStop(.5,'#f3d78d');q.addColorStop(1,'#d4ab55');x.fillStyle=q;idcPath(x,['r',300,552,1212,638,42]);x.fill()}
 const D=idcData(s),uf={nm:await idcNmFont(),ar:await idcUserFont('ar')};if(side=='f')idcShape(x,n);
-if(side=='b')idcNote(x,n,String((S.info||{}).idcNote||'').trim()||IDC_NOTE);
-if(side=='f'){const[a,b,w,z0,col]=d.bn;let z=Math.round(z0*1.2*idcS('bn',n));const t=idcTitleOf(s),f=()=>x.font='700 '+z+'px '+IDC_F;f();while(x.measureText(t).width>w&&z>20){z-=2;f()}x.textAlign='center';x.fillStyle=col;idcMid(x,t,a,b)}
+if(side=='b')idcNote(x,n,String((S.info||{}).idcNote||'').trim()||IDC_NOTE,E);
+if(side=='f'){const[a,b,w,z0,col]=d.bn;let z=Math.round(z0*1.2*idcS('bn',n));const t=idcTitleOf(s),f=()=>x.font='700 '+z+'px '+IDC_F;f();while(x.measureText(t).width>w&&z>20){z-=2;f()}x.textAlign='center';x.fillStyle=col;const m=x.measureText(t).width;E('title',[a-m/2,b-z*.7,m,z*1.4],()=>idcMid(x,t,a,b))}
 d.t.forEach(([key,a,b,w,h,size,col])=>{if(key=='tf')b-=10*(+((S.info||{}).idcTfD||{})[n]||0);const v=String(D[key]||'');if(!v)return;const left=false;
 const isAd=key=='ad'||key=='adph',fam=(uf[key]?"'"+uf[key]+"',":'')+(key=='ar'?"'Amiri','Noto Naskh Arabic',serif":IDC_F);
 let z=Math.round(size*1.2*idcS(isAd?'ad':key,n)),L=[v];const f=()=>x.font=(key=='ar'?'':'700 ')+z+'px '+fam,wide=()=>Math.max(...L.map(t=>x.measureText(t).width));f();
 if(isAd&&wide()>w){const c=[...v.matchAll(/[,،•।] ?| /g)].map(m=>m.index+m[0].length).sort((p,q)=>Math.abs(p-v.length/2)-Math.abs(q-v.length/2))[0];if(v.includes(' • '))L=v.split(' • ');else if(c)L=[v.slice(0,c).trim(),v.slice(c).trim()]}
 while(wide()>w&&z>20){z-=2;f()}
 x.direction=key=='ar'?'rtl':'ltr';x.textAlign=left?'left':'center';x.fillStyle=col;const two=L.length>1;if(two)z=Math.min(z,72),f();
-L.forEach((t,i)=>idcMid(x,t,a,two?b+(i-.7)*z*1.08:b))});
+const mw=wide();E(key,[a-mw/2,two?b-z*1.3:b-z*.7,mw,two?z*2.4:z*1.4],()=>L.forEach((t,i)=>idcMid(x,t,a,two?b+(i-.7)*z*1.08:b)))});
 if(side=='f'&&s._te)idcIcons(x,bg,n,d.r.ys);
 if(side=='f'){const r=d.r,ff=z=>'700 '+z+'px '+IDC_F;x.font=ff(100);const z=Math.round(r.ref/x.measureText('শিক্ষাবর্ষ').width*100*idcS('inf',n));
 x.font=ff(z);x.fillStyle='#111';x.direction='ltr';x.textAlign='left';x.textBaseline='alphabetic';
-(s._te?[['পদবি','cl'],['শিক্ষাবর্ষ','yr'],['পিতা','fa']]:[['শিক্ষাবর্ষ','yr'],['পিতা','fa'],['শ্রেণি','cl']]).concat([['ব্লাড গ্রুপ','bg'],['আইডি নং','id'],['মোবাইল','mo']]).forEach(([l,key],i)=>{const y=r.ys[i]+z*.32;x.fillText(l,r.lx,y,r.cx-r.lx-14);x.fillText(':',r.cx-7,y);x.fillText(String(D[key]||''),r.vx,y,r.vw)})}
-if(side=='b'){const[a,b,w,h,q]=d.qr,rr=(X,Y,W,H,R)=>{idcPath(x,['r',X,Y,X+W,Y+H,R])};if(n==3){[[26,'#d4ab55'],[18,'#0d4a2b'],[8,'#d4ab55']].forEach(([p,c])=>{x.fillStyle=c;rr(a-p,b-p,w+2*p,h+2*p,50+p);x.fill()})}x.fillStyle='#fff';rr(a,b,w,h,[40,47,42,19,18][n-1]);x.fill();
+(s._te?[['পদবি','cl'],['শিক্ষাবর্ষ','yr'],['পিতা','fa']]:[['শিক্ষাবর্ষ','yr'],['পিতা','fa'],['শ্রেণি','cl']]).concat([['ব্লাড গ্রুপ','bg'],['আইডি নং','id'],['মোবাইল','mo']]).forEach(([l,key],i)=>{const y=r.ys[i]+z*.32,val=String(D[key]||'');E('r_'+key,[r.lx,r.ys[i]-z*.6,r.vx-r.lx+Math.max(60,Math.min(r.vw,x.measureText(val).width)),z*1.2],()=>{x.fillText(l,r.lx,y,r.cx-r.lx-14);x.fillText(':',r.cx-7,y);x.fillText(val,r.vx,y,r.vw)})})}
+if(side=='b'){const[a,b,w,h,q]=d.qr,rr=(X,Y,W,H,R)=>{idcPath(x,['r',X,Y,X+W,Y+H,R])};E('qr',[a,b,w,h],()=>{if(n==3){[[26,'#d4ab55'],[18,'#0d4a2b'],[8,'#d4ab55']].forEach(([p,c])=>{x.fillStyle=c;rr(a-p,b-p,w+2*p,h+2*p,50+p);x.fill()})}x.fillStyle='#fff';rr(a,b,w,h,[40,47,42,19,18][n-1]);x.fill();
 const m=window.QRMake&&QRMake('MA:'+(s._te?'t':'s')+':'+s.id);if(!m)throw new Error('QR তৈরি হয়নি');
-const v=q-24,u=v/m.length,ox=a+(w-v)/2,oy=b+(h-v)/2;x.save();rr(ox,oy,v,v,u*1.6);x.clip();x.fillStyle='#000';m.forEach((row,j)=>row.forEach((on,i)=>{if(on)x.fillRect(ox+i*u,oy+j*u,u+.4,u+.4)}));x.restore();
+const v=q-24,u=v/m.length,ox=a+(w-v)/2,oy=b+(h-v)/2;x.save();rr(ox,oy,v,v,u*1.6);x.clip();x.fillStyle='#000';m.forEach((row,j)=>row.forEach((on,i)=>{if(on)x.fillRect(ox+i*u,oy+j*u,u+.4,u+.4)}));x.restore()});
 const[gx,gy,gw,gh,gc,ly]=d.sg,sg=await idcSig((S.info||{}).idcSign,gc=='#ffffff');
-if(sg){const q=Math.min(gw/sg.width,gh/sg.height)*idcS('sg',n),sw=sg.width*q,sh=sg.height*q;x.drawImage(sg,gx-sw/2,gy-sh-2,sw,sh)}
-if(ly){x.fillStyle=gc;x.fillRect(gx-200,gy,400,3);x.font='700 52px '+IDC_F;x.textAlign='center';x.textBaseline='middle';x.direction='ltr';x.fillText('মুহতামিমের স্বাক্ষর',gx,ly)}}
+E('sg',[gx-gw/2,gy-gh,gw,gh+(ly?ly-gy+35:0)],()=>{if(sg){const q=Math.min(gw/sg.width,gh/sg.height)*idcS('sg',n),sw=sg.width*q,sh=sg.height*q;x.drawImage(sg,gx-sw/2,gy-sh-2,sw,sh)}
+if(ly){x.fillStyle=gc;x.fillRect(gx-200,gy,400,3);x.font='700 52px '+IDC_F;x.textAlign='center';x.textBaseline='middle';x.direction='ltr';x.fillText('মুহতামিমের স্বাক্ষর',gx,ly)}})}
 return c}
 /* ছোট PDF লেখক: প্রতি পাতায় JPEG ছবি বসানো, বাইরের লাইব্রেরি লাগে না */
 function idcPDF(){const E=new TextEncoder(),parts=[],off=[];let len=0,n=2;const pages=[];
@@ -138,20 +143,33 @@ const idcSample=()=>idcList()[0]||{id:'demo',_te:idcW=='t',name:idcW=='t'?'শ�
 let idcRun=0;
 async function idcPreview(){const run=++idcRun,I=S.info||{},s=idcSample(),small=(c,css)=>{const t=document.createElement('canvas');t.width=420;t.height=Math.round(c.height*420/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);t.style.cssText=css;return t};
 for(const n of[+I.idc||0,1,2,3,4,5]){if(!n)continue;for(const side of['f','b']){const c=await idcDraw(n,side,s);if(run!=idcRun)return;
-const th=$('#idct'+n+side);if(th){th.innerHTML='';th.append(small(c,'width:100%;display:block'))}
-if(n==I.idc){const q=$('#idcp'+side);if(q){q.innerHTML='';q.append(small(c,'width:100%;display:block;border-radius:8px'))}}}}}
-function idcZ(k,d){if(!atWOk())return;S.info=S.info||{};const n=+S.info.idc;if(!n)return toast('আগে একটি ডিজাইন বেছে নিন');const Z=Object.assign({},S.info.idcZD),z=Object.assign({},Z[n]),r=k=='inf'?[.8,1.2]:[.6,k=='ad'?2:1.6];z[k]=Math.min(r[1],Math.max(r[0],+(idcS(k,n)+d*.05).toFixed(2)));Z[n]=z;S.info.idcZD=Z;save();const e=$('#idcz_'+k);if(e)e.textContent=bn(Math.round(z[k]*100))+'%';idcPreview()}
-const idcPM=(k,l)=>`<div style="display:flex;align-items:center;gap:8px;margin:8px 0"><span style="flex:1">${l}</span><button type="button" class="btn s o" style="width:44px;margin:0" onclick="idcZ('${k}',-1)">−</button><b id="idcz_${k}" style="min-width:52px;text-align:center">${bn(Math.round(idcS(k)*100))}%</b><button type="button" class="btn s o" style="width:44px;margin:0" onclick="idcZ('${k}',1)">+</button></div>`;
-AT.id=()=>{const I=S.info||{},cls=CL(),te=idcW=='t';if(idcC!='*'&&!cls.includes(idcC))idcC=cls[0]||'*';setTimeout(idcPreview);
+const th=$('#idct'+n+side);if(th){th.innerHTML='';th.append(small(c,'width:100%;display:block'))}}}}
+let idcSel='',idcRun2=0;
+const idcNames={logo:'লোগো',photo:'ছবি',title:'কার্ডের শিরোনাম',nm:'মাদরাসার নাম',ar:'আরবি নাম',ad:'ঠিকানা',adph:'ঠিকানা ও মোবাইল',ph:'মোবাইল (উপরের)',sn:'নাম',tf:'সামনের স্লোগান',tb:'পেছনের স্লোগান',note:'নির্দেশনা',qr:'QR কোড',sg:'স্বাক্ষর',r_yr:'শিক্ষাবর্ষ',r_fa:'পিতা',r_cl:'শ্রেণি/পদবি',r_bg:'ব্লাড গ্রুপ',r_id:'আইডি নং',r_mo:'মোবাইল'};
+async function idcBig(){const run=++idcRun2,n=+(S.info||{}).idc;if(!n)return;for(const side of['f','b']){const c=await idcDraw(n,side,idcSample()),q=$('#idcp'+side);if(run!=idcRun2||!q)return;
+const t=document.createElement('canvas'),k=840/c.width;t.width=840;t.height=Math.round(c.height*k);const g=t.getContext('2d');g.drawImage(c,0,0,t.width,t.height);
+const h=c.hits[idcSel];if(h){const m=840/c.bw;g.strokeStyle='#ff1744';g.lineWidth=4;g.setLineDash([12,8]);g.strokeRect(h[0]*m-4,h[1]*m-4,h[2]*m+8,h[3]*m+8)}
+t.style.cssText='width:100%;display:block;border-radius:8px;cursor:pointer';t.onclick=e=>{const b=t.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*c.bw,py=(e.clientY-b.top)/b.height*(t.height/840*c.bw),p=14;
+const found=Object.entries(c.hits).filter(([,[X,Y,W,H]])=>px>=X-p&&px<=X+W+p&&py>=Y-p&&py<=Y+H+p).sort((u,v)=>u[1][2]*u[1][3]-v[1][2]*v[1][3])[0];idcSel=found?found[0]:'';idcBar();idcBig()};
+q.innerHTML='';q.append(t)}}
+function idcMove(mx,my,ms){if(!atWOk()||!idcSel)return;const n=+S.info.idc,P=Object.assign({},S.info.idcPos),m=Object.assign({},P[n]),o=Object.assign({x:0,y:0,s:1},m[idcSel]);
+o.x+=mx*8;o.y+=my*8;o.s=Math.min(2.5,Math.max(.4,+(o.s+ms*.05).toFixed(2)));m[idcSel]=o;P[n]=m;S.info.idcPos=P;save();idcBig()}
+function idcReset(all){if(!atWOk())return;const n=+(S.info||{}).idc;if(!n||(all&&!confirm('এই ডিজাইনের সব অংশ আগের জায়গায় ফিরবে?')))return;const P=Object.assign({},S.info.idcPos),m=all?{}:Object.assign({},P[n]);delete m[idcSel];P[n]=m;S.info.idcPos=P;save();idcBig()}
+function idcBar(){let e=document.getElementById('idcbar');if(!idcSel){e&&e.remove();return}
+if(!e){e=document.createElement('div');e.id='idcbar';document.body.append(e);const w=setInterval(()=>{if(!document.getElementById('idcpf')){idcSel='';e.remove()}if(!e.isConnected)clearInterval(w)},400)}
+e.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:9999;background:#fff;color:#111;border:2px solid #c59b3b;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0006';
+const B=(l,f,a)=>`<button type="button" aria-label="${a}" style="flex:1;height:44px;border:1px solid #bbb;border-radius:10px;background:#f4f4f4;color:#111;font-size:20px" onclick="${f}">${l}</button>`,row=h=>`<div style="display:flex;gap:6px;margin-top:6px">${h}</div>`,id=idcSel.slice(2);
+e.innerHTML=`<b>${idcNames[id]||id}</b>`+row(B('−','idcMove(0,0,-1)','ছোট')+B('+','idcMove(0,0,1)','বড়')+B('↺','idcReset()','আগের মতো')+B('✓',"idcSel='';idcBar();idcBig()",'শেষ'))+row(B('←','idcMove(-1,0,0)','বামে')+B('↑','idcMove(0,-1,0)','উপরে')+B('↓','idcMove(0,1,0)','নিচে')+B('→','idcMove(1,0,0)','ডানে'))}
+AT.id=()=>{const I=S.info||{},cls=CL(),te=idcW=='t';setTimeout(()=>{idcBar();idcBig()});if(idcC!='*'&&!cls.includes(idcC))idcC=cls[0]||'*';setTimeout(idcPreview);
 const tab=(k,l)=>`<button type="button" class="btn s ${idcW==k?'':'o'}" style="flex:1;margin:0" onclick="idcW='${k}';render()">${l}</button>`;
 return atHd('🪪 আইডি কার্ড')+`<div class="card" style="display:flex;gap:8px">${tab('s','শিক্ষার্থী আইডি কার্ড')}${tab('t','শিক্ষক আইডি কার্ড')}</div>
 <div class="card"><b>১. ডিজাইন বেছে নিন</b>${[1,2,3,4,5].map(n=>`<div onclick="idcSet('idc',${n})" style="display:flex;gap:6px;padding:6px;margin-top:8px;border-radius:10px;cursor:pointer;border:3px solid ${I.idc==n?'var(--g)':'transparent'}"><div id="idct${n}f" style="width:50%;aspect-ratio:.628">…</div><div id="idct${n}b" style="width:50%;aspect-ratio:.628">…</div></div>`).join('')}</div>
-<div class="card"><b>২. লেখা ছোট-বড় করুন</b><p class="em">${I.idc?'পরিবর্তন শুধু ডিজাইন '+bn(I.idc)+'-এ হবে':'আগে একটি ডিজাইন বেছে নিন'}</p><div style="display:flex;gap:8px;margin:8px 0"><div id="idcpf" style="width:50%"></div><div id="idcpb" style="width:50%"></div></div>
-${idcPM('nm','মাদরাসার নাম')}${idcPM('ar','আরবি নাম')}${idcPM('ad','ঠিকানা')}${idcPM('ph','মোবাইল (উপরের)')}<label>কার্ডের শিরোনাম (ইচ্ছামতো লিখুন)<input value="${esc(idcTitle(te))}" onchange="idcSet('${te?'idcTt':'idcTs'}',this.value.trim())"></label>${te?`<label>কর্মচারীদের কার্ডের শিরোনাম<input value="${esc((I.idcTk||'').trim()||'আইডি কার্ড')}" onchange="idcSet('idcTk',this.value.trim())"></label>`:''}${idcPM('bn','শিরোনামের সাইজ')}${idcPM('sn',te?'শিক্ষকের নাম':'শিক্ষার্থীর নাম')}${idcPM('inf','তথ্যের লেখা')}${idcPM('tf','সামনের স্লোগান')}<div style="display:flex;align-items:center;gap:8px;margin:8px 0"><span style="flex:1">সামনের স্লোগানের অবস্থান</span><button type="button" class="btn s o" style="margin:0" onclick="idcUp(1)">▲ উপরে</button><button type="button" class="btn s o" style="margin:0" onclick="idcUp(-1)">▼ নিচে</button></div>${idcPM('tb','পেছনের স্লোগান')}
-<label>পেছনের নির্দেশনার লেখা<textarea rows="5" onchange="idcSet('idcNote',this.value)">${esc(String(I.idcNote||'').trim()||IDC_NOTE)}</textarea></label>${idcPM('note','নির্দেশনার লেখার সাইজ')}
+<div class="card"><b>২. কার্ড সাজান</b><p class="em">${I.idc?'যে অংশ বদলাতে চান, কার্ডের ওপর সেটিতে ট্যাপ করুন। পরিবর্তন শুধু ডিজাইন '+bn(I.idc)+'-এ হবে।':'আগে একটি ডিজাইন বেছে নিন'}</p><div style="max-width:420px;margin:8px auto"><div id="idcpf"></div><div id="idcpb" style="margin-top:10px"></div></div><button type="button" class="btn s o" onclick="idcReset(1)">↺ সব অংশ আগের মতো করুন</button>
+<label>কার্ডের শিরোনাম (ইচ্ছামতো লিখুন)<input value="${esc(idcTitle(te))}" onchange="idcSet('${te?'idcTt':'idcTs'}',this.value.trim())"></label>${te?`<label>কর্মচারীদের কার্ডের শিরোনাম<input value="${esc((I.idcTk||'').trim()||'আইডি কার্ড')}" onchange="idcSet('idcTk',this.value.trim())"></label>`:''}
+<label>পেছনের নির্দেশনার লেখা<textarea rows="5" onchange="idcSet('idcNote',this.value)">${esc(String(I.idcNote||'').trim()||IDC_NOTE)}</textarea></label>
 ${idcFontIn('nm','মাদরাসার বাংলা নামের ফন্ট')}${idcFontIn('ar','আরবি নামের ফন্ট')}
 <label>মুহতামিমের স্বাক্ষর (সাদা কাগজে গাঢ় কালিতে সই করে ছবি দিন)<input type="file" accept="image/*" onchange="idcSigUp(this)"></label>
-${I.idcSign?`<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><img src="${esc(I.idcSign)}" alt="স্বাক্ষর" style="max-height:56px;max-width:60%;background:#fff;border-radius:6px"><button type="button" class="btn s o" style="margin:0" onclick="idcSigDel()">✕ মুছুন</button></div>${idcPM('sg','স্বাক্ষরের সাইজ')}`:''}
+${I.idcSign?`<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><img src="${esc(I.idcSign)}" alt="স্বাক্ষর" style="max-height:56px;max-width:60%;background:#fff;border-radius:6px"><button type="button" class="btn s o" style="margin:0" onclick="idcSigDel()">✕ মুছুন</button></div>`:''}
 <label>সামনের স্লোগান<input value="${esc(idcData({}).tf)}" onchange="idcSet('idcTf',this.value)"></label><label>পেছনের স্লোগান<input value="${esc(idcData({}).tb)}" onchange="idcSet('idcTb',this.value)"></label></div>
 <div class="card"><b>৩. ডাউনলোড করুন</b>${te?'':`<label>শ্রেণি<select onchange="idcC=this.value;render()"><option value="*" ${idcC=='*'?'selected':''}>সকল শ্রেণি</option>${cls.map(c=>`<option ${idcC==c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`}
 <label>পাতার ধরন<select onchange="idcL=this.value"><option value="a4" ${idcL=='a4'?'selected':''}>A4 — প্রতি পাতায় ৯টি</option><option value="one" ${idcL=='one'?'selected':''}>প্রতি পাতায় ১টি</option></select></label>

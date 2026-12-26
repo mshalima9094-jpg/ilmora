@@ -57,6 +57,7 @@ textarea{min-height:76px}
 @media print{
  @page{size:A4;margin:0}
  body>*:not(#pr){display:none!important}
+  #pr .c2{border:0!important}
  #pr{display:block}
  html,body{background:#fff}
  #pr .paper{box-shadow:none;transform:none!important;margin:0;break-after:page}
@@ -94,6 +95,17 @@ function mk(_,lay,info,qs){
  const l={...D.lay,...lay},g=geo(l),I={...D.info,...info},[w0,h0]=PG[g.pg],[w,h]=g.or==="l"?[h0,w0]:[w0,h0],rtl=S.lang==="ar"||S.lang==="ur",mg=l.gap/2,two=g.cl==2;let n=0,sn=0;
  const R=x=>x.h?x.text:esc(x.text),mm=x=>x.m?"["+esc(x.m)+"]":"";
  const st=x=>`${x.f?`font-family:'${x.f}',serif;`:""}${x.fs?`font-size:${x.fs}px;`:""}${x.rtl?"direction:rtl;text-align:right;":""}`,dr=x=>x.rtl?'dir="rtl"':"";
+ /* প্রথম বাংলা লাইনটি (শিরোনাম) প্রশ্ন নম্বরের পাশে রাখা; আরবি বাকি অংশ নিচে */
+ const headSplit=html=>{const t=document.createElement("template");t.innerHTML=html;const ar=/[\u0600-\u06FF]/;
+  const take=p=>{while(p.firstChild&&!p.firstChild.textContent.trim())p.firstChild.remove();const f=p.firstChild;if(!f)return"";
+   if(f.nodeType===1&&/^(DIV|P|SPAN|FONT)$/.test(f.tagName)){if(!ar.test(f.textContent)&&!f.querySelector("br,div,p,img,table")){const h=f.innerHTML;f.remove();return h}return take(f)}
+   const box=document.createElement("span");let n=p.firstChild;
+   while(n&&!(n.nodeType===1&&/^(BR|DIV|P|TABLE|UL|OL|IMG)$/.test(n.tagName))){
+    if(n.nodeType===3&&n.data.includes("\n")){const i=n.data.indexOf("\n");box.append(n.data.slice(0,i));n.data=n.data.slice(i+1);break}
+    if(ar.test(n.textContent))break;const nx=n.nextSibling;box.append(n);n=nx}
+   if(ar.test(box.textContent)){p.prepend(...box.childNodes);return""}
+   if(p.firstChild&&p.firstChild.nodeName==="BR")p.firstChild.remove();return box.innerHTML};
+  const h=take(t.content);return[h,t.innerHTML]};
  const wide=x=>x.rtl||/text-align|align=/.test(x.text||"");
  const body=qs.map(x=>{
   if(x.t==="sec")return`<div class="psec" style="${l.su?"":"border:0;"}${st(x)}" ${dr(x)}>${R(x)}</div>`;
@@ -104,7 +116,7 @@ function mk(_,lay,info,qs){
   if(x.t==="img")return`<div style="display:flex;justify-content:${{left:"flex-start",center:"center",right:"flex-end"}[x.al||"center"]};gap:10px;margin:${mg}px 0;break-inside:avoid">${x.im.map(m=>`<div style="width:${x.w}%;text-align:center"><img src="${m.src}" style="width:100%">${m.cap?`<div style="font-size:12px">${esc(m.cap)}</div>`:""}</div>`).join("")}</div>`;
   n++;sn=0;
   const o=(x.t==="mcq"||x.t==="tick")?`<div class="po">${x.o.map((v,j)=>`<div>${x.t==="tick"?"☐ ":L[j]+") "}${esc(v)}</div>`).join("")}</div>`:"";
-  return`<div class="pq" style="margin:${mg}px 0"><span class="pm">${mm(x)}</span><b>${bn(n)}নং প্রশ্ন:</b> ${wide(x)?`<div style="clear:both;${st(x)}" ${dr(x)}>${R(x)}</div>`:`<span style="${st(x)}">${R(x)}</span>`}${o}</div>`}).join("");
+  return`<div class="pq" style="margin:${mg}px 0"><span class="pm">${mm(x)}</span><b>${bn(n)}নং প্রশ্ন:</b> ${wide(x)?(([h,rest])=>`${h?`<span style="${st(x)}">${h}</span>`:""}<div style="clear:both;${st(x)}" ${dr(x)}>${rest}</div>`)(headSplit(R(x))):`<span style="${st(x)}">${R(x)}</span>`}${o}</div>`}).join("");
  const inner=`<div class="pc" style="font-size:${l.name}px;font-weight:700">${esc(I.name)}</div>${l.sa&&I.addr?`<div class="pc" style="font-size:${l.addr}px">${esc(I.addr)}</div>`:""}
  <div class="pc" style="font-size:${l.exam}px;font-weight:700">${esc(I.exam)}</div><div class="pc" style="font-size:${l.subj}px"><b>জামাত:</b> ${esc(I.cls)} &nbsp; <b>বিষয়:</b> ${esc(I.subj)}</div>${I.extra?`<div class="pc">${esc(I.extra)}</div>`:""}
  <div class="ptm" style="font-size:${l.time}px;margin-top:${4+l.hg}px;margin-bottom:${l.tg}px;border-bottom:${l.tl?"1.5px solid #000":"0"}"><span>সময়: ${esc(I.time)}</span><span>পূর্ণমান: ${esc(I.marks)}</span></div>
@@ -118,7 +130,7 @@ function san(h){const d=new DOMParser().parseFromString("<body>"+h,"text/html").
 const norm=q=>{if(!q.h){q.text=esc(q.text);q.h=1}if(q.t==="img"&&!q.im)q.im=[{src:q.src,cap:q.cap||""}]};
 const RB=[["bold","<b>B</b>"],["italic","<i>I</i>"],["underline","<u>U</u>"],["justifyLeft","⇤"],["justifyCenter","↔"],["justifyRight","⇥"],["justifyFull","☰"]];
 const fmt=(q,i)=>`<div class="row" style="margin-top:8px;flex-wrap:wrap;align-items:center"><select onchange="S.qs[${i}].rtl=this.value==='r';paper();save()"><option value="l">LTR (বাঁ→ডান)</option><option value="r" ${q.rtl?"selected":""}>RTL (আরবি/উর্দু)</option></select><select onchange="S.qs[${i}].f=this.value;paper();save()">${fo(q.f)}</select><input type="number" placeholder="সাইজ px" value="${q.fs||""}" oninput="S.qs[${i}].fs=+this.value||0;paper();save()">${q.t==="pass"?`<label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin:0"><input type="checkbox" ${q.bd?"checked":""} onchange="S.qs[${i}].bd=this.checked;paper();save()">বক্স</label>`:""}</div>`;
-function ed(){const q=$("#qs").classList.toggle("on");$("#pv").classList.toggle("on",!q);$("#pe").classList.toggle("on",q);fit()}
+function ed(){const q=$("#qs").classList.toggle("on");$("#pv").classList.toggle("on",!q);$("#pe").classList.toggle("on",q);paper()}
 let AQ={t:"q",items:[{h:"",m:"",o:["","","",""]}]};
 function aqr(){const T=[["q","সাধারণ","#06a06e"],["sub","সাব-প্রশ্ন","#3b82f6"],["pass","ইবারত/প্যাসেজ","#6366f1"],["words","শব্দার্থ/তালিকা","#ef4444"],["mcq","MCQ","#a855f7"],["tick","টিক MCQ","#f43f5e"],["sec","বিভাগ / নির্দেশনা","#f59e0b"]],B=[["bold","<b>B</b>"],["italic","<i>I</i>"],["underline","<u>U</u>"],["justifyLeft","⇤"],["justifyCenter","↔"],["justifyRight","⇥"],["justifyFull","☰"]];
  $("#aq").innerHTML=`<label>প্রশ্নের ধরন নির্বাচন করুন</label><div class="chips">${T.map(c=>`<button class="chip ${AQ.t===c[0]?"on":""}" onclick="AQ.t='${c[0]}';aqr()"><span style="background:${c[2]}"></span>${c[1]}</button>`).join("")}</div>
@@ -133,7 +145,7 @@ function aqa(){AQ.items.forEach(it=>{const t=san(it.h);if(t.replace(/<[^>]*>/g,"
 function lay2(root){root.querySelectorAll(".cols2").forEach(w=>{const c1=w.querySelector(".c1"),c2=w.querySelector(".c2"),H=+w.dataset.h;[...c2.children].forEach(x=>c1.appendChild(x));const k=[...c1.children];let cut=-1;for(let i=1;i<k.length;i++){const m=parseFloat(getComputedStyle(k[i]).marginBottom)||0;if(k[i].offsetTop+k[i].offsetHeight+m>H){cut=i;break}}if(cut>0)k.slice(cut).forEach(x=>c2.appendChild(x))})}
 function paper(){$("#zw").innerHTML=mk(0,S.lay,S.info,S.qs);lay2($("#zw"));fit();const c=document.querySelector("#zw .c2"),e=$("#ow");if(e)e.style.display=c&&c.scrollHeight>c.clientHeight+2?"block":"none"}
 function fit(){const z=$("#zw"),p=z.firstChild;if(!p||!z.offsetWidth)return;const k=Math.min(1,z.offsetWidth/p.offsetWidth);p.style.transform=`scale(${k})`;z.style.height=p.offsetHeight*k+"px"}
-addEventListener("resize",fit);
+addEventListener("resize",paper);document.fonts&&document.fonts.addEventListener("loadingdone",()=>paper());
 function prt(htmls){let g=$("#pgs");if(!g){g=document.createElement("style");g.id="pgs";document.head.appendChild(g)}g.textContent=`@page{size:${(()=>{const q=geo(S.lay);return(q.pg==="a5"?"A5":"A4")+(q.or==="l"?" landscape":"")})()};margin:0}`;$("#pr").innerHTML=htmls.map(h=>typeof h==="string"?h:h.outerHTML).join("");const pr=$("#pr");pr.querySelectorAll(".paper").forEach(p=>p.style.transform="none");pr.style.cssText="display:block;position:absolute;left:-99999px;top:0";lay2(pr);pr.style.cssText="";setTimeout(()=>window.print(),50)}
 // ---- questions
 function add(t){S.qs.push(t==="mcq"?{t,text:"",m:"১",o:["","","",""]}:{t,text:"",m:t==="sec"?"":"৫"});save();list();paper()}
@@ -162,7 +174,7 @@ function af(){document.body.style.fontFamily=S.af?`'${S.af}','SolaimanLipi','Not
 function addf(){const x=$("#ff").files[0];if(!x)return alert("ফন্ট ফাইল নির্বাচন করুন");const r=new FileReader();r.onload=async()=>{try{const f={name:($("#fn").value.trim()||x.name.replace(/\.[^.]+$/,"")).replace(/['"<>]/g,""),data:r.result};await reg(f);await fdb("put",f);FL=FL.filter(a=>a.name!==f.name).concat(f);sendF();op("fonts");paper()}catch(e){alert("এই ফন্ট ফাইলটি চালু করা যায়নি")}};r.readAsDataURL(x)}
 async function rmf2(i){try{await fdb("del",FL[i].name)}catch(e){}if(S.pf===FL[i].name)S.pf="";if(S.af===FL[i].name)S.af="";FL.splice(i,1);sendF();save();op("fonts");paper();af()}
 const fo=v=>`<option value="">সুলাইমান লিপি (ডিফল্ট)</option>`+FL.map(f=>`<option ${v===f.name?"selected":""}>${esc(f.name)}</option>`).join("");
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".pane").forEach(e=>e.classList.toggle("on",e.id===b.dataset.p));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));fit()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".pane").forEach(e=>e.classList.toggle("on",e.id===b.dataset.p));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));paper()});
 // ---- panels
 const f=(lb,p,ex="")=>`<label>${lb}</label><input data-b="${p}" value="${esc(get(p))}" ${ex}>`;
 const rg=(lb,p,a,b)=>`<label>${lb}: <b id="v_${p.replace('.','_')}">${bn(get(p))}</b></label><input type="range" min="${a}" max="${b}" data-b="${p}" data-r="1" value="${get(p)}">`;
