@@ -1,4 +1,4 @@
-const C='ilmora-v115';
+const C='ilmora-v119';
 const A=['./','index.html','idcard.js','saas.js','ui.css','ui.js','inst.js','portal.js','portal.css','qpaper.js','appfont.js','seat.js','anim.js','qpaper.html','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','designs/adm_seal.png','designs/sal-bg1.jpg','designs/sal-bg2.jpg','designs/sal-bg3.jpg','designs/adm1.png','designs/adm2.png','designs/adm3.png','designs/adm4.png','designs/adm5.png','fonts/SolaimanLipi.ttf','fonts/nf1.woff','fonts/nf2.woff','fonts/nf3.woff','fonts/nf4.woff','fonts/nf5.woff','fonts/nf6.woff','fonts/nf7.woff','fonts/nf8.woff','fonts/nf9.woff','fonts/nf10.woff','fonts/nf11.woff','fonts/nf12.woff','fonts/nf13.woff'];
 /* কোড ফাইল: সেভ করা কপি থেকে সাথে সাথে খোলে, পেছনে নতুন কপি নামে; আপডেট দেখা যায় পরের বার খুললে */
 const SHELL=new Set(['./','index.html','idcard.js','saas.js','ui.js','inst.js','portal.js','qpaper.js','appfont.js','seat.js','anim.js','qpaper.html','ui.css','portal.css','manifest.json']);

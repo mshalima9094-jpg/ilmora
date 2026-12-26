@@ -2,7 +2,7 @@
 let stOff = [], stSeat = 2, stLine = 3, stBench = 8, stKey = null, stPlan = null;
 function seatMake(list, per, lines, benches) {
   const pool = {};
-  list.forEach(s => (pool[s.cls || '—'] = pool[s.cls || '—'] || []).push({ n: s.name, c: s.cls || '—', r: s.roll || '' }));
+  list.forEach(s => (pool[s.cls || '—'] = pool[s.cls || '—'] || []).push({ n: s.name, c: s.cls || '—', r: s.roll || '', i: s.sno || '' }));
   Object.values(pool).forEach(a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } });
   const halls = [], W = per * lines; let left = list.length;
   while (left) {
@@ -45,13 +45,13 @@ function seatPage() {
     const used = g.flat().filter(Boolean), sum = cls.map(c => [c, used.filter(s => s.c == c).length]).filter(x => x[1]);
     const lines = Array.from({ length: stLine }, (_, l) => {
       const rows = g.map((r, y) => [r.slice(l * stSeat, (l + 1) * stSeat), y]).filter(([b]) => b.some(Boolean));
-      return rows.length ? `<div><div style="text-align:center;font-weight:700;font-size:13px;color:#14532d;background:#e3efe7;border-radius:8px;padding:5px;margin-bottom:8px">লাইন ${bn(l + 1)}</div>${rows.map(([b, y]) => `<div style="display:flex;gap:6px;align-items:stretch;background:#efe6d6;border:1px solid #dccca9;border-bottom:4px solid #c9b284;border-radius:14px;padding:6px;margin-bottom:9px"><div style="width:22px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#7a6231;font-size:13px">${bn(y + 1)}</div>${b.map(seat).join('')}</div>`).join('')}</div>` : '';
+      return rows.length ? `<div style="min-width:0"><div style="text-align:center;font-weight:700;font-size:13px;color:#14532d;background:#e3efe7;border-radius:8px;padding:5px;margin-bottom:8px">লাইন ${bn(l + 1)}</div>${rows.map(([b, y]) => `<div style="display:flex;gap:6px;align-items:stretch;background:#efe6d6;border:1px solid #dccca9;border-bottom:4px solid #c9b284;border-radius:14px;padding:6px;margin-bottom:9px"><div style="width:22px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#7a6231;font-size:13px">${bn(y + 1)}</div>${b.map(seat).join('')}</div>`).join('')}</div>` : '';
     }).join('');
     return `<div style="background:#fbfcfb;border:1px solid #cfdcd3;border-radius:16px;overflow:hidden;margin-top:14px;color:#14211a">
 <div style="background:linear-gradient(135deg,var(--p),var(--pd));color:#fff;text-align:center;padding:12px;border-bottom:3px solid #d4ab55"><div style="font-weight:700;font-size:16px">${esc(S.inst)}</div><div style="font-size:13px;opacity:.92">সিট বন্টন • হল/রুম ${bn(h + 1)} • মোট ${bn(used.length)} জন</div></div>
 <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px 10px 0">${sum.map(([c, n]) => `<span style="font-size:12px;font-weight:700;color:${col(c)};background:${col(c)}17;border-radius:99px;padding:3px 10px">● ${esc(c)}: ${bn(n)}</span>`).join('')}</div>
 <div style="margin:10px 40px;text-align:center;background:#1f2d26;color:#fff;border-radius:6px;font-size:12px;padding:4px">সামনে (বোর্ড)</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(${Math.min(330, 40 + stSeat * 120)}px,1fr));gap:14px;padding:2px 10px 8px">${lines}</div></div>`;
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${Math.min(330, 40 + stSeat * 120)}px),1fr));gap:14px;padding:2px 10px 8px">${lines}</div></div>`;
   };
   return `<div class="card"><b>🪑 সিট বন্টন</b>
 <div style="display:flex;gap:8px;margin:10px 0"><button type="button" class="btn s o" style="margin:0" onclick="stAll(true)">সব শ্রেণি</button><button type="button" class="btn s o" style="margin:0" onclick="stAll(false)">সব বাদ</button></div>
@@ -61,55 +61,77 @@ function seatPage() {
 ${stPlan ? `<div class="card"><button type="button" class="btn s" onclick="stPdf()">⬇ PDF / প্রিন্ট</button>${stPlan.some(g => { const f = g.flat(), n = f.filter(Boolean).length; return f.slice(0, n).includes(null); }) ? '<p class="em">একই শ্রেণি যেন কাছে না বসে, তাই কিছু আসন ফাঁকা থাকতে পারে।</p>' : ''}<div id="stout" style="overflow-x:auto">${stPlan.map(hall).join('')}</div></div>` : ''}`;
 }
 
-/* A4 ল্যান্ডস্কেপ (842×595pt): যতগুলো হল ধরে এক পাতায়; ঘর সর্বোচ্চ ১ ইঞ্চি চওড়া */
-function stFit(hs, cols) {
-  let best = null;
-  for (let k = 1; k <= Math.min(5, hs.length); k++) {
-    const per = Math.ceil(hs.length / k), W = (806 - (k - 1) * 14) / k, cw = Math.min(72, (W - 14) / cols);
-    let ch = 54;
-    for (let i = 0; i < hs.length; i += per) { const col = hs.slice(i, i + per); ch = Math.min(ch, (515 - col.length * 30) / col.reduce((a, h) => a + h.rows.length, 0)); }
-    const q = Math.min(cw, ch * 1.6);
-    if (!best || q > best.q) best = { q, k, per, W, cw, ch };
-  }
-  return best;
-}
+/* A4 ল্যান্ডস্কেপ (842×595pt): প্রতি সারিতে টেবিল, প্রতি আসনে সিট নং, নাম, রোল/আইডি ও শ্রেণি */
 async function stPdf() {
   if (!stPlan) return;
   try {
     toast('PDF তৈরি হচ্ছে…'); await document.fonts.ready;
-    const cols = stSeat * stLine, cls = stClasses(), F = "'SolaimanLipi','Noto Sans Bengali',sans-serif";
-    const COL = ['#0f7a43', '#1d4ed8', '#b45309', '#a21caf', '#be123c', '#0e7490', '#4d7c0f', '#6d28d9', '#c2410c', '#334155'];
-    const halls = stPlan.map((g, i) => ({ no: i + 1, rows: g.filter(r => r.some(Boolean)), n: g.flat().filter(Boolean).length }));
-    const pages = []; let cur = [];
-    halls.forEach(h => { const f = stFit([...cur, h], cols); if (cur.length && (f.ch < 27 || f.cw < 42)) { pages.push(cur); cur = [h]; } else cur.push(h); });
-    pages.push(cur);
+    const cls = stClasses(), F = "'SolaimanLipi','Noto Sans Bengali',sans-serif", I = S.info || {};
+    const COL = ['#4f46e5', '#ea580c', '#d97706', '#9333ea', '#dc2626', '#15803d', '#0891b2', '#be185d', '#a16207', '#334155'];
+    const col = c => COL[Math.max(0, cls.indexOf(c)) % COL.length];
+    let logo = null;
+    if (I.logo) logo = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = I.logo; });
+    const used = stPlan.flat(2).filter(Boolean), inPlan = cls.filter(c => used.some(s => s.c === c));
+    const exam = (S.exams || []).find(e => e.id == (typeof exId === 'undefined' ? '' : exId));
+    const per = Math.max(1, Math.min(stLine, Math.floor(806 / (stSeat * 55 + 12))));   // এক পাতায় পাশাপাশি টেবিল
+    const tw = Math.min(262, (794 - (per - 1) * 12) / per), gx = (842 - per * tw - (per - 1) * 12) / 2;
+    const meas = document.createElement('canvas').getContext('2d');
+    const legend = [[]]; let lw = 0;
+    meas.font = '700 8.5px ' + F;
+    inPlan.forEach(c => { const w = Math.min(200, meas.measureText(c).width + 26); if (lw + w > 794) { legend.push([]); lw = 0; } legend[legend.length - 1].push([c, w]); lw += w; });
+    const top = 108 + legend.length * 14 + 28, perPage = Math.max(1, Math.floor((572 - top) / 80));
+    const sheets = []; let seat = 1;
+    stPlan.forEach((g, h) => {
+      const rows = g.filter(r => r.some(Boolean)).map((r, y) => ({ r, y, start: seat + y * stSeat * stLine }));
+      seat += rows.length * stSeat * stLine;
+      for (let l = 0; l < stLine; l += per) for (let y = 0; y < rows.length; y += perPage) {
+        const part = rows.slice(y, y + perPage);
+        if (part.some(q => q.r.slice(l * stSeat, (l + per) * stSeat).some(Boolean))) sheets.push({ h, l, rows: part });
+      }
+    });
     const P = PSZ(true), J = [];
-    for (let p = 0; p < pages.length; p++) {
-      const hs = pages[p], f = stFit(hs, cols), cv = document.createElement('canvas'); cv.width = P.W; cv.height = P.H;
+    for (let p = 0; p < sheets.length; p++) {
+      const sh = sheets[p], cv = document.createElement('canvas'); cv.width = P.W; cv.height = P.H;
       const x = cv.getContext('2d'); x.scale(P.W / P.pw, P.H / P.ph); x.fillStyle = '#fff'; x.fillRect(0, 0, 842, 596);
-      x.textAlign = 'center'; x.textBaseline = 'middle';
-      const text = (t, a, b, w, size, color) => { let z = size; do { x.font = '700 ' + z + 'px ' + F; z -= .5; } while (x.measureText(t).width > w && z > 5); x.fillStyle = color; x.fillText(t, a, b, w); };
-      text((S.inst || '') + ' — সিট বন্টন', 421, 26, 800, 16, '#111');
-      text('পৃষ্ঠা ' + bn(p + 1) + ' / ' + bn(pages.length), 421, 580, 300, 9, '#555');
-      hs.forEach((h, i) => {
-        const c = i / f.per | 0, bw = f.cw * cols + 14, left = 18 + c * (f.W + 14) + (f.W - bw) / 2;
-        let y = 44 + hs.slice(c * f.per, i).reduce((a, q) => a + q.rows.length * f.ch + 30, 0);
-        text('হল/রুম ' + bn(h.no) + ' • ' + bn(h.n) + ' জন • সামনে (বোর্ড) ↑', left + bw / 2, y + 12, bw, 12, '#14532d'); y += 22;
-        h.rows.forEach((r, ry) => {
-          text(bn(ry + 1), left + 6, y + f.ch / 2, 12, 9, '#555');
-          r.forEach((s, j) => {
-            const a = left + 14 + j * f.cw, m = a + f.cw / 2, color = s ? COL[Math.max(0, cls.indexOf(s.c)) % COL.length] : '#999';
-            x.strokeStyle = '#555'; x.lineWidth = .7; x.strokeRect(a, y, f.cw, f.ch);
-            if (j % stSeat == 0) { x.fillStyle = '#000'; x.fillRect(a - .8, y, 2, f.ch); }
-            if (!s) return text('ফাঁকা', m, y + f.ch / 2, f.cw - 4, 8, color);
-            const z = Math.min(12, f.ch * .3);
-            text(s.c, m, y + f.ch * .2, f.cw - 4, z * .85, color);
-            text(s.n, m, y + f.ch * .52, f.cw - 4, z, '#111');
-            if (s.r) text('রোল ' + bn(s.r), m, y + f.ch * .82, f.cw - 4, z * .9, '#111');
-          });
-          y += f.ch;
-        });
+      x.textBaseline = 'middle';
+      const text = (t, a, b, w, size, color, al) => { let z = size; do { x.font = '700 ' + z + 'px ' + F; z -= .5; } while (x.measureText(t).width > w && z > 4.5); x.textAlign = al || 'center'; x.fillStyle = color; x.fillText(t, a, b, w); };
+      const box = (a, b, w, h, rad, fill, line, lwd) => { x.beginPath(); x.moveTo(a + rad, b); x.arcTo(a + w, b, a + w, b + h, rad); x.arcTo(a + w, b + h, a, b + h, rad); x.arcTo(a, b + h, a, b, rad); x.arcTo(a, b, a + w, b, rad); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (line) { x.strokeStyle = line; x.lineWidth = lwd || .8; x.stroke(); } };
+      x.font = '700 18px ' + F;
+      const nw = Math.min(560, x.measureText(S.inst || '').width);
+      if (logo) x.drawImage(logo, 421 - nw / 2 - 52, 18, 44, 44);
+      text(S.inst || '', 421, 30, 560, 18, '#1e3a8a');
+      text(I.addr || '', 421, 49, 560, 10, '#374151');
+      text([exam ? 'পরীক্ষা: ' + exam.name : '', 'হল/রুম: ' + bn(sh.h + 1), 'মোট পরীক্ষার্থী: ' + bn(used.length) + ' জন'].filter(Boolean).join('     |     '), 421, 72, 794, 11, '#111827');
+      x.fillStyle = '#1e40af'; x.fillRect(24, 87, 794, 2);
+      legend.forEach((row, i) => {
+        let a = 421 - row.reduce((q, c) => q + c[1], 0) / 2; const b = 102 + i * 14;
+        row.forEach(([c, w]) => { box(a + 3, b - 4, 8, 8, 2, col(c)); text(c, a + 15, b, w - 18, 8.5, '#111827', 'left'); a += w; });
       });
+      let y = 108 + legend.length * 14;
+      x.setLineDash([4, 3]); box(281, y, 280, 19, 4, '#eff6ff', '#1e3a8a'); x.setLineDash([]);
+      text('⬆ ব্ল্যাকবোর্ড / পরীক্ষকের টেবিল (সামনের দিক) ⬆', 421, y + 10, 268, 9, '#1e3a8a');
+      y += 28;
+      sh.rows.forEach(q => {
+        for (let t = 0; t < per && sh.l + t < stLine; t++) {
+          const line = sh.l + t, a = gx + t * (tw + 12);
+          box(a, y + 11, tw, 64, 5, '#fff', '#475569', 1.2);
+          box(a + tw / 2 - 36, y, 72, 12, 3, '#e2e8f0', '#475569');
+          text('সারি ' + bn(q.y + 1) + ' • টেবিল ' + bn(line + 1), a + tw / 2, y + 6.5, 68, 7.5, '#1f2937');
+          const cw = (tw - 8 - (stSeat - 1) * 4) / stSeat;
+          for (let k = 0; k < stSeat; k++) {
+            const s = q.r[line * stSeat + k], l = a + 4 + k * (cw + 4), m = l + cw / 2;
+            box(l, y + 16, cw, 55, 4, '#fff', '#cbd5e1');
+            text('সিট: ' + bn(q.start + line * stSeat + k), m, y + 24, cw - 4, 9.5, '#1d4ed8');
+            if (!s) { text('ফাঁকা', m, y + 46, cw - 4, 9, '#9ca3af'); continue; }
+            text(s.n, m, y + 37, cw - 4, 9, '#111827');
+            text([s.r ? 'রোল: ' + bn(s.r) : '', s.i ? 'ID: ' + bn(s.i) : ''].filter(Boolean).join(' | '), m, y + 49, cw - 4, 7.5, '#4b5563');
+            box(l + 4, y + 56.5, cw - 8, 11.5, 5.7, col(s.c));
+            text(s.c, m, y + 62.5, cw - 14, 7.5, '#fff');
+          }
+        }
+        y += 80;
+      });
+      text('পৃষ্ঠা ' + bn(p + 1) + ' / ' + bn(sheets.length), 421, 584, 300, 8, '#6b7280');
       J.push({ w: P.W, h: P.H, d: await jpgB(cv), pw: P.pw, ph: P.ph });
     }
     await repSave(pdfFn('সিট বন্টন'), mkPdf(J)); toast('PDF তৈরি হয়েছে');
