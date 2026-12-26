@@ -12,6 +12,7 @@
     { id: 'committee', k: 'committee', t: 'কার্যনির্বাহী কমিটি', ic: '🤝' },
     { id: 'admin', k: 'admin', t: 'পরিচালনা ও প্রশাসন', ic: '🏛️' },
     { id: 'edu', k: 'edu', t: 'শিক্ষা বিভাগসমূহ', ic: '📚' },
+    { id: 'syl', k: 'syl', t: 'সিলেবাস', ic: '📝' },
     { id: 'teachers', k: 'teachers', t: 'শিক্ষক-শিক্ষিকামণ্ডলী', ic: '👨‍🏫' },
     { id: 'contact', k: 'contact', t: 'যোগাযোগ ও লোকেশন', ic: '📍' }
   ];
@@ -28,17 +29,38 @@
   const info = () => (S.info = S.info || {});
 
   function defs() { return IXD.map(d => Object.assign({ on: 1, tx: '', it: [] }, d)) }
+  function fill(a) {                         /* বাদ পড়া ডিফল্ট সেকশন যোগ; সিলেবাস বসে শিক্ষা বিভাগের ঠিক নিচে */
+    IXD.forEach(d => {
+      if (a.some(s => s.id == d.id)) return;
+      const e = d.id == 'syl' ? a.findIndex(s => s.id == 'edu') : -1;
+      a.splice(e < 0 ? a.length : e + 1, 0, Object.assign({ on: 1, tx: '', it: [] }, d));
+    });
+  }
+  /* সিলেবাসের শ্রেণি: শিক্ষা বিভাগের তালিকা থেকে; তালিকা ফাঁকা থাকলে সেটিংসের শ্রেণি */
+  function sylRows(s) {
+    const all = secs(), edu = all.find(x => x.id == 'edu') || {}, sy = s.sy || {};
+    const it = (edu.it || []).filter(x => D(x.n).trim());
+    if (it.length) return it.map(x => ({ key: x.id, n: x.n, v: D(x.sy) }));
+    return (typeof CL === 'function' ? CL() : []).map(c => ({ key: c, n: c, v: D(sy[c]) }));
+  }
+  function sylBody(s) {
+    const adm = ok(), rows = sylRows(s).filter(r => adm || r.v);
+    const h = rows.map(r => `<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--b)"><b style="flex:0 0 30%;overflow-wrap:anywhere">${E(r.n)}</b>${adm
+      ? `<textarea rows="3" style="flex:1;min-width:0;margin:0" placeholder="বইয়ের নাম ও বিবরণ লিখুন" data-k="${E(r.key)}" onchange="ixSy(this.dataset.k,this.value)">${E(r.v)}</textarea>`
+      : `<div style="flex:1;min-width:0;overflow-wrap:anywhere">${E(r.v).replace(/\n/g, '<br>')}</div>`}</div>`).join('');
+    return h ? txBlk(s.tx) + h : txBlk(s.tx);
+  }
   function secs() {
     const a = info().sx;
     if (!Array.isArray(a) || !a.length) return defs();
     const out = a.map(s => Object.assign({ on: 1, tx: '', it: [] }, s));
-    IXD.forEach(d => { if (!out.some(s => s.id == d.id)) out.push(Object.assign({ on: 1, tx: '', it: [] }, d)) });
+    fill(out);
     return out;
   }
   function mat() {                           /* প্রথম পরিবর্তনের আগে ডিফল্ট সেকশনগুলো ডেটায় বসিয়ে নেয় */
     const I = info();
     if (!Array.isArray(I.sx) || !I.sx.length) I.sx = defs();
-    IXD.forEach(d => { if (!I.sx.some(s => s.id == d.id)) I.sx.push(Object.assign({ on: 1, tx: '', it: [] }, d)) });
+    fill(I.sx);
     I.sx.forEach(s => { if (!Array.isArray(s.it)) s.it = [] });
     return I.sx;
   }
@@ -67,6 +89,7 @@
   function body(s) {
     const v = info(), it = (s.it || []);
     const items = it.map(x => person(x.n, x.r, x.ph, x.im, x.nt)).join('');
+    if (s.k == 'syl') return sylBody(s);
     if (s.k == 'intro') {
       return txBlk(s.tx) + row('প্রতিষ্ঠান কোড', E(v.code)) + row('প্রতিষ্ঠার সাল', E(v.est)) + row('শিক্ষা বর্ষ', E(v.year)) + row('অনুমোদন / লাইসেন্স', E(v.lic)) + items;
     }
@@ -91,7 +114,7 @@
   /* ---------- এডিটর (অ্যাডমিনের জন্য) ---------- */
   function editor(s) {
     const lb = LBL[s.k] || LBL.custom, i = E(s.id);
-    const hasList = s.k != 'intro';
+    const hasList = s.k != 'intro' && s.k != 'syl';
     const its = (s.it || []).map((x, n) => `<div class="ix-e">
       <div class="ix-eh"><b>${bd(n + 1)}</b><span>
         <button type="button" class="btn s o" onclick="ixIM('${i}',${n},-1)" ${n == 0 ? 'disabled' : ''}>↑</button>
@@ -146,6 +169,13 @@
 
   /* ---------- অ্যাকশন (অ্যাডমিন) ---------- */
   const A = {
+    ixSy(key, val) {
+      if (!guard()) return;
+      const x = (find('edu').it || []).find(i => String(i.id) == key);
+      if (x) x.sy = D(val).trim();
+      else { const s = find('syl'); s.sy = Object.assign({}, s.sy, { [key]: D(val).trim() }) }
+      done(0);
+    },
     ixS(id, k, val) { if (!guard()) return; const s = find(id); if (!s) return; s[k] = D(val).trim(); if (k == 't' && !s.t) s.t = (IXD.find(d => d.id == id) || {}).t || 'সেকশন'; done(0) },
     ixTg(id) { if (!guard()) return; const s = find(id); if (!s) return; s.on = s.on == 0 ? 1 : 0; done(1) },
     ixMv(id, d) { if (!guard()) return; const a = mat(), i = a.findIndex(s => String(s.id) == String(id)), j = i + d; if (i < 0 || j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; done(1) },

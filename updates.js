@@ -40,11 +40,10 @@ function stPdfBtn() {
 }
 function stPdfOpen(one) {
   const cls = stCls().filter(c => S.students.some(s => s.cls == c));
-  mdl('শিক্ষার্থীর তথ্য PDF', `<div class="card"><button class="btn" onclick="stPdfAllCls()">📚 সকল শ্রেণির তথ্য (${bn(S.students.length)} জন)</button></div>
-<div class="card"><b>🏫 নির্দিষ্ট শ্রেণির তথ্য</b><label style="margin-top:8px">শ্রেণি<select id="stpc">${cls.map(c => `<option value="${esc(c)}">${esc(c)} — ${bn(S.students.filter(s => s.cls == c).length)} জন</option>`).join('')}</select></label><button class="btn" onclick="stPdfOneCls()">⬇ PDF ডাউনলোড</button></div>`);
+  mdl('শিক্ষার্থীর তথ্য PDF', `<div class="card"><b>শিক্ষার্থীর তথ্য ডাউনলোড করুন</b><label style="margin-top:8px">শ্রেণি<select id="stpc"><option value="">সকল শ্রেণি — ${bn(S.students.length)} জন</option>${cls.map(c => `<option value="${esc(c)}">${esc(c)} — ${bn(S.students.filter(s => s.cls == c).length)} জন</option>`).join('')}</select></label><button class="btn" onclick="stPdfOneCls()">⬇ PDF ডাউনলোড</button></div>`, { nopdf: 1 });
 }
 function stPdfAllCls() { const o = stCls(); stPdf([...S.students].sort((a, b) => o.indexOf(a.cls) - o.indexOf(b.cls) || byRoll(a, b)), 'সকল শ্রেণি'); }
-function stPdfOneCls() { const c = document.getElementById('stpc').value; stPdf(S.students.filter(s => s.cls == c).sort(byRoll), c); }
+function stPdfOneCls() { const c = document.getElementById('stpc').value; if (!c) return stPdfAllCls(); stPdf(S.students.filter(s => s.cls == c).sort(byRoll), c); }
 
 (function () {
   const st = document.createElement('style');
