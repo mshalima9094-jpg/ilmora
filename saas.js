@@ -50,6 +50,11 @@ const dd = d => d ? Object.assign(fromF(d.fields), { _id: decodeURIComponent(d.n
 
 async function fr(u, o) { const r = await fetch(u, o); const j = await r.json().catch(() => ({})); return { ok: r.ok, s: r.status, j } }
 function ferr(r) { const e = (r.j && r.j.error) || {}; const x = new Error(e.status || e.message || ('HTTP ' + r.s)); x.http = r.s; x.fs = e.status || ''; x.msg = e.message || ''; return x }
+W.pushCtx = async () => {
+  if (!TN || !CTX) return null;
+  const sids = CTX.role === 'student' ? [...new Set([CTX.sid, ...((TM && memSids(TM)) || [])])].filter(Boolean) : [];
+  return { t: TN, sids, idt: await token() };
+};
 async function api(method, path, body, qs) {
   const t = await token();
   const r = await fr(FS() + (path[0] === ':' ? path : '/' + path) + (qs || ''), { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: body ? JSON.stringify(body) : undefined });
@@ -583,7 +588,7 @@ async function pubSync() {
   for (const m of ms) { if (m.role !== 'student' || m.st !== 'active') continue; const ids = memSids(m), sib = ids.length > 1 ? ids.map(id => (S.students || []).find(x => x.id == id)).filter(Boolean).map(x => ({ id: x.id, name: x.name, cls: x.cls })) : null; for (const id of ids) { const s = (S.students || []).find(x => x.id == id); if (s) { const o = portalOf(s); if (sib && sib.length > 1) o.sib = sib; docs['p_' + id] = JSON.stringify(o) } } }
   for (const [id, j] of Object.entries(docs)) {
     const h = hs(j); if (SY.ph[id] === h || rbytes(j) > 950000) continue;
-    await setDoc('tenants/' + TN + '/pub/' + id, { j, u: now() }); SY.ph[id] = h; ls.s(syK('ph'), JSON.stringify(SY.ph));
+    await setDoc('tenants/' + TN + '/pub/' + id, { j, u: now() }); if (id.startsWith('p_') && W.pushSend) W.pushSend(id.slice(2), JSON.parse(j).nt); SY.ph[id] = h; ls.s(syK('ph'), JSON.stringify(SY.ph));
   }
   SY.pubDirty = 0;
 }

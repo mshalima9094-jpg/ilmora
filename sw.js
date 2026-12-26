@@ -1,7 +1,7 @@
-const C='ilmora-v125';
-const A=['./','index.html','idcard.js','saas.js','ui.css','ui.js','inst.js','portal.js','portal.css','qpaper.js','appfont.js','seat.js','feeyear.js','updates.js','anim.js','qpaper.html','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','designs/adm_seal.png','designs/sal-bg1.jpg','designs/sal-bg2.jpg','designs/sal-bg3.jpg','designs/adm1.png','designs/adm2.png','designs/adm3.png','designs/adm4.png','designs/adm5.png','fonts/SolaimanLipi.ttf','fonts/nf1.woff','fonts/nf2.woff','fonts/nf3.woff','fonts/nf4.woff','fonts/nf5.woff','fonts/nf6.woff','fonts/nf7.woff','fonts/nf8.woff','fonts/nf9.woff','fonts/nf10.woff','fonts/nf11.woff','fonts/nf12.woff','fonts/nf13.woff'];
+const C='ilmora-v126';
+const A=['./','index.html','idcard.js','saas.js','ui.css','ui.js','inst.js','portal.js','portal.css','qpaper.js','appfont.js','seat.js','feeyear.js','updates.js','push.js','anim.js','qpaper.html','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','designs/adm_seal.png','designs/sal-bg1.jpg','designs/sal-bg2.jpg','designs/sal-bg3.jpg','designs/adm1.png','designs/adm2.png','designs/adm3.png','designs/adm4.png','designs/adm5.png','fonts/SolaimanLipi.ttf','fonts/nf1.woff','fonts/nf2.woff','fonts/nf3.woff','fonts/nf4.woff','fonts/nf5.woff','fonts/nf6.woff','fonts/nf7.woff','fonts/nf8.woff','fonts/nf9.woff','fonts/nf10.woff','fonts/nf11.woff','fonts/nf12.woff','fonts/nf13.woff'];
 /* কোড ফাইল: সেভ করা কপি থেকে সাথে সাথে খোলে, পেছনে নতুন কপি নামে; আপডেট দেখা যায় পরের বার খুললে */
-const SHELL=new Set(['./','index.html','idcard.js','saas.js','ui.js','inst.js','portal.js','qpaper.js','appfont.js','seat.js','feeyear.js','updates.js','anim.js','qpaper.html','ui.css','portal.css','manifest.json']);
+const SHELL=new Set(['./','index.html','idcard.js','saas.js','ui.js','inst.js','portal.js','qpaper.js','appfont.js','seat.js','feeyear.js','updates.js','push.js','anim.js','qpaper.html','ui.css','portal.css','manifest.json']);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -21,3 +21,11 @@ e.respondWith(caches.match(r).then(hit=>{
 const net=fetch(r).then(x=>{if(x.ok||x.type=='opaque'){const k=x.clone();caches.open(C).then(c=>c.put(key,k))}return x}).catch(()=>null);
 if(hit){e.waitUntil(net);return hit}
 return net.then(x=>x||new Response('',{status:504}))}))});
+
+/* পুশ নোটিফিকেশন: ঘণ্টা বাজলে সার্ভার থেকে বার্তা এনে দেখায় */
+const PU='https://ilmora-machine.hmdmamun281.workers.dev/push/msg';
+self.addEventListener('push',e=>e.waitUntil((async()=>{
+let m=[];try{const s=await self.registration.pushManager.getSubscription();m=(await (await fetch(PU,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ep:s.endpoint})})).json()).m||[]}catch(x){}
+if(!m.length)m=[{id:0,title:'ILMORA',body:'নতুন খবর আছে, অ্যাপ খুলে দেখুন'}];
+await Promise.all(m.map(x=>self.registration.showNotification(x.title,{body:x.body,icon:'icon-192.png',tag:'il'+x.id})))})()));
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow('./')))});
