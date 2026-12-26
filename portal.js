@@ -427,7 +427,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   };
   window.donRcptAfter = t => { try { if (t && t.id) donRcptShow(t) } catch (e) { } };
   const mch = (P, pay) => {
-    const s = P.s || {}, cm = fcm(), y = fyOf(cm), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
+    const s = P.s || {}; fyC = s.cls || ''; const cm = fcm(), y = fyOf(cm), f = +s.fee || 0, AD = stuDue(P).ad || {}, TF = {};
     (P.fees || []).forEach(t => { if ((t.ftype || 'salary') != 'salary' && t.tm && String(t.tfy) == y) TF[t.tm] = (TF[t.tm] || 0) + (+t.amt || 0) });
     const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || fyOf(fyMk(t.date))) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
     const mcell = i => {

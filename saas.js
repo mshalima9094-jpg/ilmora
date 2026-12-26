@@ -266,7 +266,13 @@ async function login(e) {
   e.preventDefault();
   const w = lkWait(); if (w > 0) { toast('অনেকবার ভুল হয়েছে; ' + w + ' সেকেন্ড পরে চেষ্টা করুন'); return false }
   const d = Object.fromEntries(new FormData(e.target)), b = e.target.querySelector('button'); if (b) b.disabled = true;
-  try { await doLogin(d.em, String(d.pw || '')); lkOk() }
+  try {
+    // কিবোর্ডভেদে বাংলা/ইংরেজি সংখ্যা, বাড়তি ফাঁকা বা অদৃশ্য অক্ষর: ভুল হলে এই রূপগুলোও মিলিয়ে দেখা
+    const raw = String(d.pw || ''), t = raw.replace(/[\u200B-\u200D\uFEFF]/g, '').trim(), id = String(d.em || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
+    const tries = [...new Set([raw, t, t.normalize('NFC'), en(t), t.replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c])])];
+    for (let i = 0; ; i++) { try { await doLogin(id, tries[i]); break } catch (x) { if (!x.bad || i >= tries.length - 1) throw x } }
+    lkOk()
+  }
   catch (x) { if (x.bad) { lkFail(); toast('মোবাইল/Gmail বা পাসওয়ার্ড ভুল') } else if (x.quiet) { } else toast(msgOf(x)) }
   if (b) b.disabled = false;
   return false;
@@ -554,6 +560,7 @@ const portalOf = s => ({
   fees: (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id).map(t => { if ((t.ftype || 'salary') == 'salary') return t; try { const m = fgMaps(), r = fgTerm(t, m.cm, m.ex); return r ? Object.assign({}, t, { tm: r.n, tfy: r.fy }) : t } catch (e) { return t } }),
   ...(window.FPAY ? { pays: window.FPAY.filter(x => x.sid == s.id && x.st && x.st !== 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 30).map(x => ({ trx: x.trx, st: x.st, mo: x.mo, amt: x.amt, rs: x.rs || '' })) } : {}),
   ...(window.DPAY ? { dn: window.DPAY.filter(x => x.sid == s.id && x.st && x.st !== 'pending').sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 30).map(x => ({ trx: x.trx, st: x.st, rn: x.rn || '', dd: x.dd || '', amt: x.amt, cat: x.cat || '', who: x.who || '', addr: x.addr || '', mt: x.mt || '', rs: x.rs || '', dt: x.dt || 0, at: x.at || 0 })) } : {}),
+  adm: exOf(s).filter(e => e.spa).map(e => ({ name: e.name, year: e.year || '' })),
   results: exOf(s).filter(e => e.sp && e.sp.d && e.sp.d[s.id]).map(e => { const r = e.sp.d[s.id]; return { name: e.name + (e.cls != s.cls ? ' (' + e.cls + ')' : ''), year: e.year || '', pub: 1, subs: r.subs, tot: r.tot, full: r.full, p: r.p, g: r.g, fail: !!r.fail, pos: r.pos } })
 });
 const adminLike = () => CTX && (CTX.sa || ['admin', 'accountant'].includes(CTX.role));
@@ -1164,7 +1171,7 @@ SPG.exams = () => {
 const D7 = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 const spP = () => S._pj || { s: (S.students || [])[0] || {}, fees: S.tx || [], results: S._portal || [], att: null, rt: [], er: [] };
 function stuDue(P) {
-  const s = P.s || {}, cm = fcm(), y = fyOf(cm), L = []; let due = 0; const pm = {}; (P.fees || []).forEach(t => { if (t.month) pm[t.month] = (pm[t.month] || 0) + (+t.amt || 0) }); const ad = feeCarry(pm, +s.fee || 0, cm);
+  const s = P.s || {}; fyC = s.cls || ''; const cm = fcm(), y = fyOf(cm), L = []; let due = 0; const pm = {}; (P.fees || []).forEach(t => { if (t.month) pm[t.month] = (pm[t.month] || 0) + (+t.amt || 0) }); const ad = feeCarry(pm, +s.fee || 0, cm);
   for (let i = 1; i <= 12; i++) {
     const m = fyMs(y)[i - 1]; if (m > cm) break;
     const pd = ad[m] || 0, d = Math.max(0, (+s.fee || 0) - pd);
