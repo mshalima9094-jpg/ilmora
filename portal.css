@@ -664,3 +664,23 @@ body.sx-home main{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .sx-q .sx-qi .sx-t span{font-size:12px;line-height:1.25;text-align:center}
 .sx-q .sx-qi .sx-t small{display:none}
 .sx-q .sx-qi .sm-tb{top:2px;right:2px}
+
+/* শিক্ষার্থী হোম: উপরের অংশ আঁটসাঁট, মেনু-ঘর বড় — এক পর্দায় সব */
+.sx-q{gap:8px!important}
+.sx-q .sx-qi{min-height:var(--qh,104px);justify-content:center;gap:6px!important;padding:6px 0!important}
+.sx-q .sx-qi i{width:clamp(48px,14.5vw,68px);height:clamp(48px,14.5vw,68px);font-size:clamp(24px,7.5vw,34px);border-radius:18px}
+.sx-q .sx-qi .sx-t span{font-size:clamp(11px,3.1vw,13px);line-height:1.2;white-space:nowrap}
+@media(max-width:767px){
+ body.stu-only.sx-home .pshc{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px!important}
+ body.stu-only.sx-home .pshc b{flex:1;font-size:13px;line-height:1.35}
+ body.stu-only.sx-home .pshc .btn{margin:0!important;width:auto;flex:none;padding:8px 10px;font-size:12px}
+ body.stu-only.sx-home .sx-hero{padding-top:10px;padding-bottom:10px;margin-bottom:8px}
+ body.stu-only.sx-home .sx-av{width:62px;height:62px;font-size:26px}
+ body.stu-only.sx-home .sx-g2{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}
+ body.stu-only.sx-home .sx-s{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:2px;padding:8px 2px;min-width:0;min-height:0}
+ body.stu-only.sx-home .sx-s .sx-ic{width:34px;height:34px;font-size:17px;margin:0;border-radius:12px}
+ body.stu-only.sx-home .sx-s small{font-size:11px;line-height:1.2}
+ body.stu-only.sx-home .sx-s b{font-size:14px;line-height:1.25;white-space:nowrap}
+ body.stu-only.sx-home .sx-h{margin:10px 0 6px}
+}
+@media(max-width:767px){body.stu-only.sx-home main{padding-bottom:6px!important;min-height:0!important}}

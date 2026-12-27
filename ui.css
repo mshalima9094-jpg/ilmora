@@ -555,3 +555,18 @@ body:not(.on-dash) .top b#ttl{flex:1;min-width:0;text-align:center;font-size:cla
 .bkb{justify-content:space-between;align-items:center;gap:10px}
 .bkb .sech{font-weight:800;font-size:19px;color:var(--ink);min-width:0}
 .bkb .btn{margin-left:auto;flex:none}
+
+/* ---------- সেকশন পাতার হেডার (ফোন) ---------- */
+.bkb .bmn{display:none}
+@media(max-width:767px){
+ body.sec .top>*:not(b){display:none!important}
+ body.sec .top{justify-content:center;min-height:60px;padding-left:12px;padding-right:12px;border-bottom:2px solid var(--gold)}
+ body.sec .top b#ttl{display:block;flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;font-size:clamp(15px,5.8vw,32px);font-weight:800;line-height:1.5;color:var(--pd)}
+ body.sec .bkb .bmn{display:flex;position:relative;flex:none;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:0;border-radius:12px;background:color-mix(in srgb,var(--p) 10%,transparent);color:var(--pd);cursor:pointer}
+ body.sec .bkb .bmn svg{width:28px;height:28px}
+ body.sec .bkb .bmn .sx-nb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;font-size:11px}
+ body.sec .bkb .sech{flex:1;text-align:left}
+}
+
+/* হোম: ঠিকানার বক্স নিচের কার্ডগুলোর সমান চওড়া */
+@media(max-width:767px){.dh-ct{margin-left:0!important;margin-right:0!important;padding-top:16px;padding-bottom:16px}}

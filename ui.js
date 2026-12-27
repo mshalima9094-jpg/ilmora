@@ -67,7 +67,7 @@ PG.dash=function(){
  const mv=(i,ty)=>f(ty,yr+'-'+String(i+1).padStart(2,'0')),mx=Math.max(1,...Array.from({length:12},(_,i)=>Math.max(mv(i,'in'),mv(i,'out'))));
  const bars=Array.from({length:12},(_,i)=>`<div class="bc"><i class="a" style="height:${mv(i,'in')/mx*100}%"></i><i class="b" style="height:${mv(i,'out')/mx*100}%"></i></div>`).join('');
  const FPL={td:'আজ',mo:'চলতি মাস',yr:'চলতি বছর',all:'সব সময়'},okd=d=>dp=='td'?d==td:dp=='mo'?d.startsWith(mo):dp=='yr'?d.startsWith(yr):true,cev=cEv().filter(e=>okd(e.d)),
- fr=[...FU.map(n=>{const a=S.tx.filter(t=>okd(t.date)&&(t.fund||FU[0])==n);return[n,sum(a.filter(t=>t.type=='in')),sum(a.filter(t=>t.type=='out'))]}),['ক্যান্টিন ফান্ড',sm(cev.filter(e=>['cs','cc'].includes(e.g)),e=>e.a),sm(cev.filter(e=>['ex','bc','sp','rf'].includes(e.g)),e=>e.a)]];
+ fr=[...[...FU,...new Set(S.tx.filter(t=>okd(t.date)&&t.fund&&!FU.includes(t.fund)&&t.fund!='ক্যান্টিন ফান্ড').map(t=>t.fund))].map(n=>{const a=S.tx.filter(t=>okd(t.date)&&(t.fund||FU[0])==n);return[n,sum(a.filter(t=>t.type=='in')),sum(a.filter(t=>t.type=='out'))]}),['ক্যান্টিন ফান্ড',sm(cev.filter(e=>['cs','cc'].includes(e.g)),e=>e.a),sm(cev.filter(e=>['ex','bc','sp','rf'].includes(e.g)),e=>e.a)]];
  const inf=S.info||{},ed=canW('inst');
  const logo=inf.logo?`<img src="${esc(inf.logo)}" alt="">`:IC.quran;
  document.body.classList.toggle('hp-on',!!inf.homeIc);
@@ -105,7 +105,14 @@ function uiAfter(){
  nb.classList.toggle('on',logged&&items.length>1);
  nb.innerHTML=items.map((x,i)=>`${i&&i<items.length?'':''}<button type="button" class="${page==x[0]?'ft2b cur':''}" onclick="${x[0]=='menu'?"document.body.classList.toggle('nav')":"nav('"+x[0]+"')"}" aria-label="${x[1]}">${NI[x[0]]}<span>${x[1]}</span></button>`).join('');
  document.body.classList.toggle('on-dash',page=='dash'&&logged);document.body.dataset.pg=page;
- const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--p').trim()||'#0a7a38';
+   /* সেকশন পাতা (ফোন): উপরে শুধু প্রতিষ্ঠানের নাম; ☰ থাকে সেকশনের নামের বামে */
+  const sec=logged&&page!='dash'&&page!='sa';document.body.classList.toggle('sec',sec);
+  const bk=sec&&document.querySelector('#main .bkb');
+  if(bk){
+   if(!bk.querySelector('.btn')){const x=document.querySelector('#main .fgbr .btn');if(x)bk.appendChild(x)}
+   if(!bk.querySelector('.bmn')&&!(typeof ROLE=='function'&&ROLE()=='শিক্ষার্থী')){const m=document.createElement('button');m.type='button';m.className='bmn';m.setAttribute('aria-label','মেনু');m.innerHTML=NI.menu;m.onclick=()=>document.body.classList.toggle('nav');bk.insertBefore(m,bk.firstChild)}
+  }
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--p').trim()||'#0a7a38';
  const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');
  ttlSet();applyView();setTimeout(()=>{applyView();ttlSet();fitTtl()},60);
  if(!document.getElementById('vm')&&top){const vb=document.createElement('button');vb.id='vm';vb.className='vmb';vb.setAttribute('aria-label','মেনু');vb.innerHTML=NI.menu;vb.onclick=()=>document.body.classList.toggle('sbo');top.insertBefore(vb,document.getElementById('ttl'))}
@@ -114,7 +121,7 @@ function uiAfter(){
   /* বাম-উপরের কোনায় ট্যাপ করলেও মেনু (সাইডবার) খুলবে */
   let hz=document.getElementById('menuHit');
   if(!hz){hz=document.createElement('div');hz.id='menuHit';hz.setAttribute('aria-hidden','true');hz.style.cssText='position:fixed;left:0;top:0;width:72px;z-index:60;background:transparent;-webkit-tap-highlight-color:transparent';hz.onclick=e=>{e.stopPropagation();document.body.classList.toggle('nav')};document.body.appendChild(hz)}
-  hz.style.height=(tp?tp.offsetHeight:56)+'px';hz.style.display=(logged&&innerWidth<768&&!(document.body.classList.contains('stu-only')&&page!='dash'))?'block':'none';
+  hz.style.height=(tp?tp.offsetHeight:56)+'px';hz.style.display=(logged&&innerWidth<768&&page=='dash')?'block':'none';
   fitName();fitTtl();fitAmt();
  const bl=document.querySelector('.top .bell');if(bl)bl.classList.toggle('dot',!!(S.notices&&S.notices.length)&&logged);
 }
@@ -123,12 +130,13 @@ function ttlSet(){try{const tt=document.getElementById('ttl'),sd=document.getEle
 function applyView(){try{document.body.classList.remove('pcv');localStorage.setItem('ilmPc','0');const m=document.querySelector('meta[name=viewport]'),want='width=device-width, initial-scale=1, viewport-fit=cover';if(m&&m.content!==want)m.content=want}catch(e){}}
 window.setView=function(v){try{localStorage.setItem('ilmView',v)}catch(e){}location.reload()};
 function fitName(){const b=document.querySelector('.dh-pill b');if(!b)return;b.style.fontSize='';let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>10){s-=.5;b.style.fontSize=s+'px'}}
-function fitTtl(){const b=document.getElementById('ttl');if(!b)return;b.style.fontSize='';if(!document.body.classList.contains('on-dash')||innerWidth<768)return;let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>12){s-=.5;b.style.fontSize=s+'px'}}
+function fitTtl(){const b=document.getElementById('ttl');if(!b)return;b.style.fontSize='';if(innerWidth<768?!document.body.classList.contains('sec'):!document.body.classList.contains('on-dash'))return;let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>12){s-=.5;b.style.fontSize=s+'px'}}
 function fitAmt(){document.querySelectorAll('.sg .sc:not(.big):not(.act) b').forEach(b=>{b.style.fontSize='';if(innerWidth<768)return;let s=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&s>11){s-=.5;b.style.fontSize=s+'px'}})}
 addEventListener('resize',()=>{try{ttlSet();fitName();fitTtl();fitAmt()}catch(e){}});
 const R0=render;
 render=function(){R0.apply(this,arguments);try{uiAfter()}catch(e){console.error(e)}};
 try{uiAfter()}catch(e){}
+if(document.fonts)document.fonts.ready.then(()=>{try{fitTtl()}catch(e){}});
 })();
 /* পিসিতে তারিখ/মাসের ঘরে ক্লিক করলেই ক্যালেন্ডার খুলবে (মোবাইলের মতো) */
 (function(){try{if(!window.matchMedia||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;document.addEventListener('click',function(e){var i=e.target;if(!i||i.tagName!=='INPUT'||i.disabled||i.readOnly)return;if(!/^(date|month|week|time|datetime-local)$/.test(i.type))return;if(typeof i.showPicker==='function'){try{i.showPicker()}catch(_){}}},true)}catch(_){}})();

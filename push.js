@@ -40,7 +40,7 @@
     sending = 0;
   }
 
-  const card = () => !can || (flag() && Notification.permission == 'granted') ? '' : '<div class="card" style="margin:0 0 10px"><b>🔔 হাজিরা ও নোটিশের খবর ফোনে পান</b><button type="button" class="btn" style="margin-top:8px" onclick="pushOn()">নোটিফিকেশন চালু করুন</button></div>';
+  const card = () => !can || (flag() && Notification.permission == 'granted') ? '' : '<div class="card pshc" style="margin:0 0 10px"><b>🔔 হাজিরা ও নোটিশের খবর ফোনে পান</b><button type="button" class="btn" style="margin-top:8px" onclick="pushOn()">নোটিফিকেশন চালু করুন</button></div>';
   if (typeof SPG == 'object') ['dash', 'notifs'].forEach(k => { const f = SPG[k]; if (f) SPG[k] = function (...a) { return card() + f.apply(this, a) } });
   render();
 })();

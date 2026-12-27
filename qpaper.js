@@ -40,6 +40,8 @@
     fr.title = 'প্রশ্নপত্র'; fr.src = 'qpaper.html';
     fr.style.cssText = 'width:100%;min-height:420px;border:0;border-radius:14px;background:#fff;display:block';
     box.appendChild(fr);
+    const w = document.createElement('p'); w.className = 'em'; w.textContent = '⏳ প্রশ্নপত্র খুলছে…';
+    box.prepend(w); fr.addEventListener('load', () => w.remove());
     $('#main').after(box);                            // #main-এর বাইরে, যাতে রি-রেন্ডারে লেখা হারায় না
   }
   const r0 = window.render;

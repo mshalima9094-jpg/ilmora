@@ -872,7 +872,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
       if (!n) return;
       const b = `<b class="sx-nb" aria-label="${n}টি অপেক্ষমাণ অনুরোধ">${bn(n)}</b>`;
       const a = document.querySelector('#side a[href="#portal"]'); if (a) a.insertAdjacentHTML('beforeend', b);
-      const mb = document.querySelector('.top .mbtn'); if (mb) mb.insertAdjacentHTML('beforeend', b);
+      document.querySelectorAll('.top .mbtn,.bkb .bmn').forEach(mb => mb.insertAdjacentHTML('beforeend', b));
       document.title = '(' + bn(n) + ') ' + t;
       const m = document.getElementById('main');
       if (m && page === 'dash') m.insertAdjacentHTML('afterbegin', `<div id="sxAlert" class="card sx-al" role="button" tabindex="0" onclick="nav('portal')" onkeydown="if(event.key=='Enter')nav('portal')"><b class="sx-nb big">${bn(n)}</b><div><b>💰 ফি/অনুদানের অনুরোধ অপেক্ষায় আছে</b><small>টাকা মিলিয়ে যাচাই করতে এখানে চাপুন</small></div><span>›</span></div>`);
@@ -1000,7 +1000,15 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   /* শিক্ষার্থীর পাশের মেনু থেকে "শিক্ষার্থী পোর্টাল" (হোমে "আমার তথ্য" আছে) ও "লগআউট" (সেটিংসে আছে) সরানো */
   { const _R2 = window.render; if (typeof _R2 === 'function') window.render = function () { const r = _R2.apply(this, arguments); try { document.body.classList.toggle('stu-only', !!isStu()); if (isStu()) document.querySelectorAll('#side a').forEach(a => { if (a.getAttribute('href') == '#portal' || /logout\(/.test(a.getAttribute('onclick') || '')) a.remove() }) } catch (e) { } return r }; }
   /* মাদরাসার নাম সবসময় এক লাইনে: জায়গা কম হলে লেখা ছোট হয়ে খাপ খায় */
-  window.sxFit = () => { document.querySelectorAll('.sx-top .sx-in').forEach(e => { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize) || 20; while (e.scrollWidth > e.clientWidth + 1 && f > 10) { f -= 1; e.style.fontSize = f + 'px' } }) };
+  /* হোমের মেনু-ঘরগুলো পর্দার বাকি জায়গা ভরে রাখে */
+  const sxFill = () => { const q = document.querySelector('body.stu-only.sx-home .sx-q'); if (!q) return; const n = q.children.length, rows = Math.ceil(n / 4); if (!rows) return;
+    let top = 0; for (let e = q; e; e = e.offsetParent) top += e.offsetTop;   /* অ্যানিমেশনের সরণ বাদ */
+    const z = (+document.documentElement.style.zoom || 1), free = innerHeight / z - top - 10 - (rows - 1) * 8;
+    q.style.setProperty('--qh', Math.round(Math.max(80, Math.min(150, free / rows))) + 'px'); };
+  { const r3 = window.render; window.render = function () { const r = r3.apply(this, arguments); [0, 300, 1200].forEach(t => setTimeout(sxFill, t)); return r }; }
+  addEventListener('resize', sxFill);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(sxFill)), m = document.getElementById('main'); if (m) ro.observe(m); }
+  window.sxFit = () => { sxFill(); document.querySelectorAll('.sx-top .sx-in').forEach(e => { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize) || 20; while (e.scrollWidth > e.clientWidth + 1 && f > 10) { f -= 1; e.style.fontSize = f + 'px' } }) };
   addEventListener('resize', () => window.sxFit && window.sxFit());
   /* ================= লাইভ সাপোর্ট: শিক্ষার্থী ↔ মাদরাসা ম্যানেজমেন্ট =================
      • অ্যাডমিন "সাপোর্ট" পাতায় নাম/পদবি/মোবাইল যোগ করেন (S.sup) → প্রকাশিত cfg-র সাথে শিক্ষার্থীর কাছে যায়
