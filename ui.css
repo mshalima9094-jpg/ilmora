@@ -180,6 +180,16 @@ table th{color:var(--ink)}
 @media(min-width:768px){.sc.big .ic{width:68px;height:68px}.sc.big .ic svg{width:54px;height:54px}}
 @media(max-width:767px){.sc.tot{display:none}}
 @media(min-width:768px){.sg.tot2{display:none}}
+/* প্রশ্নপত্র ফ্রেম */
+.qpbox{padding:0 8px 96px}
+.qpbox iframe{height:calc(100dvh - 210px)}
+@media(min-width:768px){.qpbox{margin-left:var(--sw);padding:0 14px 8px}.qpbox iframe{height:calc(100dvh - 160px)}}
+/* শিক্ষার্থী পোর্টাল: কার্ডের সাদা আভা বন্ধ, ভেতরের পাতায় শুধু ব্যাক বাটন */
+.sx-hero::after{display:none!important}
+.sbk{display:none}
+body.stu-only:not(.on-dash) .top .sbk{display:inline-flex!important;font-size:28px;align-items:center}
+body.stu-only:not(.on-dash) .top .vmb{display:none!important}
+body.stu-only:not(.on-dash) #bnav{display:none!important}
 @media print{#bnav,.side,.top{display:none!important}main{margin-left:0!important;padding:0!important}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 

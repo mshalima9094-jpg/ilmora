@@ -35,10 +35,10 @@
     if (fr) { post({ qm2: 'theme', theme: theme() }); return; }
     owner = K;
     box = document.createElement('div');
-    box.style.cssText = 'padding:0 8px 96px';
+    box.className = 'qpbox';
     fr = document.createElement('iframe');
     fr.title = 'প্রশ্নপত্র'; fr.src = 'qpaper.html';
-    fr.style.cssText = 'width:100%;height:calc(100dvh - 210px);min-height:420px;border:0;border-radius:14px;background:#fff;display:block';
+    fr.style.cssText = 'width:100%;min-height:420px;border:0;border-radius:14px;background:#fff;display:block';
     box.appendChild(fr);
     $('#main').after(box);                            // #main-এর বাইরে, যাতে রি-রেন্ডারে লেখা হারায় না
   }

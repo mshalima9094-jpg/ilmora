@@ -109,11 +109,12 @@ function uiAfter(){
  const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');
  ttlSet();applyView();setTimeout(()=>{applyView();ttlSet();fitTtl()},60);
  if(!document.getElementById('vm')&&top){const vb=document.createElement('button');vb.id='vm';vb.className='vmb';vb.setAttribute('aria-label','মেনু');vb.innerHTML=NI.menu;vb.onclick=()=>document.body.classList.toggle('sbo');top.insertBefore(vb,document.getElementById('ttl'))}
+ if(tp&&!document.getElementById('sbk')){const b=document.createElement('button');b.id='sbk';b.className='sbk';b.type='button';b.setAttribute('aria-label','ফিরে যান');b.textContent='←';b.onclick=()=>goBack('dash');tp.insertBefore(b,tp.firstChild)}
  if(!window._sbc){window._sbc=1;document.addEventListener('click',e=>{if(innerWidth>=768&&e.target.closest('#side a,#side button,#side [onclick]'))setTimeout(()=>document.body.classList.remove('sbo'),60)})}
   /* বাম-উপরের কোনায় ট্যাপ করলেও মেনু (সাইডবার) খুলবে */
   let hz=document.getElementById('menuHit');
   if(!hz){hz=document.createElement('div');hz.id='menuHit';hz.setAttribute('aria-hidden','true');hz.style.cssText='position:fixed;left:0;top:0;width:72px;z-index:60;background:transparent;-webkit-tap-highlight-color:transparent';hz.onclick=e=>{e.stopPropagation();document.body.classList.toggle('nav')};document.body.appendChild(hz)}
-  hz.style.height=(tp?tp.offsetHeight:56)+'px';hz.style.display=(logged&&innerWidth<768)?'block':'none';
+  hz.style.height=(tp?tp.offsetHeight:56)+'px';hz.style.display=(logged&&innerWidth<768&&!(document.body.classList.contains('stu-only')&&page!='dash'))?'block':'none';
   fitName();fitTtl();fitAmt();
  const bl=document.querySelector('.top .bell');if(bl)bl.classList.toggle('dot',!!(S.notices&&S.notices.length)&&logged);
 }

@@ -30,10 +30,14 @@
     if (items.length) Q.push({ sid, items: items.map(n => ({ nid: String(n.id), body: String(n.tx).slice(0, 300) })) });
     clearTimeout(timer); timer = setTimeout(flush, 800);
   };
+  window.pushFlush = () => { clearTimeout(timer); flush() };
+  let sending = 0;
   async function flush() {
+    if (sending) return; sending = 1;
     try {
       while (Q.length) { const x = await pushCtx(); if (!x) return; await call('send', { t: x.t, idt: x.idt, title: String(S.inst || 'ILMORA').slice(0, 80), list: Q.slice(0, 8) }); Q.splice(0, 8) }
     } catch (e) { console.warn('push', e) }
+    sending = 0;
   }
 
   const card = () => !can || (flag() && Notification.permission == 'granted') ? '' : '<div class="card" style="margin:0 0 10px"><b>🔔 হাজিরা ও নোটিশের খবর ফোনে পান</b><button type="button" class="btn" style="margin-top:8px" onclick="pushOn()">নোটিফিকেশন চালু করুন</button></div>';

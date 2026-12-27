@@ -460,6 +460,7 @@ function scan(force) {
 function onSave() {
   if (!CTX || !TN || CTX.none || CTX.demo || CTX.role === 'student') return;
   scan(); ls.s(syK('pn'), JSON.stringify(SY.pn)); SY.pubDirty = 1;
+  clearTimeout(SY.ta); SY.ta = setTimeout(attPub, 700);
   clearTimeout(SY.t); SY.t = setTimeout(() => sync('push'), 4000); netUI();
   clearTimeout(SY.tp); SY.tp = setTimeout(() => { if (SY.pubDirty && navigator.onLine && !SY.busy && adminLike() && !isExp()) pubSync().catch(() => { }) }, 3500);
 }
@@ -541,6 +542,7 @@ const portalNt = s => {
     const fill = (tp, tm, d) => { let x = String(tp).replace(/\{নাম\}/g, s.name).replace(/\{শ্রেণি\}/g, s.cls || '').replace(/\{সময়\}/g, tm).replace(/\{তারিখ\}/g, dt(d)).replace(/\{মাদরাসা\}/g, S.inst || ''); if (d !== td) x = x.replace(/আজ\s*/, dt(d) + ' '); return x };
     Object.keys(S.att || {}).sort().slice(-14).forEach(d => {
       const r = atRec(d, k);
+      if (r.st && !r.i) out.push({ id: 'a' + d + 's' + r.st, ty: 'att', ic: r.st == 'অনুপস্থিত' ? '🔴' : '🟢', tx: s.name + ' — ' + (d === td ? 'আজ' : dt(d)) + ' হাজিরা: ' + r.st, at: d === td ? new Date(d + 'T00:00:00').getTime() + 1000 * 60 * 60 * 8 : new Date(d + 'T08:00:00').getTime() });
       [['i', 'in'], ['o', 'out'], ['i2', 'in'], ['o2', 'out']].forEach(([f, a]) => {
         if (!r[f]) return; const at = new Date(d + 'T' + r[f] + ':00').getTime(); if (isNaN(at)) return;
         out.push({ id: 'a' + d + f, ty: 'att', ic: a == 'in' ? '🟢' : '🔴', tx: fill(a == 'in' ? c.tIn : c.tOut, t12(r[f]), d), at });
@@ -577,9 +579,39 @@ async function hwPub() {
   await setDoc('tenants/' + TN + '/pub/hw', { j, u: now() }); SY.ph.hw = hh; ls.s(syK('ph'), JSON.stringify(SY.ph));
 }
 W.hwPub = hwPub;
+/* যে-কেউ (অ্যাডমিন/হিসাবরক্ষক/শিক্ষক) হাজিরা নিলে সাথে সাথে পোর্টালে প্রকাশ ও পুশ (ফি/আর্থিক তথ্য ছাড়া) */
+let attBusy = 0, attAgain = 0;
+async function attPub() {
+  if (!TN || !CTX || CTX.none || CTX.demo || CTX.role === 'student' || isExp() || !navigator.onLine) return;
+  if (attBusy) { attAgain = 1; return }
+  attBusy = 1;
+  try {
+    const recent = Object.keys(S.att || {}).sort().slice(-14), todo = [];
+    for (const s of S.students || []) {
+      const k = 's:' + s.id, raw = recent.map(d => (S.att[d] || {})[k] ? [d, S.att[d][k]] : null).filter(Boolean);
+      if (!raw.length) continue;
+      const h = hs(JSON.stringify(raw));
+      if (SY.ph['att_' + s.id] !== h) todo.push({ s, h, last: raw[raw.length - 1][0] });
+    }
+    if (!todo.length) return;
+    todo.sort((a, b) => b.last.localeCompare(a.last));   // আজকেরগুলো আগে
+    await setDoc('tenants/' + TN + '/pub/staff', { j: '1', u: now() });
+    for (let i = 0; i < todo.length; i += 8) {
+      await Promise.all(todo.slice(i, i + 8).map(async ({ s, h }) => {
+        const o = { att: portalOf(s).att, nt: portalNt(s).filter(n => n.ty === 'att') };
+        await setDoc('tenants/' + TN + '/pub/att_' + s.id, { j: JSON.stringify(o), u: now() });
+        if (W.pushSend) W.pushSend(s.id, o.nt);
+        SY.ph['att_' + s.id] = h;
+      }));
+      ls.s(syK('ph'), JSON.stringify(SY.ph));
+      if (W.pushFlush) W.pushFlush();
+    }
+  } catch (e) { console.warn('attPub', e) }
+  finally { attBusy = 0; if (attAgain) { attAgain = 0; setTimeout(attPub, 300) } }
+}
 async function pubSync() {
   if (!TN || isExp()) return;
-  if (!adminLike()) { if (CTX && CTX.role === 'teacher') await hwPub(); return }
+  if (!adminLike()) { if (CTX && CTX.role === 'teacher') { await hwPub() } return }
   const docs = {};
   docs.notices = JSON.stringify((S.notices || []).filter(x => x.to !== 'শিক্ষক').slice(0, 60));
   docs.cfg = JSON.stringify({ inst: S.inst, info: S.info || {}, inc: (typeof CI === 'function' ? CI() : []).slice(0, 40).map(x => String(x).slice(0, 60)), theme: S.theme || '', cl: (typeof CL === 'function' ? CL() : []), sup: (Array.isArray(S.sup) ? S.sup : []).slice(0, 20).map(c => ({ id: String(c.id), n: String(c.n || '').slice(0, 60), d: String(c.d || '').slice(0, 60), ph: String(c.ph || '').slice(0, 20) })) });
@@ -595,8 +627,11 @@ async function pubSync() {
 async function stuPull() {
   const b = 'tenants/' + TN + '/pub/';
   const [n, c, p, hw] = await Promise.all([getDoc(b + 'notices'), getDoc(b + 'cfg'), CTX.sid && safeId(CTX.sid) ? getDoc(b + 'p_' + CTX.sid) : null, getDoc(b + 'hw').catch(() => null)]);
+  const ad = CTX.sid && safeId(CTX.sid) ? await getDoc(b + 'att_' + CTX.sid).catch(() => null) : null;
   const hwj = hw ? safeParse(hw.j) : null;
   const cj = c ? safeParse(c.j) || {} : {}, pj = p ? safeParse(p.j) : null, nj = n ? safeParse(n.j) : [];
+  const aj = ad ? safeParse(ad.j) : null;
+  if (pj && aj && +ad.u > +(p.u || 0)) { pj.att = aj.att; pj.nt = (pj.nt || []).filter(x => x.ty !== 'att').concat(aj.nt || []).sort((a, b) => b.at - a.at); }
   S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, ...(Array.isArray(cj.inc) && cj.inc.length ? { in: cj.inc } : {}), theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _hw: Array.isArray(hwj) ? hwj : [], _cl: Array.isArray(cj.cl) ? cj.cl : null, sup: Array.isArray(cj.sup) ? cj.sup : [] });
   if (!ls.s(K, JSON.stringify(S))) toast('সংরক্ষণ ব্যর্থ (স্টোরেজ পূর্ণ?) — তথ্য এই সেশনেই শুধু দেখা যাচ্ছে', 1);
   const ta = document.querySelector('.sm-f textarea');
@@ -1636,8 +1671,10 @@ setInterval(() => { if (!document.hidden) mcPull().catch(() => { }) }, 30000);
 addEventListener('online', () => setTimeout(() => mcPull().catch(() => { }), 1500));   // নেট ফিরলেই সঙ্গে সঙ্গে আপডেট
 
 /* স্বয়ংক্রিয় প্রকাশ: আটকে থাকলে প্রতি মিনিটে ও নেট ফিরলে আবার চেষ্টা (ফলাফল বাদে সবকিছু) */
-const autoPub = () => { if (!document.hidden && navigator.onLine && TN && CTX && CTX.role === 'teacher' && !SY.busy) hwPub().catch(() => { }); if (!document.hidden && SY.pubDirty && navigator.onLine && !SY.busy && TN && CTX && !CTX.demo && adminLike() && !isExp()) pubSync().catch(() => { }) };
+const autoPub = () => { if (!document.hidden) attPub(); if (!document.hidden && navigator.onLine && TN && CTX && CTX.role === 'teacher' && !SY.busy) hwPub().catch(() => { }); if (!document.hidden && SY.pubDirty && navigator.onLine && !SY.busy && TN && CTX && !CTX.demo && adminLike() && !isExp()) pubSync().catch(() => { }) };
 setInterval(autoPub, 60000); addEventListener('online', () => setTimeout(autoPub, 1500));
 
+/* পুশ এলে খোলা পোর্টাল সাথে সাথে হালনাগাদ */
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'il-push' && CTX && CTX.role === 'student') sync('push') });
 boot();
 })();
