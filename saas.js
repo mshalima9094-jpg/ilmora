@@ -144,7 +144,7 @@ async function loadCtx() {
   if (!ut || !safeId(ut.t)) { CTX = { uid: uid_, em, none: 1 }; TM = null; return }
   const [t, m] = await Promise.all([getDoc('tenants/' + ut.t), getDoc('tenants/' + ut.t + '/members/' + uid_)]);
   if (!t || !m || m.st !== 'active' || !RC[m.role]) { CTX = { uid: uid_, em, none: 1, off: m && m.st !== 'active' ? 1 : 0 }; TM = null; return }
-  CTX = { uid: uid_, em, tid: ut.t, role: m.role, name: m.name || '', sid: m.sid || '', mc: !!m.mc, vf: !!m.vf, idn: m.em || '' };
+  CTX = { uid: uid_, em, tid: ut.t, role: m.role, name: m.name || '', sid: m.sid || '', mc: !!m.mc, vf: !!m.vf, idn: m.em || '', pm: Array.isArray(m.pm) ? m.pm : null };
   if (m.role === 'student') { CTX.sids = memSids(m); let pk = ''; try { pk = ls.g(asKey(uid_)) || '' } catch (e) { } CTX.sid = CTX.sids.includes(pk) ? pk : (CTX.sids[0] || '') }
   TM = { id: ut.t, name: t.name, st: t.status, plan: t.plan || 'none', exp: t.expiresAt || 0, own: t.ownerUid };
   CTX.tids = tnIds(ut); CTX.tns = [];
@@ -227,7 +227,7 @@ let LASTID = '';
 async function afterAuth(pw, em) {
   await loadCtx();
   if (pw && em && !CTX.unv) { try { const h = await hashPw(pw); const o = jp(ls.g(OFFL), {}); o[CTX.uid] = { em, id: LASTID, h, ctx: CTX, tm: TM }; ls.s(OFFL, JSON.stringify(o)) } catch (e) { } }
-  SESSPW = pw || '';
+  SESSPW = pw || ''; APPLOCKED = false;
   ctxSave(); applyCtx(); page = CTX.sa ? 'sa' : 'dash';
   try { history.replaceState(history.state, '', '#' + page) } catch (e) { }
   render(); setTimeout(connect, 200);
@@ -238,7 +238,7 @@ async function offlineLogin(em, pw) {
   const o = jp(ls.g(OFFL), {});
   for (const k of Object.keys(o)) {
     const e = o[k];
-    if ((e.em === em || (e.id && e.id === em)) && await verifyPw(pw, e.h)) { CTX = e.ctx; TM = e.tm; SESSPW = ''; ctxSave(); applyCtx(); page = CTX.sa ? 'sa' : 'dash'; render(); toast('অফলাইন মোডে লগইন (ইন্টারনেট এলে সিঙ্ক হবে)'); return true }
+    if ((e.em === em || (e.id && e.id === em)) && await verifyPw(pw, e.h)) { CTX = e.ctx; TM = e.tm; SESSPW = ''; APPLOCKED = false; ctxSave(); applyCtx(); page = CTX.sa ? 'sa' : 'dash'; render(); toast('অফলাইন মোডে লগইন (ইন্টারনেট এলে সিঙ্ক হবে)'); return true }
   }
   return false;
 }
@@ -705,7 +705,7 @@ async function makeUser(tid, o) {      // Auth অ্যাকাউন্ট (�
   const em = emKey(o.em); if (!emOk(em)) throw new Error(EMMSG);
   const a = await rawSignUp(em, o.pw);
   try {
-    await setDoc(mPath(tid, a.uid), { role: o.role, name: o.name, em, st: o.st || 'active', sid: o.role === 'student' ? (o.sid || '') : '', mc: o.mc !== false, at: now() });
+    await setDoc(mPath(tid, a.uid), Object.assign({ role: o.role, name: o.name, em, st: o.st || 'active', sid: o.role === 'student' ? (o.sid || '') : '', mc: o.mc !== false, at: now() }, Array.isArray(o.pm) ? { pm: o.pm } : {}));
     await setDoc('utn/' + a.uid, { t: tid });
   } catch (x) { try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid) } catch (y) { } await rawDelete(a.tok); throw x }
   
@@ -743,9 +743,27 @@ async function makeStu(tid, o) {        // শিক্ষার্থীর ল
   } catch (x) { try { x.step = step } catch (z) { } try { await delDoc(mPath(tid, a.uid)); await delDoc('utn/' + a.uid); await delDoc('sidx/' + k) } catch (y) { } await rawDelete(a.tok); throw x }
   return { uid: a.uid };
 }
+/* ---------- হিসাবরক্ষক/শিক্ষকের জন্য সূক্ষ্ম অনুমতি (pm): অ্যাডমিন টিক দিয়ে ঠিক করবেন কোন কোন অংশ তিনি দেখতে/করতে পারবেন ---------- */
+const ACCPERM = () => NAV.filter(n => !['sa', 'dash', 'users'].includes(n[0])).concat([['homework', 'হোমওয়ার্ক', '📓']]);
+const TCHPERM = () => ACCPERM().filter(n => !FIN.includes(n[0]) && n[0] !== 'setup' && n[0] !== 'portal');
+const permKeysFor = roleBn => roleBn === 'শিক্ষক' ? TCHPERM() : roleBn === 'হিসাবরক্ষক' ? ACCPERM() : [];
+function pmFields(roleBn, existing) {
+  const keys = permKeysFor(roleBn);
+  if (!keys.length) return '';
+  const on = k => !existing || existing.includes(k);
+  return `<div style="margin-top:10px;border-top:1px solid var(--b);padding-top:8px"><b style="font-size:14px">🔐 কোন কোন অংশে অ্যাক্সেস পাবে</b><small style="display:block;color:var(--m);margin:2px 0 6px">টিক দেওয়া অংশ দেখতে ও (অনুমতি থাকলে) কাজ করতে পারবে; টিক তুলে দিলে ওই অংশ তার কাছে দেখাই যাবে না</small>${keys.map(n => `<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="pm" value="${esc(n[0])}" ${on(n[0]) ? 'checked' : ''} style="width:auto;margin:0"> ${esc(n[2])} ${esc(n[1])}</label>`).join('')}</div>`;
+}
+function permShow(sel) {
+  const box = sel.closest('form') && sel.closest('form').querySelector('.pmbox'); if (!box) return;
+  box.innerHTML = pmFields(sel.value, null);
+}
+function pmFromForm(e, role) {
+  if (role !== 'accountant' && role !== 'teacher') return null;
+  return [...e.target.querySelectorAll('input[name=pm]:checked')].map(x => x.value);
+}
 async function memAdd(e) {
   e.preventDefault(); if (!canAdm()) { toast('অনুমতি নেই'); return false }
-  const d = Object.fromEntries(new FormData(e.target)), role = RCI[d.role], pw = String(d.pw || ''), em = emKey(d.em), b = e.target.querySelector('button.btn');
+  const d = Object.fromEntries(new FormData(e.target)), role = RCI[d.role], pw = String(d.pw || ''), em = emKey(d.em), b = e.target.querySelector('button.btn'), pm = pmFromForm(e, role);
   if (!role) return toast('ভূমিকা বেছে নিন'), false;
   if (role === 'student' ? !stuKey(d.em) : !emOk(em)) return toast(role === 'student' ? 'সঠিক মোবাইল নম্বর (০১XXXXXXXXX) বা Gmail দিন' : EMMSG), false;
   if (role === 'student' && !d.sid) return toast('শিক্ষার্থী বেছে নিন'), false;
@@ -755,7 +773,7 @@ async function memAdd(e) {
   if (!MEM) await memLoad().catch(() => { });
   if (role !== 'student' && !within('users')) return false;
   if (b) b.disabled = true;
-  try { const st = d.st === 'নিষ্ক্রিয়' ? 'disabled' : 'active'; if (role === 'student') await makeStu(TN, { id: d.em, name: String(d.name).trim(), sid: d.sid, pw, st }); else await makeUser(TN, { em, name: String(d.name).trim(), role, sid: d.sid, pw, st }); await memLoad(); SY.pubDirty = 1; toast(role === 'student' ? 'শিক্ষার্থীর লগইন তৈরি হয়েছে — মোবাইল/Gmail ও অস্থায়ী পাসওয়ার্ড তাকে জানান; প্রথম লগইনে সে নতুন পাসওয়ার্ড দেবে' : 'ইউজার যোগ হয়েছে — তার Gmail-এ যাচাইকরণ মেইল গেছে; প্রথম লগইনে পাসওয়ার্ড বদলাতে হবে'); e.target.reset(); render() }
+  try { const st = d.st === 'নিষ্ক্রিয়' ? 'disabled' : 'active'; if (role === 'student') await makeStu(TN, { id: d.em, name: String(d.name).trim(), sid: d.sid, pw, st }); else await makeUser(TN, { em, name: String(d.name).trim(), role, sid: d.sid, pw, st, pm }); await memLoad(); SY.pubDirty = 1; toast(role === 'student' ? 'শিক্ষার্থীর লগইন তৈরি হয়েছে — মোবাইল/Gmail ও অস্থায়ী পাসওয়ার্ড তাকে জানান; প্রথম লগইনে সে নতুন পাসওয়ার্ড দেবে' : 'ইউজার যোগ হয়েছে — তার Gmail-এ যাচাইকরণ মেইল গেছে; প্রথম লগইনে পাসওয়ার্ড বদলাতে হবে'); e.target.reset(); render() }
   catch (x) {
     const ex = role === 'student' && /আগেই একটি শিক্ষার্থী-লগইন/.test(String(x && x.message)) ? (MEM || []).find(u => u.role === 'student' && u.sk === stuKey(d.em)) : null;
     if (ex && d.sid && memSids(ex).indexOf(d.sid) < 0) { if (b) b.disabled = false; await memLinkDo(ex.uid, d.sid, 1); e.target.reset(); return false }
@@ -809,7 +827,7 @@ function memEdit(u) {
   const m = (MEM || []).find(x => x.uid === u); if (!m || !canAdm()) return;
   const o = document.createElement('div'); o.className = 'md';
   o.innerHTML = `<div class="tb"><b style="font-size:18px">ইউজার সম্পাদনা</b><button class="btn s o" onclick="this.parentNode.parentNode.remove()">✕ বন্ধ</button></div>
-  <form onsubmit="return FBX.memSave(event,'${jx(u)}')">${inp('নাম', 'name', `required value="${esc(m.name)}"`)}${sel('ভূমিকা', 'role', ROLES, RC[m.role])}
+  <form onsubmit="return FBX.memSave(event,'${jx(u)}')">${inp('নাম', 'name', `required value="${esc(m.name)}"`)}<label>ভূমিকা<select name="role" onchange="FBX.permShow(this)">${ROLES.map(x => `<option ${x == RC[m.role] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label><div class="pmbox">${pmFields(RC[m.role], m.pm || null)}</div>
   <label>শিক্ষার্থী (শুধু "শিক্ষার্থী" ভূমিকার জন্য)<select name="sid"><option value="">— নেই —</option>${S.students.map(s => `<option value="${esc(s.id)}" ${s.id == m.sid ? 'selected' : ''}>${esc(s.name)} (${esc(s.cls)})</option>`).join('')}</select></label><button class="btn">সংরক্ষণ</button></form>`;
   document.body.append(o);
 }
@@ -818,7 +836,9 @@ async function memSave(e, u) {
   if (!m || !role) return false;
   if (role === 'student' && !d.sid) return toast('শিক্ষার্থী বেছে নিন'), false;
   if (m.role === 'admin' && role !== 'admin' && (MEM || []).filter(x => x.role === 'admin' && x.st === 'active').length < 2) return toast('অন্তত একজন সক্রিয় অ্যাডমিন রাখতে হবে'), false;
-  try { await setDoc(mPath(TN, u), { role, name: String(d.name).trim(), sid: role === 'student' ? d.sid : '' }, ['role', 'name', 'sid']); document.querySelectorAll('.md').forEach(x => x.remove()); await memLoad(); SY.pubDirty = 1; render() } catch (x) { toast(msgOf(x)) }
+  const pm = pmFromForm(e, role), data = { role, name: String(d.name).trim(), sid: role === 'student' ? d.sid : '' }, mask = ['role', 'name', 'sid'];
+  if (pm !== null) { data.pm = pm; mask.push('pm') } else if (m.role === 'accountant' || m.role === 'teacher') mask.push('pm');   // রোল বদলে গেলে আগের pm মুছে যাবে
+  try { await setDoc(mPath(TN, u), data, mask); document.querySelectorAll('.md').forEach(x => x.remove()); await memLoad(); SY.pubDirty = 1; render() } catch (x) { toast(msgOf(x)) }
   return false;
 }
 /* ---------- একই অভিভাবকের একাধিক সন্তান: অ্যাডমিন নিশ্চিত করে এক লগইনে যুক্ত করেন ---------- */
@@ -857,9 +877,9 @@ PG.users = () => {
   if (!MEM && navigator.onLine && CTX && !CTX.none && !PG._ml) { PG._ml = 1; memLoad().then(() => { PG._ml = 0; if (page === 'users') render() }).catch(() => { PG._ml = 0 }) }
   if (!canAdm()) return '<div class="card"><p class="em">শুধু অ্যাডমিন ইউজার ব্যবস্থাপনা করতে পারেন</p></div>';
   const L = MEM || [], nm = id => (S.students.find(s => s.id == id) || {}).name, p = planOf(TM && TM.plan);
-  return `<div class="card"><details><summary>＋ নতুন ইউজার</summary><form onsubmit="return FBX.memAdd(event)">${inp('নাম', 'name', 'required')}${inp('মোবাইল নম্বর বা Gmail (শিক্ষার্থীর জন্য মোবাইল চলবে; বাকিদের Gmail)', 'em', 'required autocomplete="off"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label>${sel('ভূমিকা', 'role', ROLES)}<label>শিক্ষার্থী (শুধু "শিক্ষার্থী" ভূমিকার জন্য)<select name="sid"><option value="">— নেই —</option>${S.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.cls)})</option>`).join('')}</select></label>${sel('অবস্থা', 'st', ['সক্রিয়', 'নিষ্ক্রিয়'])}<button class="btn">সংরক্ষণ করুন</button></form></details>${p.maxUsers ? `<small style="color:var(--m)">প্যাকেজ সীমা: ${bn(L.length)}/${bn(p.maxUsers)} জন</small>` : ''}</div>
+  return `<div class="card"><details><summary>＋ নতুন ইউজার</summary><form onsubmit="return FBX.memAdd(event)">${inp('নাম', 'name', 'required')}${inp('মোবাইল নম্বর বা Gmail (শিক্ষার্থীর জন্য মোবাইল চলবে; বাকিদের Gmail)', 'em', 'required autocomplete="off"')}<label>অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label><label>ভূমিকা<select name="role" onchange="FBX.permShow(this)">${ROLES.map(x => `<option>${esc(x)}</option>`).join('')}</select></label><div class="pmbox">${pmFields(ROLES[0], null)}</div><label>শিক্ষার্থী (শুধু "শিক্ষার্থী" ভূমিকার জন্য)<select name="sid"><option value="">— নেই —</option>${S.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.cls)})</option>`).join('')}</select></label>${sel('অবস্থা', 'st', ['সক্রিয়', 'নিষ্ক্রিয়'])}<button class="btn">সংরক্ষণ করুন</button></form></details>${p.maxUsers ? `<small style="color:var(--m)">প্যাকেজ সীমা: ${bn(L.length)}/${bn(p.maxUsers)} জন</small>` : ''}</div>
   <div class="card">${MEM ? '' : '<p class="em">লোড হচ্ছে… (ইন্টারনেট দরকার)</p>'}${L.map(u => `<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>${esc(u.name)}</b><small>${esc(RC[u.role] || u.role)} · ${u.st === 'active' ? 'সক্রিয়' : 'নিষ্ক্রিয়'}${u.em ? ' · ' + esc(u.em) : ''}${memSids(u).length ? ' · ' + memSids(u).map(id => esc(nm(id) || id)).join(' + ') : ''}${u.mc ? ' · পাসওয়ার্ড বদলানো বাকি' : ''}</small></div><div class="r" style="gap:6px;flex-wrap:wrap">${u.role === 'student' && u.sk ? `<button class="btn s o" onclick="FBX.memKids('${jx(u.uid)}')">👨‍👦 সন্তান যুক্ত</button>` : ''}<button class="btn s o" onclick="FBX.memEdit('${jx(u.uid)}')">সম্পাদনা</button><button class="btn s o" onclick="FBX.memReset('${jx(u.uid)}')">পাসওয়ার্ড রিসেট</button><button class="btn s o" onclick="FBX.memToggle('${jx(u.uid)}')">${u.st === 'active' ? 'নিষ্ক্রিয়' : 'সক্রিয়'}</button><button class="x" onclick="FBX.memDel('${jx(u.uid)}')">মুছুন</button></div></div>`).join('') || (MEM ? '<p class="em">কোনো ইউজার নেই</p>' : '')}</div>
-  <div class="card"><b>ভূমিকা অনুযায়ী অনুমতি</b><div class="row"><div><b>অ্যাডমিন</b><small>সবকিছু দেখা, করা ও ইউজার ব্যবস্থাপনা</small></div></div><div class="row"><div><b>হিসাবরক্ষক</b><small>সবকিছু দেখা ও করা (ইউজার ব্যবস্থাপনা ছাড়া)</small></div></div><div class="row"><div><b>শিক্ষক</b><small>নোটিশ, রুটিন ও পরীক্ষা/রেজাল্ট তৈরি ও সম্পাদনা; বাকি সব শুধু দেখা</small></div></div><div class="row"><div><b>শিক্ষার্থী</b><small>শুধু নিজের রেজাল্ট, নোটিশ, মাসিক ফি ও প্রতিষ্ঠানের তথ্য দেখা</small></div></div><p class="em" style="text-align:left">এই অনুমতিগুলো Firebase সার্ভারের Security Rules দিয়ে প্রয়োগ হয়; ব্রাউজারের ডেটা বদলে কেউ অন্য মাদরাসা বা ভূমিকার ডেটা পাবে না।</p></div>`;
+  <div class="card"><b>ভূমিকা অনুযায়ী অনুমতি</b><div class="row"><div><b>অ্যাডমিন</b><small>সবকিছু দেখা, করা ও ইউজার ব্যবস্থাপনা</small></div></div><div class="row"><div><b>হিসাবরক্ষক</b><small>সবকিছু দেখা ও করা (ইউজার ব্যবস্থাপনা ছাড়া) — নিচে ইউজার যোগ/সম্পাদনার সময় টিক দিয়ে নির্দিষ্ট অংশে সীমিত করা যায়</small></div></div><div class="row"><div><b>শিক্ষক</b><small>নোটিশ, রুটিন ও পরীক্ষা/রেজাল্ট তৈরি ও সম্পাদনা; বাকি সব শুধু দেখা — এখানেও টিক দিয়ে নির্দিষ্ট অংশে সীমিত করা যায়</small></div></div><div class="row"><div><b>শিক্ষার্থী</b><small>শুধু নিজের রেজাল্ট, নোটিশ, মাসিক ফি ও প্রতিষ্ঠানের তথ্য দেখা</small></div></div><p class="em" style="text-align:left">হিসাবরক্ষক/শিক্ষক ইউজার যোগ বা সম্পাদনা করার সময় "কোন কোন অংশে অ্যাক্সেস পাবে" তালিকায় টিক দিয়ে/তুলে ঠিক করুন সে কী দেখতে ও করতে পারবে। এই অনুমতিগুলো Firebase সার্ভারের Security Rules দিয়ে প্রয়োগ হয়; ব্রাউজারের ডেটা বদলে কেউ অন্য মাদরাসা, ভূমিকা বা নিষিদ্ধ অংশের ডেটা পাবে না।</p></div>`;
 };
 
 /* ======================================================================
@@ -1383,7 +1403,7 @@ addEventListener('offline', netUI0);
 const meF = () => {
   if (!CTX || CTX.none) return null;
   if (CTX.sa) return TN ? { id: CTX.uid, role: 'অ্যাডমিন', name: CTX.name || 'সুপার এডমিন', sa: 1 } : { id: CTX.uid, role: 'সুপার এডমিন', name: CTX.name, sa: 1 };
-  const r = RC[CTX.role]; return r ? { id: CTX.uid, role: r, name: CTX.name, sid: CTX.sid || '', st: 'সক্রিয়' } : null;
+  const r = RC[CTX.role]; return r ? { id: CTX.uid, role: r, name: CTX.name, sid: CTX.sid || '', st: 'সক্রিয়', pm: Array.isArray(CTX.pm) ? CTX.pm : null } : null;
 };
 function boot() {
   demoClean();
@@ -1418,7 +1438,7 @@ async function cf(method, name, blob) {
 W.login = login; W.logout = logout; W.saEnter = saEnter; W.saHome = saHome;
 W.FBX = {
   me: meF, ro: isExp, gate, onSave, boot, login, register, regUI, cpw, reauth, cloudUI, within, pageOk, lockCard, saGive, bk, restoreFile, restoreText, undoRestore, resync, wipe, sync, connect, online,
-  memAdd, memLink, memUnlink, memKids, tnMenu, tnSwitchUI, tnPick, tnAddUI, tnAdd, saLinkUI, saLinkSrc, saLink, memEdit, memSave, memReset, memToggle, memDel, saLoad, saTab, saClean, planDel, saApprove, saTog, saPlan, saExt, saDel, saEnter, saNew, saReset, payOk, planSave, platSave, payReq, forgot, verCheck, verResend, regComplete, cfPut: (n, b) => cf('PUT', n, b), cfGet: n => cf('GET', n), cfDel: n => cf('DELETE', n),
+  memAdd, memLink, memUnlink, memKids, permShow, tnMenu, tnSwitchUI, tnPick, tnAddUI, tnAdd, saLinkUI, saLinkSrc, saLink, memEdit, memSave, memReset, memToggle, memDel, saLoad, saTab, saClean, planDel, saApprove, saTog, saPlan, saExt, saDel, saEnter, saNew, saReset, payOk, planSave, platSave, payReq, forgot, verCheck, verResend, regComplete, cfPut: (n, b) => cf('PUT', n, b), cfGet: n => cf('GET', n), cfDel: n => cf('DELETE', n),
   holdOk, holdNo, confKeep: conflictsKeep, confClear: () => { SY.conf = []; syPersist(); render() },
   _t: { pubSync, get MEM() { return MEM }, explode, scan, pull, push, SY, applyRemote, get CTX() { return CTX }, set CTX(v) { CTX = v }, get TM() { return TM }, set TM(v) { TM = v }, applyCtx, makeUser, phKey, hs }
 };

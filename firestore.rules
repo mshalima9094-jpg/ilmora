@@ -50,6 +50,25 @@ service cloud.firestore {
     function isTAdmin(t) { return isMember(t) && roleOf(t) == 'admin'; }
     function isMoney(t) { return isMember(t) && roleOf(t) in ['admin', 'accountant']; }
     function isStaff(t) { return isMember(t) && roleOf(t) in ['admin', 'accountant', 'teacher']; }
+    // ---------- ইউজার-ভিত্তিক সূক্ষ্ম অনুমতি (admin যা ঠিক করে দেন: হিসাবরক্ষক/শিক্ষক কোন কোন অংশ পাবে) ----------
+    // সদস্য-ডকুমেন্টে 'pm' (অনুমোদিত পাতার তালিকা) না থাকলে কোনো বাড়তি সীমা নেই (পুরোনো অ্যাকাউন্ট ও অ্যাডমিনের জন্য সবসময় true)
+    function pmOf(t) { let d = get(mpath(t)).data; return ('pm' in d) ? d.pm : null; }
+    function pmHasPage(t, k) { let pm = pmOf(t); return pm == null || (k in pm); }
+    function permOk(t, c) {
+      let pm = pmOf(t);
+      return pm == null ? true
+        : c == 'students' ? ('students' in pm)
+        : (c == 'teachers' || c == 'leaves') ? ('teachers' in pm)
+        : (c == 'tatt' || c == 'tattT') ? ('tatt' in pm)
+        : c == 'att' ? ('att' in pm)
+        : (c == 'exams' || c == 'examRt') ? ('exams' in pm)
+        : c == 'homework' ? ('homework' in pm)
+        : c == 'tx' ? (('fees' in pm) || ('ie' in pm))
+        : c.matches('^cn[.].*') ? ('canteen' in pm)
+        : c == 'notices' ? ('notices' in pm)
+        : c == 'routine' ? ('routine' in pm)
+        : true;
+    }
     // অনুমোদিত (active) + সাবস্ক্রিপশনের মেয়াদ বাকি (expiresAt == 0 মানে Super Admin-এর দেওয়া মেয়াদহীন)
     function writable(t) {
       return tdoc(t).status == 'active' && (tdoc(t).expiresAt == 0 || request.time.toMillis() < tdoc(t).expiresAt);
@@ -60,7 +79,8 @@ service cloud.firestore {
           && d.st in ['active', 'disabled']
           && d.name is string && d.name.size() <= 100
           && (!('em' in d) || (d.em is string && d.em.size() <= 120))
-          && (!('sids' in d) || (d.sids is list && d.sids.size() <= 8));
+          && (!('sids' in d) || (d.sids is list && d.sids.size() <= 8))
+          && (!('pm' in d) || (d.pm is list && d.pm.size() <= 20));
     }
     function validPay(id) {
       let d = request.resource.data;
@@ -177,25 +197,31 @@ service cloud.firestore {
         }
         // tx ও cn.* আর্থিক রেকর্ড; শিক্ষক (isStaff কিন্তু isMoney নয়) এগুলো পড়তে পারবে না
         function isMoneyRec(d) { return d.c == 'tx' || d.c.matches('^cn\\..*'); }
-        allow get, list: if isSA() || (writable(t) && (isMoney(t) || (isStaff(t) && !isMoneyRec(resource.data))));
+        // অ্যাডমিন নির্ধারিত সূক্ষ্ম অনুমতি (pm) দিয়ে হিসাবরক্ষক/শিক্ষকের জন্য রোল-ভিত্তিক অনুমতি আরও সীমিত করা হয়; pm না থাকলে কোনো বাড়তি সীমা নেই
+        allow get, list: if isSA() || (writable(t) && (
+            (isMoney(t) && permOk(t, resource.data.c))
+            || (isStaff(t) && !isMoneyRec(resource.data) && permOk(t, resource.data.c))));
         allow create, update: if validRec() && (isSA() || (writable(t) && (
-            isMoney(t) || (isStaff(t) && request.resource.data.c in ['notices', 'routine', 'exams', 'homework']))));
-        allow delete: if isSA() || (writable(t) && isMoney(t));
+            (isMoney(t) && permOk(t, request.resource.data.c))
+            || (isStaff(t) && request.resource.data.c in ['notices', 'routine', 'exams', 'homework'] && permOk(t, request.resource.data.c)))));
+        allow delete: if isSA() || (writable(t) && isMoney(t) && permOk(t, resource.data.c));
       }
 
       // ----- শিক্ষার্থী পোর্টাল (আলাদা, নিরাপদ কপি) -----
       match /pub/{p} {
         // p_<sid>-তে ফি/আর্থিক তথ্য থাকে, তাই শুধু হিসাবরক্ষক/অ্যাডমিন বা নিজের রেকর্ড; শিক্ষক এটা পড়তে পারবে না
+        // 'portal' পাতার অনুমতি (pm) না থাকলে হিসাবরক্ষকের জন্য বাড়তি সীমা নেই
         allow get: if isSA() || (isMember(t) && writable(t) && (
             p == 'notices' || p == 'cfg' || p == 'hw'
-            || isMoney(t)
+            || (isMoney(t) && pmHasPage(t, 'portal'))
             || (p.matches('p_.*') && memHas(t, p[2:p.size()]))));
-        allow list: if isSA() || (isMoney(t) && writable(t));
-        allow write: if isSA() || (writable(t) && isMoney(t))
-          // শিক্ষকরাও শুধু হোমওয়ার্কের তালিকা (pub/hw) প্রকাশ করতে পারবে
+        allow list: if isSA() || (isMoney(t) && writable(t) && pmHasPage(t, 'portal'));
+        allow write: if isSA() || (writable(t) && isMoney(t) && pmHasPage(t, 'portal'))
+          // শিক্ষকরাও শুধু হোমওয়ার্কের তালিকা (pub/hw) প্রকাশ করতে পারবে (pm-এ 'homework' অনুমতি থাকলে)
           || (writable(t) && isStaff(t) && p == 'hw'
               && request.resource.data.keys().hasOnly(['j', 'u'])
-              && request.resource.data.j is string && request.resource.data.j.size() < 900000);
+              && request.resource.data.j is string && request.resource.data.j.size() < 900000
+              && pmHasPage(t, 'homework'));
       }
 
       // ----- শিক্ষার্থীর বিকাশ-ফি জমার অনুরোধ (অ্যাডমিন/হিসাবরক্ষক যাচাই করে রিসিট করেন) -----
@@ -314,6 +340,43 @@ service cloud.firestore {
         allow read: if signedIn()
           && get(/databases/$(database)/documents/madrasaData/$(id)).data.ownerUid == me();
         allow write: if false;
+      }
+    }
+    // ---------- অনলাইন ভর্তি ----------
+    match /admcfg/{t} {
+      allow get: if true;
+      allow write: if authAny() && (isSA() || isTAdmin(t));
+    }
+    match /tenants/{t}/adm/{u} {
+      allow get: if authAny() && (me() == u || isTAdmin(t));
+      allow list: if isTAdmin(t);
+      allow create: if stuAcct() && me() == u && get(/databases/$(database)/documents/admcfg/$(t)).data.on == true
+        && request.resource.data.st == 'pending' && admValid();
+      allow update: if isTAdmin(t) || (stuAcct() && me() == u && resource.data.st == 'no'
+        && request.resource.data.st == 'pending' && admValid());
+      allow delete: if isTAdmin(t);
+      function admValid() {
+        return request.resource.data.keys().hasOnly(['name','phone','v','st','data','method','trx','amt','at'])
+          && request.resource.data.data.size() < 300000 && request.resource.data.name.size() <= 100;
+      }
+    }
+    // ---------- পুনর্ভর্তি ----------
+    match /recfg/{t} {
+      allow get: if true;
+      allow write: if authAny() && (isSA() || isTAdmin(t));
+    }
+    match /tenants/{t}/readm/{r} {
+      allow get: if authAny() && (isTAdmin(t) || (isMember(t) && (resource == null || memHas(t, resource.data.sid))));
+      allow list: if isTAdmin(t);
+      allow create: if reOwn();
+      allow update: if isTAdmin(t) || (resource.data.st == 'no' && reOwn());
+      allow delete: if isTAdmin(t);
+      function reOwn() {
+        return authAny() && isMember(t) && roleOf(t) == 'student' && memHas(t, request.resource.data.sid)
+          && r == request.resource.data.sid + '_' + string(get(/databases/$(database)/documents/recfg/$(t)).data.year)
+          && get(/databases/$(database)/documents/recfg/$(t)).data.on == true
+          && request.resource.data.st == 'pending'
+          && request.resource.data.keys().hasOnly(['sid','name','cls','next','amt','method','trx','st','at']);
       }
     }
     match /backups/{id} {
