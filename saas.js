@@ -18,9 +18,9 @@ const REGK = 'ilmora-reg';                      // নিবন্ধনের �
 const CF_URL = '';                              // Cloudflare Worker-এর ঠিকানা (README দেখুন); ফাঁকা থাকলে ফাইল স্টোরেজ বন্ধ
 const RC = { admin: 'অ্যাডমিন', accountant: 'হিসাবরক্ষক', teacher: 'শিক্ষক', student: 'শিক্ষার্থী' };
 const RCI = { 'অ্যাডমিন': 'admin', 'হিসাবরক্ষক': 'accountant', 'শিক্ষক': 'teacher', 'শিক্ষার্থী': 'student' };
-const RECC = ['students', 'teachers', 'tx', 'notices', 'exams', 'hifz', 'leaves', 'smsq', 'routine', 'examRt', 'homework'];
+const RECC = ['students', 'teachers', 'tx', 'notices', 'exams', 'hifz', 'leaves', 'smsq', 'routine', 'examRt', 'homework', 'course'];
 const CNK = ['prod', 'sales', 'buys', 'exp', 'cust', 'led', 'cash', 'ret'];
-const MONEYC = ['tx'].concat(CNK.map(k => 'cn.' + k));   // আর্থিক রেকর্ড: firestore.rules-এর isMoney(t) সীমার সাথে মিলিয়ে রাখা
+const MONEYC = ['tx', 'course'].concat(CNK.map(k => 'cn.' + k));   // আর্থিক রেকর্ড: firestore.rules-এর isMoney(t) সীমার সাথে মিলিয়ে রাখা
 const MAPK = ['att', 'tatt', 'tattT'];
 const LOCALK = ['fs'];                          // ডিভাইসভিত্তিক সেটিং: সিঙ্ক হয় না
 const UNS = ['notices', 'leaves', 'smsq', 'homework'];      // নতুনটি আগে দেখানো হয় (unshift)

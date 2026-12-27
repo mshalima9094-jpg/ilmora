@@ -142,7 +142,7 @@ table th{color:var(--ink)}
  .side{transform:none}
  main,.top{margin-left:var(--sw)}
  .top{padding-left:22px;padding-right:22px;background:var(--c);border-bottom:1px solid var(--b);box-shadow:0 2px 10px color-mix(in srgb,var(--pd) 6%,transparent)}
- .top button:first-child{display:none}
+ .top .mbtn{display:none}
  .top .bell{width:44px}
  .shade{display:none!important}
  #bnav,#bnav.on{display:none}
@@ -187,7 +187,7 @@ table th{color:var(--ink)}
 /* শিক্ষার্থী পোর্টাল: কার্ডের সাদা আভা বন্ধ, ভেতরের পাতায় শুধু ব্যাক বাটন */
 .sx-hero::after{display:none!important}
 .sbk{display:none}
-body.stu-only:not(.on-dash) .top .sbk{display:inline-flex!important;font-size:28px;align-items:center}
+body.stu-only:not(.on-dash) .top b{text-align:center}
 body.stu-only:not(.on-dash) .top .vmb{display:none!important}
 body.stu-only:not(.on-dash) #bnav{display:none!important}
 @media print{#bnav,.side,.top{display:none!important}main{margin-left:0!important;padding:0!important}}
@@ -548,3 +548,10 @@ input::-webkit-calendar-picker-indicator{opacity:.85;cursor:pointer}
 .rpt th,.rpt td{border:1px solid var(--b);padding:6px 5px;text-align:center}
 .rpt td.l{text-align:left}.rpt tr.tot td{font-weight:700}
 .rpt .up{color:var(--g)}.rpt .dn{color:var(--r)}
+
+/* হেডার: মাদরাসার নাম উপরে, বিভাগের নাম "ফিরে যান"-এর সোজা বামে */
+.top .sbk{display:none}
+body:not(.on-dash) .top b#ttl{flex:1;min-width:0;text-align:center;font-size:clamp(13px,4vw,21px);line-height:1.35}
+.bkb{justify-content:space-between;align-items:center;gap:10px}
+.bkb .sech{font-weight:800;font-size:19px;color:var(--ink);min-width:0}
+.bkb .btn{margin-left:auto;flex:none}

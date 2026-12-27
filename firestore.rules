@@ -63,6 +63,7 @@ service cloud.firestore {
         : c == 'att' ? ('att' in pm)
         : (c == 'exams' || c == 'examRt') ? ('exams' in pm)
         : c == 'homework' ? ('homework' in pm)
+        : c == 'course' ? ('course' in pm)
         : c == 'tx' ? (('fees' in pm) || ('ie' in pm))
         : c.matches('^cn[.].*') ? ('canteen' in pm)
         : c == 'notices' ? ('notices' in pm)
@@ -196,7 +197,7 @@ service cloud.firestore {
               && (resource == null || d.u >= resource.data.u);
         }
         // tx ও cn.* আর্থিক রেকর্ড; শিক্ষক (isStaff কিন্তু isMoney নয়) এগুলো পড়তে পারবে না
-        function isMoneyRec(d) { return d.c == 'tx' || d.c.matches('^cn\\..*'); }
+        function isMoneyRec(d) { return d.c == 'tx' || d.c == 'course' || d.c.matches('^cn\\..*'); }
         // অ্যাডমিন নির্ধারিত সূক্ষ্ম অনুমতি (pm) দিয়ে হিসাবরক্ষক/শিক্ষকের জন্য রোল-ভিত্তিক অনুমতি আরও সীমিত করা হয়; pm না থাকলে কোনো বাড়তি সীমা নেই
         allow get, list: if isSA() || (writable(t) && (
             (isMoney(t) && permOk(t, resource.data.c))
@@ -213,6 +214,8 @@ service cloud.firestore {
         // 'portal' পাতার অনুমতি (pm) না থাকলে হিসাবরক্ষকের জন্য বাড়তি সীমা নেই
         allow get: if isSA() || (isMember(t) && writable(t) && (
             p == 'notices' || p == 'cfg' || p == 'hw'
+            || (p == 'staff' && isStaff(t))
+            || (p.matches('att_.*') && memHas(t, p[4:p.size()]))
             || (isMoney(t) && pmHasPage(t, 'portal'))
             || (p.matches('p_.*') && memHas(t, p[2:p.size()]))));
         allow list: if isSA() || (isMoney(t) && writable(t) && pmHasPage(t, 'portal'));
@@ -221,7 +224,12 @@ service cloud.firestore {
           || (writable(t) && isStaff(t) && p == 'hw'
               && request.resource.data.keys().hasOnly(['j', 'u'])
               && request.resource.data.j is string && request.resource.data.j.size() < 900000
-              && pmHasPage(t, 'homework'));
+              && pmHasPage(t, 'homework'))
+          // হাজিরা নেওয়ার অনুমতি থাকা শিক্ষক শুধু হাজিরার অংশ প্রকাশ করতে পারবে
+          || (writable(t) && isStaff(t) && (p.matches('att_.*') || p == 'staff')
+              && request.resource.data.keys().hasOnly(['j', 'u'])
+              && request.resource.data.j is string && request.resource.data.j.size() < 100000
+              && pmHasPage(t, 'att'));
       }
 
       // ----- শিক্ষার্থীর বিকাশ-ফি জমার অনুরোধ (অ্যাডমিন/হিসাবরক্ষক যাচাই করে রিসিট করেন) -----

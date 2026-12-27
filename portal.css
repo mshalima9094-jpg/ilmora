@@ -238,7 +238,7 @@ body.sx-home main{background:radial-gradient(120% 55% at 0% 0%,color-mix(in srgb
 .sx-top .sx-bell svg{width:20px;height:20px}
 .sx-top{gap:6px}
 
-body.stu-only .top>button:first-child{display:none}
+body.stu-only .top>.mbtn{display:none}
 body.stu-only #side,body.stu-only .shade{display:none!important}
 
 /* ===== লাইভ সাপোর্ট ===== */
@@ -594,7 +594,7 @@ body.stu-only .top .bell{display:none}
  .dh-fix.hp .dh-scene{aspect-ratio:auto;height:46vw;background:var(--hp) center/cover no-repeat,#fff}
  .dh-fix.hp .dh-pill{margin:3vw 3.4% 0;min-height:9.6vw}
  body.hp-on.on-dash .top .vmb{display:none!important}
- body.hp-on.on-dash .top button:not(.bell):not(.vmb){background:rgba(255,255,255,.82);border-radius:50%;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+ body.hp-on.on-dash .top .mbtn{background:rgba(255,255,255,.82);border-radius:50%;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 }
 
 /* ===== সেটিংস টাইল: মোটা কার্ড, বড় ও স্পষ্ট লেখা ===== */
@@ -656,3 +656,11 @@ body.sx-home main{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .sx-mc.t6{grid-auto-rows:1fr}
 .sx-mc.t6>div,.sx-mc.t6>button{width:100%;height:100%;min-height:58px;margin:0;box-sizing:border-box;line-height:1.3}
 #rebox,#admrc{overflow-wrap:anywhere}
+
+/* শিক্ষার্থী হোম: সব পর্দায় এক সারিতে ৪টি মেনু */
+.sx-q{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}
+.sx-q .sx-qi{min-width:0;min-height:88px;padding:9px 2px 8px!important;gap:6px!important;border-radius:16px}
+.sx-q .sx-qi i{width:44px;height:44px;font-size:22px;border-radius:14px}
+.sx-q .sx-qi .sx-t span{font-size:12px;line-height:1.25;text-align:center}
+.sx-q .sx-qi .sx-t small{display:none}
+.sx-q .sx-qi .sm-tb{top:2px;right:2px}

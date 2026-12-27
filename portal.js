@@ -472,12 +472,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     ${T('notifs', 'sx-s', `<span class="sx-ic" style="--c1:#ec4899">🔔</span><small>নোটিফিকেশন</small><b class="${un ? 'rd' : ''}">${bn(un)}টি</b>`)}
   </div>
   <h3 class="sx-h"><span>অন্যান্য মেনু সমূহ</span></h3>
-  <div class="sx-q">${Q.map(q => T(q[0], 'sx-qi', `<i style="--c1:${q[3]}">${q[1]}</i><em class="sx-t"><span>${q[2]}</span><small>${q[4]}</small></em>`)).join('')}${T('settings', 'sx-qi sx-set', `<i style="--c1:#6366f1">⚙️</i><em class="sx-t"><span>সেটিংস</span><small>থিম, ফন্ট, লগআউট</small></em>`)}</div>
-  ${HW.length ? `<h3 class="sx-h"><span>📚 হোমওয়ার্ক</span>${L('homework', 'সব দেখুন')}</h3><div class="sx-c">${HW.map(h => `<div class="sx-nt"><div><b>${esc(h.sub)} — ${esc(h.t)}</b></div><span class="sx-dt">${h.due ? dt(h.due) : ''}</span></div>`).join('')}</div>` : ''}
-  ${TC.length ? `<h3 class="sx-h"><span>⏰ আজকের ক্লাস (${td})</span>${L('routine', 'পুরো রুটিন')}</h3><div class="sx-c">${TC.map(r => `<div class="sx-rw"><span class="sx-pill">${esc(r.time || '')}</span><div><b>${esc(r.sub || '')}</b><small>${esc(r.tc || '')}</small></div></div>`).join('')}</div>` : ''}
-  <h3 class="sx-h"><span>📢 সর্বশেষ নোটিশ</span>${L('notices', 'সব দেখুন')}</h3>
-  <div class="sx-c">${N.map(n => `<div class="sx-nt"><div><b>${esc(n.t)}</b><small>${esc(n.b || '')}</small></div><span class="sx-dt">${dt(n.date)}</span></div>`).join('') || em('📭', 'কোনো নোটিশ নেই')}</div>
-  ${ER.length ? `<h3 class="sx-h"><span>📝 আসন্ন পরীক্ষা</span></h3><div class="sx-c">${ER.map(r => `<div class="sx-nt"><div><b>${esc(r.sub || '')}</b><small>${esc(r.exam || '')}</small></div><span class="sx-dt">${dt(r.date)}<br>${D7[new Date(r.date + 'T00:00').getDay()]}</span></div>`).join('')}</div>` : ''}`;
+  <div class="sx-q">${Q.map(q => T(q[0], 'sx-qi', `<i style="--c1:${q[3]}">${q[1]}</i><em class="sx-t"><span>${q[2]}</span><small>${q[4]}</small></em>`)).join('')}${T('settings', 'sx-qi sx-set', `<i style="--c1:#6366f1">⚙️</i><em class="sx-t"><span>সেটিংস</span><small>থিম, ফন্ট, লগআউট</small></em>`)}</div>`;
   };
 
   SPG.dash = () => W(spP().s && spP().s.id ? stuHome(spP()) : em('🎒', 'আপনার অ্যাকাউন্টের সাথে কোনো শিক্ষার্থী যুক্ত নেই। অ্যাডমিনের সাথে যোগাযোগ করুন।'));
@@ -877,7 +872,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
       if (!n) return;
       const b = `<b class="sx-nb" aria-label="${n}টি অপেক্ষমাণ অনুরোধ">${bn(n)}</b>`;
       const a = document.querySelector('#side a[href="#portal"]'); if (a) a.insertAdjacentHTML('beforeend', b);
-      const mb = document.querySelector('.top button'); if (mb) mb.insertAdjacentHTML('beforeend', b);
+      const mb = document.querySelector('.top .mbtn'); if (mb) mb.insertAdjacentHTML('beforeend', b);
       document.title = '(' + bn(n) + ') ' + t;
       const m = document.getElementById('main');
       if (m && page === 'dash') m.insertAdjacentHTML('afterbegin', `<div id="sxAlert" class="card sx-al" role="button" tabindex="0" onclick="nav('portal')" onkeydown="if(event.key=='Enter')nav('portal')"><b class="sx-nb big">${bn(n)}</b><div><b>💰 ফি/অনুদানের অনুরোধ অপেক্ষায় আছে</b><small>টাকা মিলিয়ে যাচাই করতে এখানে চাপুন</small></div><span>›</span></div>`);
@@ -1279,7 +1274,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     const bl = document.querySelector('.top .bell'); if (bl && !isStu() && adminLike()) bl.insertAdjacentHTML('beforeend', b.replace('sm-nb', 'sm-nb sm-bb'));
   };
   { const _R4 = window.render; if (typeof _R4 === 'function') window.render = function () { const r = _R4.apply(this, arguments); try {
-    if (isStu()) { if (page == 'support') { const t = document.getElementById('ttl'); if (t) t.textContent = 'লাইভ সাপোর্ট'; const a = document.querySelector('#side a[href="#support"]'); if (a && a.lastChild) a.lastChild.textContent = 'লাইভ সাপোর্ট' } else if (smOk()) smLoad() }
+    if (isStu()) { if (page == 'support') { const t = document.getElementById('ttl'); if (t) t.textContent = S.inst || 'লাইভ সাপোর্ট'; const a = document.querySelector('#side a[href="#support"]'); if (a && a.lastChild) a.lastChild.textContent = 'লাইভ সাপোর্ট' } else if (smOk()) smLoad() }
     else if (amOk() && page != 'support') amLoad();
     const a = document.querySelector('#side a[href="#support"]'); if (a && isStu() && a.lastChild) a.lastChild.textContent = 'লাইভ সাপোর্ট';
     smBadge() } catch (e) { } return r } }

@@ -1,14 +1,17 @@
 /* অনলাইন ভর্তি: অ্যাডমিন নোটিফিকেশন, সেটিংস, অনুমোদন; শিক্ষার্থী পোর্টালে রিসিট */
 let ADM=[],admSeen=0,admMine;
 const admIsAdmin=()=>CTX&&!CTX.none&&CTX.role==='admin'&&TN&&!CTX.demo;
+let admBtn=null;
+function admPlace(){const b=admBtn,m=document.getElementById('main');if(!b||!m)return;if(page!=='students'){b.remove();return}const h=m.querySelector('.bkb');if(h)h.after(b);else m.prepend(b)}
 async function admPoll(){
-  let b=document.getElementById('admbtn');
-  if(!admIsAdmin()||APPLOCKED){if(b)b.remove();return}
-  if(!b){b=document.createElement('button');b.id='admbtn';b.className='btn';b.style.cssText='position:fixed;right:12px;bottom:90px;z-index:50;width:auto';b.onclick=admOpen;document.body.appendChild(b)}
+  let b=admBtn;
+  if(!admIsAdmin()||APPLOCKED){if(b)b.remove();admBtn=null;return}
+  if(!b){b=admBtn=document.createElement('button');b.id='admbtn';b.className='btn';b.style.cssText='margin:0 0 12px';b.onclick=admOpen}
   try{ADM=(await listDocs('tenants/'+TN+'/adm')).filter(a=>a.st==='pending')}catch(e){}
   try{REA=(await listDocs('tenants/'+TN+'/readm')).filter(a=>a.st==='pending')}catch(e){}
   const n=ADM.length+REA.length;b.textContent='📥 ভর্তি আবেদন'+(n?' ('+n+')':'');
   if(n>admSeen)toast('নতুন ভর্তি আবেদন এসেছে');admSeen=n;
+  admPlace();
 }
 async function admOpen(){
   mdl('অ্যাডমিশন পোর্টালের আবেদন',ADM.map(a=>`<div class="row"><div><b>${esc(a.name)}</b><small>${esc(a.phone)} · ${esc(a.method)} ${esc(a.trx)} · ৳${+a.amt}</small></div><button class="btn s" onclick="admView('${jx(a._id)}')">দেখুন</button></div>`).join('')||'<p class="em">নতুন আবেদন নেই</p>')+'<h4>পুনর্ভর্তি</h4>'+(REA.map(a=>`<div class="row"><div><b>${esc(a.name)}</b><small>${esc(a.cls)} → ${esc(a.next)} · ৳${+a.amt}</small></div><button class="btn s" onclick="reView('${jx(a._id)}')">দেখুন</button></div>`).join('')||'<p class="em">নতুন আবেদন নেই</p>');

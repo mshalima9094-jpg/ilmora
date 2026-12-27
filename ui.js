@@ -55,7 +55,7 @@ if(!document.getElementById('uiDefs'))document.body.insertAdjacentHTML('afterbeg
 /* উপরের বারের ☰ ও 🔔 */
 const top=document.querySelector('.top');
 if(top&&!top.querySelector('.bell')){
- const mb=top.querySelector('button');if(mb){mb.setAttribute('aria-label','মেনু');mb.innerHTML=NI.menu}
+ const mb=top.querySelector('button');if(mb){mb.classList.add('mbtn');mb.setAttribute('aria-label','মেনু');mb.innerHTML=NI.menu}
  const bl=document.createElement('button');bl.className='bell';bl.setAttribute('aria-label','নোটিশ');bl.innerHTML=NI.bell;bl.onclick=()=>{try{nav('notices')}catch(e){}};
  top.insertBefore(bl,document.getElementById('net'));
 }
