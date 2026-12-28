@@ -99,11 +99,12 @@ function navT(e,x){if(page==x||!document.startViewTransition||matchMedia('(prefe
  window.vtOn=1;const t=document.startViewTransition(()=>{nav(x);scrollTo(0,0)});
  t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${a}px ${b}px)`,`circle(${R}px at ${a}px ${b}px)`]},{duration:450,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
  t.finished.finally(()=>window.vtOn=0)}
+window.navT=navT; /* বোতামের onclick থেকে পাওয়ার জন্য */
 /* হোমের উপরে তিন তারিখ: ইংরেজি | হিজরি | বাংলা */
-function dates3(){const n=new Date(),u=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),en_=bn(n.getDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][n.getMonth()]+' '+bn(n.getFullYear());
+function dates3(){const n=new Date(),u=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),en_=bn(n.getDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][n.getMonth()]+' '+by(n.getFullYear());
  const p=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).formatToParts(new Date(u-864e5)),g=t=>parseInt(p.find(q=>q.type==t).value);
  let y=n.getFullYear();if(u<Date.UTC(y,3,14))y--;let d=(u-Date.UTC(y,3,14))/864e5,m=0;const L=[31,31,31,31,31,31,30,30,30,30,(y+1)%4==0&&((y+1)%100!=0||(y+1)%400==0)?30:29,30];while(d>=L[m])d-=L[m++];
- return[en_,bn(g('day'))+' '+HM[g('month')-1]+' '+bn(g('year')),bn(d+1)+' '+['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'][m]+' '+bn(y-593)]}
+ return[en_,bn(g('day'))+' '+HM[g('month')-1]+' '+by(g('year')),bn(d+1)+' '+['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'][m]+' '+by(y-593)]}
 function uiAfter(){
  const side=document.getElementById('side');if(!side)return;
  const h=side.querySelector('h3');
@@ -116,7 +117,7 @@ function uiAfter(){
  nb.classList.toggle('on',logged&&items.length>1);
  nb.innerHTML=items.map((x,i)=>`${i&&i<items.length?'':''}<button type="button" class="${page==x[0]?'ft2b cur':''}" onclick="${x[0]=='menu'?"document.body.classList.toggle('nav')":"navT(event,'"+x[0]+"')"}" aria-label="${x[1]}">${NI[x[0]]}<span>${x[1]}</span></button>`).join('');
  document.body.classList.toggle('on-dash',page=='dash'&&logged);document.body.dataset.pg=page;
-  const top_=document.querySelector('.top');if(top_){let d=document.getElementById('tdp');if(!d){d=document.createElement('div');d.id='tdp';top_.appendChild(d)}d.innerHTML=page=='dash'&&logged?dates3().map(x=>`<span>${x}</span>`).join(''):''}
+  const top_=document.querySelector('.top');if(top_){let d=document.getElementById('tdp');if(!d){d=document.createElement('div');d.id='tdp';top_.appendChild(d)}d.innerHTML=page=='dash'&&logged?dates3().map((x,i)=>`<span>${x}<i> ${['ঈশাব্দ','হিজরি','বঙ্গাব্দ'][i]}</i></span>`).join(''):''}
    /* সেকশন পাতা (ফোন): উপরে শুধু প্রতিষ্ঠানের নাম; ☰ থাকে সেকশনের নামের বামে */
   const sec=logged&&page!='dash'&&page!='sa';document.body.classList.toggle('sec',sec);
   const bk=sec&&document.querySelector('#main .bkb');

@@ -598,3 +598,12 @@ body.on-dash #tdp{display:flex!important;position:absolute!important;top:calc(10
 body.on-dash #tdp span{padding:0 16px;color:var(--t)!important;white-space:nowrap}
 body.on-dash #tdp span+span{border-left:1.5px solid var(--b)}
 body.on-dash #main{padding-top:56px!important}}
+
+/* v150: ফোনে নিচের বার একটু উপরে; তারিখের পরের ঈশাব্দ/হিজরি/বঙ্গাব্দ শুধু পিসিতে */
+#tdp i{font-style:normal}
+@media(max-width:767px){#tdp i{display:none}
+#bnav{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+body #main{margin-bottom:12px}}
+@media(min-width:768px){body.on-dash #tdp{font-size:clamp(15px,1.45vw,19px);padding:9px 12px}
+body.on-dash #tdp span{padding:0 clamp(14px,2.6vw,42px)}
+body.on-dash #main{padding-top:68px!important}}

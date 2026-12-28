@@ -2685,7 +2685,7 @@ async function repSave(fn,blob){try{if(IA){const d=await claude.use('downloads')
 dlClose();const url=URL.createObjectURL(blob);let file=null;try{file=new File([blob],fn,{type:blob.type||'application/pdf'})}catch(e){}
 _dl={fn,url,file};const canSh=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})),img=/^image\//.test(blob.type),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const o=document.createElement('div');o.id='dlsheet';o.innerHTML=`<div class="dlb"><b>${img?'🖼 ছবি':'📄 PDF'} তৈরি হয়েছে</b><small>${esc(fn)}</small><button class="btn" onclick="dlSave()">⬇ ডাউনলোড করুন</button>${canSh?'<button class="btn o" onclick="dlShare()">📤 শেয়ার / ফাইলে সংরক্ষণ</button>':''}<button class="btn o" onclick="dlOpen()">👁 খুলুন / দেখুন</button><button class="btn s o" onclick="dlClose()">✕ বন্ধ</button><small class="dlh">ডাউনলোড না হলে "খুলুন" চেপে ব্রাউজারের মেনু থেকে সেভ করুন, অথবা শেয়ার করে Files/Drive-এ রাখুন।</small></div>`;
-document.body.append(o);if(!mob)dlSave()}
+document.body.append(o);if(!/iPhone|iPad|iPod/i.test(navigator.userAgent))dlSave()}
 async function repPdf(kind){try{
 let per,ttl,fn,st='';
 if(kind=='m'){if(!/^\d{4}-\d{2}$/.test(rpM))return toast('মাস বেছে নিন');st=rpM;per=t=>t.date.startsWith(rpM);ttl='মাসিক আয়-ব্যয় রিপোর্ট — '+mn(rpM);fn='income-expense-'+rpM}

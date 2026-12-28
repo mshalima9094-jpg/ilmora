@@ -4,6 +4,10 @@
 <title>প্রশ্নপত্র মেকার</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Serif+Bengali:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
  <style>
+@font-face{font-family:"QHafs";src:url(hafs.ttf) format("truetype");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"QMehr";src:url(mehr.ttf) format("truetype");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+.q-ur{line-height:2.1}
+
 @font-face{font-family:"SolaimanLipi";font-weight:400;src:url(qp-400.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"SolaimanLipi";font-weight:700;src:url(qp-700.ttf) format("truetype");font-display:swap}
 :root{--bg:#f3f6f4;--card:#fff;--ink:#14231c;--mute:#5d6f66;--line:#d9e3dd;--g:#06764f;--gd:#0d3b2b;--gold:#e8b923;--pt:env(safe-area-inset-top,0px);--pb:env(safe-area-inset-bottom,0px);box-sizing:border-box;padding-top:var(--pt);padding-bottom:var(--pb)}
@@ -189,7 +193,7 @@ function splitBlock(el,limit){
  if(getComputedStyle(el).textAlign==="justify")el.style.textAlignLast="justify";
  return rest}
 function splitTable(t,limit){const rows=[...t.rows],i=rows.findIndex(x=>x.getBoundingClientRect().bottom>limit+1);if(i<1)return null;const rest=t.cloneNode(false),b=rest.appendChild(document.createElement("tbody"));rows.slice(i).forEach(x=>b.appendChild(x));rest.style.marginTop="0";return rest}
-function lay2(root){root.querySelectorAll(".cols2").forEach(w=>{const c1=w.querySelector(".c1"),c2=w.querySelector(".c2"),H=+w.dataset.h;
+function lay2(root){if(typeof qFonts=="function")qFonts(root);root.querySelectorAll(".cols2").forEach(w=>{const c1=w.querySelector(".c1"),c2=w.querySelector(".c2"),H=+w.dataset.h;
  if(w._src==null)w._src=c1.innerHTML;else{c1.innerHTML=w._src;c2.innerHTML=""}
  const k=[...c1.children],cut=k.findIndex(x=>x.offsetTop+x.offsetHeight>H);if(cut<0)return;
  const box=c1.getBoundingClientRect(),limit=box.top+H*(box.height/c1.offsetHeight||1),el=k[cut],rest=cut>0?splitBlock(el,limit):null;
@@ -293,4 +297,17 @@ addEventListener("message",async e=>{const m=e.data;if(!m||!m.qm2)return;
  if(m.fonts&&m.fonts.length){FL=m.fonts;for(const f of FL){try{await reg(f);await fdb("put",f)}catch(x){}}}
  af();list();paper()});
 th();list();paper();af();fload();if(parent!==window)parent.postMessage({qm2:"ready"},"*");
-</script></body></html>
+</script><script>
+/* আরবি লেখায় হাফস, উর্দু লেখায় মেহের নাস্তালিক (নিজে থেকে) */
+function qKind(t){if(/[ٹڈڑںھہۂۃےۓپچژگ]/.test(t))return"ur";if(/[كيةى\u064B-\u065F\u0670\u06D6-\u06ED]/.test(t))return"ar";return S.lang==="ur"||/[کی]/.test(t)?"ur":"ar"}
+const qFam=k=>k==="ur"?"'QMehr'":"'QHafs'";
+function qFonts(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())L.push(w.currentNode);
+ const re=/([\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF](?:[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\s\u200c\u200d.,:!()«»]*[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF])?)/;
+ for(const n of L){const p=n.parentElement;if(!re.test(n.data)||!p||p.closest(".q-ar,.q-ur,style,script,svg"))continue;
+  const own=p.closest('[style*="font-family"]');if(own&&!own.classList.contains("paper"))continue;
+  const f=document.createDocumentFragment();n.data.split(re).forEach((s,i)=>{if(!s)return;if(i%2){const e=document.createElement("span"),k=qKind(s);e.className="q-"+k;e.style.fontFamily=(S.pf?`'${S.pf}',`:"")+qFam(k)+",serif";e.textContent=s;f.append(e)}else f.append(s)});n.replaceWith(f)}}
+/* লেখার ঘরেও টাইপ করার সাথে সাথে ফন্ট বদলায় */
+["input","focusin"].forEach(ev=>document.addEventListener(ev,e=>{const x=e.target;if(!x.matches||!x.matches('textarea,input:not([type]),input[type="text"],[contenteditable]'))return;const t=x.value??x.textContent;x.style.fontFamily=/[\u0600-\u06FF]/.test(t)?qFam(qKind(t))+",'SolaimanLipi',sans-serif":""},true));
+Promise.all([document.fonts.load("20px QHafs","ب"),document.fonts.load("20px QMehr","ب")]).then(()=>paper()).catch(()=>{});
+</script>
+</body></html>
