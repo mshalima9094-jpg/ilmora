@@ -12,6 +12,9 @@
   const r0 = window.render;
   window.render = function () {
     const r = r0.apply(this, arguments), k = key(), m = document.getElementById('main');
+    const on = document.querySelector('#main .xt button.on');   // বাছাই করা ট্যাব মাঝখানে
+    if (on) { const s = on.parentNode, a = on.getBoundingClientRect(), b = s.getBoundingClientRect(); s.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; }
+    if (window.vtOn) { last = k; return r; }
     if (k !== last && m) {
       const first = last === null; last = k;
       if (!first) {

@@ -23,11 +23,12 @@ function admSettingsUI(){
   if(!ADMC)return '<div class="card">লোড হচ্ছে… (ইন্টারনেট প্রয়োজন)</div>';
   const c=ADMC,link=new URL('admit.html?m='+TN,location.href).href,inp=(n,l)=>`<label>${l}<input name="${n}" value="${esc(c[n]||'')}"></label>`;
   return `<div class="card"><b>${c.on?'✅ অ্যাডমিশন পোর্টাল চালু আছে':'⛔ অ্যাডমিশন পোর্টাল বন্ধ আছে'}</b>
-  <form onsubmit="return admSave(event)">${inp('fee','ভর্তি ফি (৳)')}${inp('bkash','বিকাশ নম্বর')}${inp('nagad','নগদ নম্বর')}${inp('rocket','রকেট নম্বর')}<button class="btn">${c.on?'পরিবর্তন সংরক্ষণ':'অ্যাডমিশন পোর্টাল পাবলিশ করুন'}</button></form>
-  ${c.on?`<p style="word-break:break-all">${esc(link)}</p><button type="button" class="btn s o" onclick="navigator.clipboard.writeText('${jx(link)}').then(()=>toast('লিঙ্ক কপি হয়েছে'))">🔗 লিঙ্ক কপি</button> <button type="button" class="btn s o" onclick="admOff()">পোর্টাল বন্ধ করুন</button>`:''}</div>`;
+  <div class="f2"><button type="button" class="btn s ${c.on?'':'o'}" onclick="this.closest('.card').querySelector('form').requestSubmit()">চালু</button><button type="button" class="btn s ${c.on?'o':''}" onclick="admOff()">বন্ধ</button></div>
+  <form onsubmit="return admSave(event)">${inp('fee','সাধারণ ভর্তি ফি (৳)')}<b>শ্রেণিভিত্তিক ভর্তি ফি (খালি রাখলে সাধারণ ফি)</b>${stCls().map((k,i)=>`<label>${esc(k)}<input name="cf_${i}" inputmode="numeric" value="${esc((JSON.parse(c.fees||'{}'))[k]??'')}"></label>`).join('')}${inp('bkash','বিকাশ নম্বর')}${inp('nagad','নগদ নম্বর')}${inp('rocket','রকেট নম্বর')}<button class="btn">${c.on?'পরিবর্তন সংরক্ষণ':'অ্যাডমিশন পোর্টাল পাবলিশ করুন'}</button></form>
+  ${c.on?`<p style="word-break:break-all">${esc(link)}</p><button type="button" class="btn s o" onclick="navigator.clipboard.writeText('${jx(link)}').then(()=>toast('লিঙ্ক কপি হয়েছে'))">🔗 লিঙ্ক কপি</button>`:''}</div>`;
 }
 async function admSave(e){e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),I=S.info||{};
-  try{d.fee=+en(d.fee)||0;if(d.fee&&!(d.bkash||d.nagad||d.rocket)){toast('অন্তত একটি পেমেন্ট নম্বর দিন');return false}
+  try{d.fee=+en(d.fee)||0;const F={};stCls().forEach((k,i)=>{const v=String(d['cf_'+i]||'').trim();delete d['cf_'+i];if(v!=='')F[k]=+en(v)||0});d.fees=JSON.stringify(F);if((d.fee||Object.values(F).some(Boolean))&&!(d.bkash||d.nagad||d.rocket)){toast('অন্তত একটি পেমেন্ট নম্বর দিন');return false}
   const o=Object.assign(d,{on:true,name:String(S.inst||'মাদরাসা'),logo:I.logo||'',ph:I.ph||'',addr:I.addr||'',cls:stCls().join('|')});
   await setDoc('admcfg/'+TN,o);ADMC=o;render();toast('অ্যাডমিশন পোর্টাল পাবলিশ হয়েছে')}catch(x){toast(msgOf(x))}return false}
 async function admOff(){try{await setDoc('admcfg/'+TN,{on:false},['on']);ADMC.on=false;render();toast('অ্যাডমিশন পোর্টাল বন্ধ হয়েছে')}catch(x){toast(msgOf(x))}}
