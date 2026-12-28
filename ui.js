@@ -93,12 +93,8 @@ PG.dash=function(){
 
 /* ---------- প্রতিটি রেন্ডারের পর: সাইডবার, নিচের বার, বেল ---------- */
 const BN=[['portal','পোর্টাল'],['setup','সেটিংস'],['dash','হোম'],['students','শিক্ষার্থী'],['menu','মেনু']];
-/* নিচের বারে চাপলে: চাপের জায়গা থেকে গোল হয়ে নতুন পাতা খোলে */
-function navT(e,x){if(page==x||!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches)return nav(x);
- const r=e.currentTarget.getBoundingClientRect(),a=r.left+r.width/2,b=r.top+r.height/2,R=Math.hypot(Math.max(a,innerWidth-a),Math.max(b,innerHeight-b));
- window.vtOn=1;const t=document.startViewTransition(()=>{nav(x);scrollTo(0,0)});
- t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${a}px ${b}px)`,`circle(${R}px at ${a}px ${b}px)`]},{duration:450,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
- t.finished.finally(()=>window.vtOn=0)}
+/* নিচের বারে চাপলে সাথে সাথে পাতা খোলে (গতির জন্য অ্যানিমেশন নেই) */
+function navT(e,x){nav(x);scrollTo(0,0)}
 window.navT=navT; /* বোতামের onclick থেকে পাওয়ার জন্য */
 /* হোমের উপরে তিন তারিখ: ইংরেজি | হিজরি | বাংলা */
 function dates3(){const n=new Date(),u=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),en_=bn(n.getDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][n.getMonth()]+' '+by(n.getFullYear());
@@ -126,7 +122,7 @@ function uiAfter(){
    if(!bk.querySelector('.bmn')&&!(typeof ROLE=='function'&&ROLE()=='শিক্ষার্থী')){const m=document.createElement('button');m.type='button';m.className='bmn';m.setAttribute('aria-label','মেনু');m.innerHTML=NI.menu;m.onclick=()=>document.body.classList.toggle('nav');bk.insertBefore(m,bk.firstChild)}
   }
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--p').trim()||'#0a7a38';
- const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');
+ const tp=document.querySelector('.top');if(tp){const h=tp.offsetHeight+'px',st=document.documentElement.style;if(st.getPropertyValue('--toph')!==h)st.setProperty('--toph',h)}
  ttlSet();applyView();setTimeout(()=>{applyView();ttlSet();fitTtl()},60);
  if(!document.getElementById('vm')&&top){const vb=document.createElement('button');vb.id='vm';vb.className='vmb';vb.setAttribute('aria-label','মেনু');vb.innerHTML=NI.menu;vb.onclick=()=>document.body.classList.toggle('sbo');top.insertBefore(vb,document.getElementById('ttl'))}
  if(tp&&!document.getElementById('sbk')){const b=document.createElement('button');b.id='sbk';b.className='sbk';b.type='button';b.setAttribute('aria-label','ফিরে যান');b.textContent='←';b.onclick=()=>goBack('dash');tp.insertBefore(b,tp.firstChild)}

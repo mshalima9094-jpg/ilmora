@@ -16,13 +16,7 @@
     if (on) { const s = on.parentNode, a = on.getBoundingClientRect(), b = s.getBoundingClientRect(); s.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; }
     if (window.vtOn) { last = k; return r; }
     if (k !== last && m) {
-      const first = last === null; last = k;
-      if (!first) {
-        const from = page == 'dash' ? 'scale(.97)' : back ? 'translateX(-28px)' : 'translateX(28px)';
-        go(m, [{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], 190);
-        let list = [...m.children]; if (list.length == 1) list = [...list[0].children];
-        list.slice(0, 7).forEach((c, i) => go(c, up, 180, 20 + i * 25));
-      }
+      last = k;
     }
     return r;
   };

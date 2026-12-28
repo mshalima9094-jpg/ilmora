@@ -58,11 +58,11 @@ function seatPage() {
 <div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div>
 <div style="display:flex;gap:8px;margin-top:10px">${num('s', 'প্রতি টেবিলে জন', stSeat)}${num('l', 'টেবিলের লাইন', stLine)}${num('b', 'প্রতি লাইনে টেবিল', stBench)}</div>
 <button type="button" class="btn" onclick="stRun()">🔀 ${stPlan ? 'আবার এলোমেলো বন্টন' : 'সিট বন্টন করুন'} — ${bn(stList().length)} জন</button></div>
-${stPlan ? `<div class="card"><button type="button" class="btn s" onclick="stPdf()">⬇ PDF / প্রিন্ট</button>${stPlan.some(g => { const f = g.flat(), n = f.filter(Boolean).length; return f.slice(0, n).includes(null); }) ? '<p class="em">একই শ্রেণি যেন কাছে না বসে, তাই কিছু আসন ফাঁকা থাকতে পারে।</p>' : ''}<div id="stout" style="overflow-x:auto">${stPlan.map(hall).join('')}</div></div>` : ''}`;
+${stPlan ? `<div class="card"><button type="button" class="btn s" onclick="seatPdf()">⬇ PDF / প্রিন্ট</button>${stPlan.some(g => { const f = g.flat(), n = f.filter(Boolean).length; return f.slice(0, n).includes(null); }) ? '<p class="em">একই শ্রেণি যেন কাছে না বসে, তাই কিছু আসন ফাঁকা থাকতে পারে।</p>' : ''}<div id="stout" style="overflow-x:auto">${stPlan.map(hall).join('')}</div></div>` : ''}`;
 }
 
 /* A4 ল্যান্ডস্কেপ (842×595pt): প্রতি সারিতে টেবিল, প্রতি আসনে সিট নং, নাম, রোল/আইডি ও শ্রেণি */
-async function stPdf() {
+async function seatPdf() {
   if (!stPlan) return;
   try {
     toast('PDF তৈরি হচ্ছে…'); await document.fonts.ready;

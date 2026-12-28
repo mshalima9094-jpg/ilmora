@@ -540,7 +540,7 @@ const FSZ=[[80,'\u0996\u09c1\u09ac \u099b\u09cb\u099f'],[85,'ছোট'],[100,'�
 function setFs(n){n=Math.max(80,Math.min(160,n));const y=scrollY;S.fs=n;save();render();document.documentElement.style.zoom=n/100;scrollTo(0,y)}
 const fontUI=()=>(window.appFontUI?appFontUI():'')+`<div class="card"><b>🔤 লেখার সাইজ</b><div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn s o" style="font-size:18px;padding:8px 16px" onclick="setFs((S.fs||defFs())-5)">A−</button><div style="flex:1;text-align:center"><b>${bn(S.fs||defFs())}%</b></div><button class="btn s o" style="font-size:18px;padding:8px 16px" onclick="setFs((S.fs||defFs())+5)">A+</button></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${FSZ.map(x=>`<button class="btn s ${(S.fs||defFs())==x[0]?'':'o'}" onclick="setFs(${x[0]})">${x[1]}</button>`).join('')}</div><p class="em" style="text-align:left">পুরো অ্যাপের লেখা ও বাটনের সাইজ বদলাবে। এই ফোনে/ব্রাউজারেই সংরক্ষিত থাকবে।</p></div>`;
 const bkUI=()=>`<div class="card"><b>💾 ব্যাকআপ</b><div class="f2" style="margin-top:10px"><button class="btn" onclick="abFile()">↓ ব্যাকআপ সংরক্ষণ</button><button class="btn o" onclick="if(!this.dataset.s){this.dataset.s=1;this.textContent='নিশ্চিত? তথ্য বদলাবে';return}this.nextElementSibling.click()">↑ ব্যাকআপ রিস্টোর</button><input type="file" accept=".json,application/json" style="display:none!important" onchange="abRead(this)"></div></div>`;
-const shareUI=()=>`<div class="card"><b>📤 এপ শেয়ার</b><div style="margin-top:10px"><button class="btn" style="width:auto" onclick="shareApp()">শেয়ার করুন</button></div></div>`;
+const shareUI=()=>`<div class="card"><b>📤 এপ শেয়ার</b><div style="margin-top:10px"><button class="btn" style="width:auto" onclick="shareApp()">শেয়ার করুন</button> <button class="btn o" style="width:auto" onclick="appInstall()">📲 অ্যাপ ইনস্টল করুন</button></div></div>`;
 async function shareApp(){const d={title:S.inst,text:S.inst+' — মাদ্রাসা ম্যানেজমেন্ট অ্যাপ',url:location.href};try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name=='AbortError')return}try{await navigator.clipboard.writeText(d.url);toast('লিংক কপি হয়েছে')}catch(e){toast(d.url)}}
 const pdfUI=()=>`<div class="card"><b>📄 PDF</b><p class="em" style="text-align:left">সব PDF A4 সাইজে সেভ হয়। সম্মিলিত রেজাল্টশীট সবসময় A4 ল্যান্ডস্কেপে হয়।</p></div>`;
 window.setRcStart=v=>{S.info=S.info||{};S.info.rcStart=Math.max(1,parseInt(en(v))||1);save();render()};
@@ -861,7 +861,7 @@ const exG=e=>(e.grades&&e.grades.length?e.grades:e.mode=='n'?GN:e.mode=='m'?GL:G
 exP=e=>e.pass==null||e.pass===''?33:+e.pass,
 gOf=(e,p)=>{const g=exG(e);for(const x of g)if(p>=x.min)return x.name;return g[g.length-1].name},
 byRoll=(a,b)=>(parseFloat(en(a.roll))||1e9)-(parseFloat(en(b.roll))||1e9)||String(a.name).localeCompare(String(b.name)),
-exSt=e=>S.students.map(s=>{if(s.cls==e.cls)return s;const h=(s.prev||[]).find(x=>x.cls==e.cls&&(x.yr||'')==(e.year||''));return h?Object.assign({},s,{cls:h.cls,roll:h.roll,_pm:1}):null}).filter(Boolean).sort(byRoll),
+exSt=e=>e.bid?crsSt(e):S.students.map(s=>{if(s.cls==e.cls)return s;const h=(s.prev||[]).find(x=>x.cls==e.cls&&(x.yr||'')==(e.year||''));return h?Object.assign({},s,{cls:h.cls,roll:h.roll,_pm:1}):null}).filter(Boolean).sort(byRoll),
 exOf=s=>S.exams.filter(e=>e.cls==s.cls||(s.prev||[]).some(h=>h.cls==e.cls&&(h.yr||'')==(e.year||''))),
 exRaw=(e,sid,i)=>String(((e.marks||{})[sid]||{})[i]??'').trim();
 /* ---- প্রমোশন: মেধাস্থানের পাশে টিক দিলে পরের শ্রেণিতে উঠবে, রোল = মেধাস্থান; আইডি একই ---- */
@@ -885,8 +885,8 @@ const h=s.prev[k];s.cls=h.cls;s.roll=h.roll;s.prev.splice(k,1);if(!s.prev.length
 save();render();toast(s.name+' আবার "'+h.cls+'"-এ ফিরেছে');
 }
 }
-const exPmCell=(r,e)=>{const on=(r.s.prev||[]).some(x=>x.eid==e.id);return `<td><input type="checkbox" style="width:20px;height:20px;margin:0" ${on?'checked':''} ${r.s._pm&&!on?'disabled title="আগেই প্রমোশন হয়েছে"':''} onchange="exPromo('${r.s.id}','${e.id}',this)"></td>`},
-exPmTh=e=>{const cl=CL(),nx=cl[cl.indexOf(e.cls)+1];return `<th>প্রমোশন${nx?'<br><small>→ '+esc(nx)+'</small>':''}</th>`};
+const exPmCell=(r,e)=>{if(e.bid)return '';const on=(r.s.prev||[]).some(x=>x.eid==e.id);return `<td><input type="checkbox" style="width:20px;height:20px;margin:0" ${on?'checked':''} ${r.s._pm&&!on?'disabled title="আগেই প্রমোশন হয়েছে"':''} onchange="exPromo('${r.s.id}','${e.id}',this)"></td>`},
+exPmTh=e=>{if(e.bid)return '';const cl=CL(),nx=cl[cl.indexOf(e.cls)+1];return `<th>প্রমোশন${nx?'<br><small>→ '+esc(nx)+'</small>':''}</th>`};
 function calc(e){const P=exP(e),rows=exSt(e).map(s=>{const has=e.subs.some((b,i)=>exRaw(e,s.id,i)!=='');let tot=0,full=0,fail=0;e.subs.forEach((b,i)=>{const v=+en(exRaw(e,s.id,i))||0;tot+=v;full+=b.m;if(has&&v<b.m*P/100)fail++});const p=full?tot/full*100:0;return{s,m:e.marks[s.id]||{},tot,full,p,fail,has,g:!has?'—':fail?exG(e).slice(-1)[0].name:gOf(e,p)}});
 const o=rows.filter(r=>r.has).sort((a,b)=>(!!a.fail-!!b.fail)||b.tot-a.tot);o.forEach((r,j)=>{r.pos=j&&!!r.fail==!!o[j-1].fail&&r.tot==o[j-1].tot?o[j-1].pos:j+1});return rows}
 
@@ -1087,7 +1087,7 @@ function pubShow(){pubErr='';if(pubM=='one'){const e=S.exams.find(x=>x.id==pubE)
 pubGo=1;render()}
 
 /* ---- নম্বর এন্ট্রি ---- */
-const exE=()=>S.exams.find(x=>x.id==exId);
+const exE=()=>(page=='course'&&crsE())||S.exams.find(x=>x.id==exId);
 function exUp(k,v){const e=exE();e[k]=v;save()}
 function exGP(e){const cur=e.mode=='n'?'n':e.mode=='m'?'m':'g';return `<div class="xbt" style="margin:6px 0;flex-wrap:wrap;gap:6px">${[['g','সাধারণ (A+, A...)'],['m','মাদরাসা ১'],['n','মাদরাসা ২']].map(x=>`<button type="button" class="btn s ${cur==x[0]?'':'o'}" onclick="exGrSet('${x[0]}')">${x[1]}</button>`).join('')}</div><small style="color:var(--m);display:block;margin-bottom:6px">মাদরাসা ২: ৮০+ মুমতাজ, ৬৫+ জা. জিদ্দান, ৫০+ জায়্যিদ, ৩৩+ মাকবুল, ১–৩২ রাসিব</small>`}
 function exGrSet(k){const e=exE();if(!e)return;e.mode=k;e.grades=JSON.parse(JSON.stringify(k=='n'?GN:k=='m'?GM:GG));save();toast('গ্রেডিং পদ্ধতি বদলেছে');render()}
@@ -2600,9 +2600,9 @@ const rm=[],nw=[];for(let i=0;i<A.length;i++){const a=A[i],b=B[i];if(/^(SCRIPT|S
 if(a.tagName=='CANVAS'){try{const im=document.createElement('img');im.src=a.toDataURL();im.style.cssText=b.style.cssText;b.replaceWith(im);B[i]=im}catch(e){}}}
 nw.forEach(b=>{b.style.whiteSpace='nowrap';b.querySelectorAll('*').forEach(x=>{x.style.whiteSpace='nowrap'})});rm.forEach(n=>n.remove())}finally{for(const k in VO){VO[k]?el.style.setProperty(k,VO[k]):el.style.removeProperty(k)}}
 const w=Math.ceil(o.width||el.getBoundingClientRect().width),box=document.createElement('div');box.style.cssText='position:fixed;left:-200000px;top:0;width:'+w+'px;pointer-events:none;contain:layout';box.setAttribute('aria-hidden','true');
-clone.style.position='static';clone.style.margin='0';clone.style.transform='none';clone.style.inset='auto';box.appendChild(clone);document.body.appendChild(box);let url;
+clone.style.position='static';clone.style.margin='0';clone.style.transform='none';clone.style.inset='auto';if(el.classList.contains('dz'))clone.style.overflow='hidden';box.appendChild(clone);document.body.appendChild(box);let url;
 try{if(o.onclone)o.onclone(document,clone);
-let rc=clone.getBoundingClientRect(),W=Math.ceil(o.width||Math.max(clone.scrollWidth,rc.width)),H=Math.ceil(Math.max(clone.scrollHeight,rc.height)),fams=new Set,all=[clone,...clone.querySelectorAll('*')];
+let rc=clone.getBoundingClientRect(),dz=el.classList.contains('dz'),W=Math.ceil(o.width||(dz?el.offsetWidth:Math.max(clone.scrollWidth,rc.width))),H=Math.ceil(dz?el.offsetHeight:Math.max(clone.scrollHeight,rc.height)),fams=new Set,all=[clone,...clone.querySelectorAll('*')];
 for(const n of all){(n.style.fontFamily||'').split(',').forEach(f=>fams.add(f.replace(/["']/g,'').trim()));if(n.tagName=='IMG'){const s=n.getAttribute('src');if(s&&!/^data:/.test(s)){const d=await toDU(new URL(s,location.href).href);d?n.setAttribute('src',d):n.removeAttribute('src')}n.removeAttribute('srcset')}
 const bi=n.style.backgroundImage;if(bi&&bi.includes('url('))n.style.backgroundImage=await inlineUrls(bi)}
 const fc=(await fontCSS(fams)).replace(/&/g,'&amp;').replace(/</g,'&lt;'),xml=new XMLSerializer().serializeToString(clone),sc=o.scale||1;
@@ -2683,8 +2683,8 @@ async function dlShare(){if(!_dl||!_dl.file)return;try{await navigator.share({fi
 function dlOpen(){if(!_dl)return;const w=window.open(_dl.url,'_blank');if(!w)location.href=_dl.url}
 async function repSave(fn,blob){try{if(IA){const d=await claude.use('downloads');if(d){await d.save({filename:fn,data:blob});return}}}catch(e){if(e&&e.code=='declined')return}
 dlClose();const url=URL.createObjectURL(blob);let file=null;try{file=new File([blob],fn,{type:blob.type||'application/pdf'})}catch(e){}
-_dl={fn,url,file};const canSh=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})),img=/^image\//.test(blob.type),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-const o=document.createElement('div');o.id='dlsheet';o.innerHTML=`<div class="dlb"><b>${img?'🖼 ছবি':'📄 PDF'} তৈরি হয়েছে</b><small>${esc(fn)}</small><button class="btn" onclick="dlSave()">⬇ ডাউনলোড করুন</button>${canSh?'<button class="btn o" onclick="dlShare()">📤 শেয়ার / ফাইলে সংরক্ষণ</button>':''}<button class="btn o" onclick="dlOpen()">👁 খুলুন / দেখুন</button><button class="btn s o" onclick="dlClose()">✕ বন্ধ</button><small class="dlh">ডাউনলোড না হলে "খুলুন" চেপে ব্রাউজারের মেনু থেকে সেভ করুন, অথবা শেয়ার করে Files/Drive-এ রাখুন।</small></div>`;
+_dl={fn,url,file};const inApp=/; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\//.test(navigator.userAgent),chr=inApp&&/Android/i.test(navigator.userAgent)&&location.protocol=='https:';const canSh=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})),img=/^image\//.test(blob.type),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const o=document.createElement('div');o.id='dlsheet';o.innerHTML=`<div class="dlb"><b>${img?'🖼 ছবি':'📄 PDF'} তৈরি হয়েছে</b><small>${esc(fn)}</small><button class="btn" onclick="dlSave()">⬇ ডাউনলোড করুন</button>${canSh?'<button class="btn o" onclick="dlShare()">📤 শেয়ার / ফাইলে সংরক্ষণ</button>':''}<button class="btn o" onclick="dlOpen()">👁 খুলুন / দেখুন</button><button class="btn s o" onclick="dlClose()">✕ বন্ধ</button>${inApp?'<small class="dlh" style="color:#e11d48">⚠ এই ব্রাউজারে ফাইল ডাউনলোড নাও হতে পারে। অ্যাপটি Chrome-এ খুলে আবার PDF তৈরি করুন।</small>':''}${chr?`<a class="btn o" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">🌐 Chrome-এ খুলুন</a>`:''}<small class="dlh">ডাউনলোড না হলে "খুলুন" চেপে ব্রাউজারের মেনু থেকে সেভ করুন, অথবা শেয়ার করে Files/Drive-এ রাখুন।</small></div>`;
 document.body.append(o);if(!/iPhone|iPad|iPod/i.test(navigator.userAgent))dlSave()}
 async function repPdf(kind){try{
 let per,ttl,fn,st='';

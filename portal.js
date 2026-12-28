@@ -331,10 +331,14 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
   window.donRcptHtml = (t, sn, o) => {
     o = o || {}; t = t || {}; const I = S.info || {}, al = rcAl(I), amt = +t.amt || 0, n = sn || rcDs(I), tid = 'don' + n;
     const dd = String(t.date || ''), dg = dd.length >= 10 ? [dd[8], dd[9], dd[5], dd[6], dd[2], dd[3]].map(x => b2(x)) : ['', '', '', '', '', ''];
-    const D = { inst: S.inst || '', ar: I.ar || '', iad: String(I.addr || '').trim(), ph: b2(String(I.ph || '').trim()), no: b2(t.no || ''), who: String(t.who || ''), method: t.method || '', addr: String(t.addr || ''), cat: String(t.cat || '') + (t.note ? ' — ' + t.note : ''), words: takaW(amt) + ' টাকা মাত্র', am: b2(amt.toLocaleString('en-IN')) + '/-', fn: String(I.rcNote || '').trim() || DON_NOTE, dg };
+    const D = { inst: S.inst || '', ar: I.ar || '', iad: String(I.addr || '').trim(), ph: b2(String(I.ph || '').trim()), no: b2(t.no || ''), who: String(t.who || ''), method: t.method || '', addr: String(t.addr || ''), cat: String(t.cat || '') + (t.note ? ' — ' + t.note : ''), words: takaW(amt) + ' টাকা মাত্র',
+ am: b2(amt.toLocaleString('en-IN')) + '/-', fn: String(I.rcNote || '').trim() || DON_NOTE, dg };
+  /* কোর্স ফির রিসিট: শিক্ষার্থী, ঠিকানা, ব্যাচ ও মাধ্যম (আগের রিসিটেও কাজ করে) */
+  const cs = t.crs && (S.course || []).find(x => x.id == t.crs), cb = cs && S.course.find(x => x.id == cs.bid);
+  if (t.crs) { D.addr = D.addr || String((cs && cs.addr) || ''); D.method = D.method || 'নগদ'; if (cb) D.cat = String(t.cat || '') + ' — ' + (cb.name || cb.course || ''); D.fn = 'বিঃদ্রঃ ফি দেওয়ার পর রিসিট বুঝে নেওয়ার অনুরোধ রইল।'; }
     const dtb = (e, sel, dd) => {
       const c = (l, v) => `<td class="l">${l}</td><td class="v">${esc(v)}</td>`;
-      return `<div class="dz-e dz-dtb${sel}" ${dd} style="${eSt(e, e.fs || 15)}"><table><colgroup><col style="width:20%"><col style="width:31%"><col style="width:12%"><col style="width:37%"></colgroup><tr>${c('দাতার নাম', D.who)}${c('মাধ্যম', D.method)}</tr><tr>${c('ঠিকানা', D.addr)}${c('খাত', D.cat)}</tr><tr>${c('পরিমাণ কথায়', D.words)}${c('অংকে', D.am)}</tr></table></div>`;
+      return `<div class="dz-e dz-dtb${sel}" ${dd} style="${eSt(e, e.fs || 15)}"><table><colgroup><col style="width:20%"><col style="width:31%"><col style="width:12%"><col style="width:37%"></colgroup><tr>${c(t.crs ? 'শিক্ষার্থীর নাম' : 'দাতার নাম', D.who)}${c('মাধ্যম', D.method)}</tr><tr>${c('ঠিকানা', D.addr)}${c('খাত', D.cat)}</tr><tr>${c('পরিমাণ কথায়', D.words)}${c('অংকে', D.am)}</tr></table></div>`;
     };
     const els = mkLay(donDef(n), tid), oo = { ed: o.ed, sel: o.sel, al };
     return `<div class="dz d${n}${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)}"><svg class="dz-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" style="pointer-events:none">${ART[n]()}</svg>${els.map(e => elHtml(e, D, oo, tid, { dtb })).join('')}</div>`;
