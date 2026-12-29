@@ -93,8 +93,12 @@ PG.dash=function(){
 
 /* ---------- প্রতিটি রেন্ডারের পর: সাইডবার, নিচের বার, বেল ---------- */
 const BN=[['portal','পোর্টাল'],['setup','সেটিংস'],['dash','হোম'],['students','শিক্ষার্থী'],['menu','মেনু']];
-/* নিচের বারে চাপলে সাথে সাথে পাতা খোলে (গতির জন্য অ্যানিমেশন নেই) */
-function navT(e,x){nav(x);scrollTo(0,0)}
+/* নিচের বারে চাপলে: চাপের জায়গা থেকে গোল হয়ে নতুন পাতা খোলে */
+function navT(e,x){if(page==x||!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches)return nav(x);
+ const r=e.currentTarget.getBoundingClientRect(),a=r.left+r.width/2,b=r.top+r.height/2,R=Math.hypot(Math.max(a,innerWidth-a),Math.max(b,innerHeight-b));
+ window.vtOn=1;const t=document.startViewTransition(()=>{nav(x);scrollTo(0,0)});
+ t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${a}px ${b}px)`,`circle(${R}px at ${a}px ${b}px)`]},{duration:280,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+ t.finished.finally(()=>window.vtOn=0)}
 window.navT=navT; /* বোতামের onclick থেকে পাওয়ার জন্য */
 /* হোমের উপরে তিন তারিখ: ইংরেজি | হিজরি | বাংলা */
 function dates3(){const n=new Date(),u=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),en_=bn(n.getDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][n.getMonth()]+' '+by(n.getFullYear());
@@ -189,3 +193,26 @@ async function cropPhoto(inp) {
   const t = new DataTransfer(); t.items.add(new File([c], 'cropped_' + (c.name || 'photo.jpg'), { type: c.type })); inp.files = t.files;    // নাম দেখে সংরক্ষণের সময় আবার ক্রপ চাইবে না
   imgChk(inp, inp.name);
 }
+
+/* পাশে সরানো যায় এমন যেকোনো অপশন সারিতে বাছাই করা অপশনটি মাঝখানে আনা */
+(function () {
+  const seen = new WeakMap(); let wait = 0;
+  function center() {
+    wait = 0;
+    document.querySelectorAll('.on,.sel,.active').forEach(el => {
+      let p = el.parentElement;
+      for (let i = 0; p && i < 3; i++, p = p.parentElement) {
+        if (p === document.body || p.scrollWidth <= p.clientWidth + 4 || !/auto|scroll/.test(getComputedStyle(p).overflowX)) continue;
+        if (seen.get(p) === el) return;
+        seen.set(p, el);
+        const a = el.getBoundingClientRect(), b = p.getBoundingClientRect();
+        p.style.paddingRight = '';
+        const to = p.scrollLeft + ((a.left + a.width / 2) - (b.left + b.width / 2)) / (b.width / p.offsetWidth || 1), over = to - (p.scrollWidth - p.clientWidth);
+        if (over > 0) p.style.paddingRight = (parseFloat(getComputedStyle(p).paddingRight) + over) + 'px';
+        p.scrollLeft = to;
+        return;
+      }
+    });
+  }
+  new MutationObserver(() => { if (!wait) wait = requestAnimationFrame(center) }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+})();

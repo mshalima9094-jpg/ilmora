@@ -40,13 +40,13 @@ async function admNo(id){const rs=prompt('বাতিলের কারণ');i
 async function admDone(e,id){e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),a=ADM.find(x=>x._id===id),b=e.target.querySelector('button');
   if(S.students.some(s=>en(String(s.sno||''))===en(f.sno)))return toast('এই আইডি নম্বর আগে ব্যবহার হয়েছে');
   if(!FBX.within('students'))return false;b.disabled=true;
-  try{const k='p'+a.phone,old=await getDoc('sidx/'+k),sid=id,d=JSON.parse(a.data),rn='ADM-'+new Date().getFullYear()+'-'+String(a.at).slice(-6);
+  try{const k='p'+a.phone,old=await getDoc('sidx/'+k),sid=id,d=JSON.parse(a.data),had=S.tx.find(t=>t.adm===id),rn=had?had.no:String(nextNo('in'));
     if(old&&(old.t!==TN||(old.v||0)!==a.v))throw new Error('এই মোবাইল নম্বরে অন্য অ্যাকাউন্ট আছে');
     if(!old)await createDoc('sidx/'+k,{t:TN,v:a.v});
     await setDoc('tenants/'+TN+'/members/'+id,{role:'student',name:a.name,em:a.phone,sk:k,st:'active',sid,mc:false,vf:true,at:Date.now()});
     await setDoc('utn/'+id,{t:TN});
     if(!S.students.some(s=>s.id===sid))S.students.push(Object.assign(d,{id:sid,sno:f.sno,roll:f.roll,fee:+en(f.fee)||0,hfee:0,admRcpt:rn}));
-    if(a.amt&&!S.tx.some(t=>t.no===rn))S.tx.push({id:uid(),type:'in',cat:'ভর্তি ফি',kind:'fee',ftype:'other',fy:fyOf(fyMk(today())),sid,fund:FU[0],amt:a.amt,no:rn,date:today(),who:a.name,note:a.method+' '+a.trx});
+    if(a.amt&&!had)S.tx.push({id:uid(),adm:id,type:'in',cat:'ভর্তি ফি',kind:'fee',ftype:'other',fy:fyOf(fyMk(today())),sid,fund:FU[0],amt:a.amt,no:rn,date:today(),who:a.name,note:a.method+' '+a.trx});
     save();await setDoc('tenants/'+TN+'/adm/'+id,{st:'ok',rn,sno:f.sno,roll:f.roll},['st','rn','sno','roll']);
     admClose();render();admPoll();toast('ভর্তি সম্পন্ন · রিসিট '+rn)}catch(x){b.disabled=false;toast(msgOf(x))}
   return false}
@@ -100,8 +100,8 @@ async function reSend(e){e.preventDefault();const d=Object.fromEntries(new FormD
 function reView(id){const a=REA.find(x=>x._id===id),s=a&&S.students.find(x=>x.id===a.sid);if(!s)return toast('শিক্ষার্থী পাওয়া যায়নি; সিঙ্ক হলে আবার দেখুন');admClose();
   mdl('পুনর্ভর্তি যাচাই',`<p><b>${esc(a.name)}</b><br>${esc(a.cls)} → ${esc(a.next)}<br>${esc(a.method)} ${esc(a.trx)} · ৳${+a.amt}</p><p class="em">টাকা মিলিয়ে তারপর অনুমোদন দিন। অনুমোদনের সাথে সাথে শ্রেণি বদলে যাবে।</p><form onsubmit="return reDone(event,'${jx(id)}')"><label>নতুন রোল<input name="roll" value="${esc(s.roll||'')}" required></label><button class="btn">অনুমোদন করুন</button></form><button class="btn s o" onclick="reNo('${jx(id)}')">বাতিল করুন</button>`);}
 async function reNo(id){const rs=prompt('বাতিলের কারণ');if(!rs)return;try{await setDoc('tenants/'+TN+'/readm/'+id,{st:'no',rs},['st','rs']);admClose();admPoll()}catch(x){toast(msgOf(x))}}
-async function reDone(e,id){e.preventDefault();const a=REA.find(x=>x._id===id),s=S.students.find(x=>x.id===a.sid),roll=new FormData(e.target).get('roll'),rn='RE-'+id.split('_').pop()+'-'+String(a.at).slice(-6),b=e.target.querySelector('button');b.disabled=true;
+async function reDone(e,id){e.preventDefault();const a=REA.find(x=>x._id===id),s=S.students.find(x=>x.id===a.sid),roll=new FormData(e.target).get('roll'),key=id+'_'+a.at,had=S.tx.find(t=>t.adm===key),rn=had?had.no:String(nextNo('in')),b=e.target.querySelector('button');b.disabled=true;
   try{await setDoc('tenants/'+TN+'/readm/'+id,{st:'ok',rn},['st','rn']);Object.assign(s,{cls:a.next,roll});
-    if(a.amt&&!S.tx.some(t=>t.no===rn))S.tx.push({id:uid(),type:'in',cat:'ভর্তি ফি',kind:'fee',ftype:'other',fy:fyOf(fyMk(today())),sid:s.id,fund:FU[0],amt:a.amt,no:rn,date:today(),who:a.name,note:'পুনর্ভর্তি '+a.method+' '+a.trx});
+    if(a.amt&&!had)S.tx.push({id:uid(),adm:key,type:'in',cat:'ভর্তি ফি',kind:'fee',ftype:'other',fy:fyOf(fyMk(today())),sid:s.id,fund:FU[0],amt:a.amt,no:rn,date:today(),who:a.name,note:'পুনর্ভর্তি '+a.method+' '+a.trx});
     save();admClose();render();admPoll();toast('পুনর্ভর্তি সম্পন্ন · '+rn)}catch(x){b.disabled=false;toast(msgOf(x))}return false}
 setInterval(reStu,3000);

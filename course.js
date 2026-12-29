@@ -49,10 +49,10 @@ return drill('batch',b=>eid==b.id?editCard(b):card(`<b>${esc(title(b))}</b><br>$
 /* আগের শিক্ষার্থী (নিয়মিত বা অন্য ব্যাচ) বেছে নিলে ফর্ম নিজে ভরে যায় */
 const pkey=s=>[s.name,s.father,en(s.ph||'')].join('|');
 const regInfo=s=>({name:s.name||'',father:s.father||'',ph:s.gph||s.fph||s.mph||'',addr:[s.vil,s.po,s.upz,s.dist].filter(Boolean).join(', '),prev:(S.inst||'')+(s.cls?' · '+s.cls:'')});
-const oldPick=()=>{const here=new Set(mine().map(pkey)),opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`,G=new Map(),add=(g,o)=>G.has(g)?G.get(g).push(o):G.set(g,[o]);
-[...S.students].sort((a,b)=>String(a.cls).localeCompare(String(b.cls))||byRoll(a,b)).forEach(s=>{if(!here.has(pkey(regInfo(s))))add('নিয়মিত — '+(s.cls||''),opt('r:'+s.id,s.name+(s.roll?' · রোল '+s.roll:'')+(s.father?' · পিতা: '+s.father:'')))});
+const oldPick=()=>{const here=new Set(mine().map(pkey)),opt=(v,t,sid)=>`<option value="${esc(v)}" data-sid="${esc(en(String(sid||'')))}">${esc(t)}</option>`,G=new Map(),add=(g,o)=>G.has(g)?G.get(g).push(o):G.set(g,[o]);
+[...S.students].sort((a,b)=>String(a.cls).localeCompare(String(b.cls))||byRoll(a,b)).forEach(s=>{if(!here.has(pkey(regInfo(s))))add('নিয়মিত — '+(s.cls||''),opt('r:'+s.id,s.name+(s.sno?' · আইডি '+s.sno:'')+(s.roll?' · রোল '+s.roll:'')+(s.father?' · পিতা: '+s.father:''),s.sno))});
 const seen=new Set(here);D().s.forEach(s=>{const k=pkey(s);if(seen.has(k))return;seen.add(k);if(S.students.some(r=>pkey(regInfo(r))==k))return;const b=D().b.find(x=>x.id==s.bid);add('কোচিং — '+(b?title(b):''),opt('c:'+s.id,s.name+' · পিতা: '+s.father))});
-return card(`<label>নাম বা শ্রেণি লিখে খুঁজুন<input type="search" oninput="CRS.find(this.value)"></label><label>আগের শিক্ষার্থী থেকে বেছে নিন<select id="cold" onchange="CRS.use(this.value)"><option value="">— নতুন শিক্ষার্থী —</option>${[...G].map(([g,o])=>`<optgroup label="${esc(g)}">${o.join('')}</optgroup>`).join('')}</select></label>`)};
+return card(`<label>নাম, আইডি বা শ্রেণি দিয়ে খুঁজুন<input type="search" oninput="CRS.find(this.value)"></label><label>আগের শিক্ষার্থী থেকে বেছে নিন<select id="cold" onchange="CRS.use(this.value)"><option value="">— নতুন শিক্ষার্থী —</option>${[...G].map(([g,o])=>`<optgroup label="${esc(g)}">${o.join('')}</optgroup>`).join('')}</select></label>`)};
 const TABS={
 batch:['🗂️','কোর্স',()=>batchPage()],
 admit:['➕','ভর্তি',()=>sel()+(bat()?oldPick()+card(`<div class="f2">${inp('নাম','csn')}${inp('পিতার নাম','csf')}${inp('মোবাইল','csp','tel')}${inp('ঠিকানা','csa')}${inp('বর্তমান বা পূর্ব প্রতিষ্ঠানের নাম','csi')}</div>${btn('ভর্তি করুন','CRS.admit()')}`):'')],
@@ -78,7 +78,7 @@ admit(){const b=bat(),o={id:uid(),k:'s',bid:b.id,name:V('csn'),father:V('csf'),p
 pay(id){const s=D().s.find(x=>x.id==id),a=N('p'+id);if(!(a>0&&a<=due(s)))return toast('সঠিক পরিমাণ দিন',1);money('in',a,'কোর্স ফি',s.name,{crs:s.id,addr:s.addr||'',method:V('m'+id),note:title(D().b.find(x=>x.id==s.bid)||{})});done('মূল হিসাবে জমা হয়েছে')},
 spend(){const d=V('ced'),a=N('cea');if(!d||!(a>0))return toast('বিবরণ ও টাকা দিন',1);money('out',a,'কোর্স ব্যয়',d,{note:d});done()},
 att(id,v){const s=D().s.find(x=>x.id==id);(s.att=s.att||{})[ld()]=v;done()},
-find(q){q=en(q.trim().toLowerCase());document.querySelectorAll('#cold optgroup').forEach(g=>{let n=0;[...g.children].forEach(o=>{const ok=en((g.label+' '+o.text).toLowerCase()).includes(q);o.hidden=o.disabled=!ok;if(ok)n++});g.hidden=!n})},
+find(q){q=en(q.trim().toLowerCase());const num=/^\d+$/.test(q),sel=document.getElementById('cold'),hit=[];document.querySelectorAll('#cold optgroup').forEach(g=>{let n=0;[...g.children].forEach(o=>{const ok=num?o.dataset.sid===q:en((g.label+' '+o.text).toLowerCase()).includes(q);o.hidden=o.disabled=!ok;if(ok){n++;hit.push(o)}});g.hidden=!n});const v=q&&hit.length==1?hit[0].value:'';if(sel.value!==v){sel.value=v;CRS.use(v)}},
 use(v){const [t,id]=v.split(':'),s=t=='r'?S.students.find(x=>x.id==id):D().s.find(x=>x.id==id),o=s?(t=='r'?regInfo(s):s):{};[['csn','name'],['csf','father'],['csp','ph'],['csa','addr'],['csi','prev']].forEach(([i,k])=>{document.getElementById(i).value=o[k]||''})},
 pickExam(v){cex=v;render()},examTab(v){ctab=v;render()},
 addExam(id){const b=D().b.find(x=>x.id==id),n=V('cxn');if(!canW('course'))return toast('এই ভূমিকায় পরিবর্তনের অনুমতি নেই',1);if(!n)return toast('পরীক্ষার নাম দিন',1);const L=exams(b),e={id:uid(),bid:id,name:n,cls:title(b),year:'',subs:L[0]?L[0].subs.map(x=>({...x})):[],marks:{}};L.push(e);cex=e.id;ctab='m';done()},

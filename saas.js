@@ -129,7 +129,7 @@ async function plansLoad(force) {
 
 function applyCtx() {
   if (!CTX || CTX.none) { TN = ''; SAF = 0; K = tKey(''); S = JSON.parse(SDEF); syReset(); return }
-  SAF = CTX.sa ? 1 : 0; TN = CTX.sa ? (CTX.tn || '') : CTX.tid; K = kFor(); loadS(); syLoad();
+  SAF = CTX.sa ? 1 : 0; TN = CTX.sa ? (CTX.tn || '') : CTX.tid; K = kFor(); loadS(); syLoad(); bigLoad();
 }
 async function loadCtx() {
   const uid_ = CC.uid, em = CC.email;
@@ -624,7 +624,14 @@ async function pubSync() {
   }
   SY.pubDirty = 0;
 }
-async function stuPull() {
+/* শিক্ষার্থী পোর্টালের তথ্য localStorage-এ না ধরলে IndexedDB-তে থাকে */
+  const bigOp = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('ilm-big', 1); o.onupgradeneeded = () => o.result.createObjectStore('kv'); o.onerror = () => rej(o.error); o.onsuccess = () => { const db = o.result, tx = db.transaction('kv', mode), r = fn(tx.objectStore('kv')); tx.oncomplete = () => { db.close(); res(r.result) }; tx.onabort = tx.onerror = () => { db.close(); rej(tx.error) } } });
+  const bigSet = (k, v) => bigOp('readwrite', s => s.put(v, k)), bigGet = k => bigOp('readonly', s => s.get(k)), bigDel = k => { bigOp('readwrite', s => s.delete(k)).catch(() => { }) };
+  function bigLoad() {
+    const key = K; if (!key.includes(':stu:') || ls.g(key)) return;
+    bigGet(key).then(d => { if (d && K === key && !(S.students || []).length) { S = Object.assign(JSON.parse(SDEF), JSON.parse(d)); render() } }).catch(() => { });
+  }
+  async function stuPull() {
   const b = 'tenants/' + TN + '/pub/';
   const [n, c, p, hw] = await Promise.all([getDoc(b + 'notices'), getDoc(b + 'cfg'), CTX.sid && safeId(CTX.sid) ? getDoc(b + 'p_' + CTX.sid) : null, getDoc(b + 'hw').catch(() => null)]);
   const ad = CTX.sid && safeId(CTX.sid) ? await getDoc(b + 'att_' + CTX.sid).catch(() => null) : null;
@@ -633,7 +640,9 @@ async function stuPull() {
   const aj = ad ? safeParse(ad.j) : null;
   if (pj && aj && +ad.u > +(p.u || 0)) { pj.att = aj.att; pj.nt = (pj.nt || []).filter(x => x.ty !== 'att').concat(aj.nt || []).sort((a, b) => b.at - a.at); }
   S = Object.assign(JSON.parse(SDEF), { inst: cj.inst || 'আমার প্রতিষ্ঠান', info: cj.info || {}, ...(Array.isArray(cj.inc) && cj.inc.length ? { in: cj.inc } : {}), theme: cj.theme || '', notices: Array.isArray(nj) ? nj : [], students: pj && pj.s ? [pj.s] : [], tx: pj && Array.isArray(pj.fees) ? pj.fees : [], _portal: pj && Array.isArray(pj.results) ? pj.results : [], _pj: pj || null, _hw: Array.isArray(hwj) ? hwj : [], _cl: Array.isArray(cj.cl) ? cj.cl : null, sup: Array.isArray(cj.sup) ? cj.sup : [] });
-  if (!ls.s(K, JSON.stringify(S))) toast('সংরক্ষণ ব্যর্থ (স্টোরেজ পূর্ণ?) — তথ্য এই সেশনেই শুধু দেখা যাচ্ছে', 1);
+  const js = JSON.stringify(S), key = K;
+    if (ls.s(key, js)) bigDel(key);
+    else { ls.r(key); try { await bigSet(key, js) } catch (e) { toast('সংরক্ষণ ব্যর্থ (স্টোরেজ পূর্ণ?) — তথ্য এই সেশনেই শুধু দেখা যাচ্ছে', 1) } }
   const ta = document.querySelector('.sm-f textarea');
   if (page === 'support' && ta && (ta.value || document.activeElement === ta)) { /* মেসেজ লেখার সময় পাতা রিফ্রেশ করে লেখা মুছব না */ } else render();
 }
