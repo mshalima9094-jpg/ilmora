@@ -41,6 +41,9 @@
   }
 
   const card = () => !can || (flag() && Notification.permission == 'granted') ? '' : '<div class="card pshc" style="margin:0 0 10px"><b>🔔 হাজিরা ও নোটিশের খবর ফোনে পান</b><button type="button" class="btn" style="margin-top:8px" onclick="pushOn()">নোটিফিকেশন চালু করুন</button></div>';
+  /* সাম্প্রতিক বকেয়া রিমাইন্ডার শিক্ষার্থীর হোমে মেসেজ আকারে */
+  const remCard = () => { const n = ((S._pj && S._pj.nt) || []).find(x => String(x.id).startsWith('rm') && Date.now() - x.at < 15 * 864e5); return n ? '<div class="card" style="margin:0 0 10px;border:2px solid #e11d48"><b>⏰ বকেয়া রিমাইন্ডার</b><p style="margin:6px 0 0">' + esc(n.tx) + '</p></div>' : '' };
+  if (typeof SPG == 'object' && SPG.dash) { const f = SPG.dash; SPG.dash = function (...a) { return remCard() + f.apply(this, a) } }
   if (typeof SPG == 'object') ['dash', 'notifs'].forEach(k => { const f = SPG[k]; if (f) SPG[k] = function (...a) { return card() + f.apply(this, a) } });
   render();
 })();

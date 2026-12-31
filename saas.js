@@ -539,6 +539,7 @@ async function push() {
 const portalNt = s => {
   try {
     const out = [], c = atCfg(), k = 's:' + s.id, td = today();
+    (s.rem || []).forEach(x => out.push({ id: x.id, ty: 'fee', ic: '⏰', tx: x.tx, at: x.at }));
     const fill = (tp, tm, d) => { let x = String(tp).replace(/\{নাম\}/g, s.name).replace(/\{শ্রেণি\}/g, s.cls || '').replace(/\{সময়\}/g, tm).replace(/\{তারিখ\}/g, dt(d)).replace(/\{মাদরাসা\}/g, S.inst || ''); if (d !== td) x = x.replace(/আজ\s*/, dt(d) + ' '); return x };
     Object.keys(S.att || {}).sort().slice(-14).forEach(d => {
       const r = atRec(d, k);
@@ -556,7 +557,7 @@ const portalNt = s => {
   } catch (x) { return [] }
 };
 const portalOf = s => ({
-  s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0, hfee: s.hfee || 0, gph: s.gph || '', father: s.father || '', mother: s.mother || '', res: s.res || '', photo: (s.photo && s.photo.length < 90000) ? s.photo : '' },
+  s: { id: s.id, name: s.name, cls: s.cls, roll: s.roll || '', sno: s.sno || '', fee: s.fee || 0, hfee: s.hfee || 0, adate: s.adate || '', gph: s.gph || '', father: s.father || '', mother: s.mother || '', res: s.res || '', photo: (s.photo && s.photo.length < 90000) ? s.photo : '' },
   att: (() => { try { const days = Object.keys(S.att || {}).filter(atWork).sort(), k = 's:' + s.id, c = atCnt(k, days), base = days.length - c.v; return { u: c.u, a: c.a, v: c.v, pct: base > 0 ? Math.round(c.u / base * 100) : null, ft: atFT(k) ? 1 : 0, recent: days.slice(-60).reverse().map(d => { const r = atRec(d, k); return [d, atStat(d, k) || 'অনুপস্থিত', r.i || '', r.o || '', r.i2 || '', r.o2 || ''] }) } } catch (x) { return null } })(),
   nt: portalNt(s),
   hw: (S.homework || []).filter(h => h.cls == s.cls || h.cls == 'সকল শ্রেণি').sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40).map(h => ({ id: h.id, sub: h.sub, t: h.t, b: h.b || '', due: h.due || '', date: h.date || '' })),
@@ -1240,10 +1241,11 @@ SPG.exams = () => {
 const D7 = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 const spP = () => S._pj || { s: (S.students || [])[0] || {}, fees: S.tx || [], results: S._portal || [], att: null, rt: [], er: [] };
 function stuDue(P) {
-  const s = P.s || {}; fyC = s.cls || ''; const cm = fcm(), y = fyOf(cm), L = []; let due = 0; const pm = {}; (P.fees || []).forEach(t => { if (t.month) pm[t.month] = (pm[t.month] || 0) + (+t.amt || 0) }); const ad = feeCarry(pm, +s.fee || 0, cm);
+  const s = P.s || {}; fyC = s.cls || ''; const cm = fcm(), y = fyOf(cm), L = []; let due = 0; const pm = {}; (P.fees || []).forEach(t => { if (t.month) pm[t.month] = (pm[t.month] || 0) + (+t.amt || 0) }); const ad = feeCarry(pm, +s.fee || 0, cm, stM(s));
   for (let i = 1; i <= 12; i++) {
     const m = fyMs(y)[i - 1]; if (m > cm) break;
-    const pd = ad[m] || 0, d = Math.max(0, (+s.fee || 0) - pd);
+    const pd = ad[m] || 0, d = Math.max(0, dueF(s, m) - pd);
+      if (!pd && stM(s) && m < stM(s)) continue;
     L.push({ m, pd, d }); due += d;
   }
   return { L, due, ad };
@@ -1685,5 +1687,5 @@ setInterval(autoPub, 60000); addEventListener('online', () => setTimeout(autoPub
 
 /* পুশ এলে খোলা পোর্টাল সাথে সাথে হালনাগাদ */
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'il-push' && CTX && CTX.role === 'student') sync('push') });
-boot();
+if (window.ILReady) ILReady.then(boot, () => toast('তথ্য খোলা যায়নি, অ্যাপ বন্ধ করে আবার খুলুন', 1)); else boot();
 })();

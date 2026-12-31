@@ -37,7 +37,7 @@
   /* অগ্রিম বেতন: আগের সব মাস পরিশোধ থাকলেই পরের মাস দেওয়া যাবে (নভেম্বর বাকি রেখে ডিসেম্বর নয়) */
   const sxPrevPaid = (P, m) => {
     const f = +(P.s || {}).fee || 0, ad = stuDue(P).ad || {}, y = m.slice(0, 4);
-    for (let i = 1; i <= 12; i++) { const k = y + '-' + String(i).padStart(2, '0'); if (k >= m) break; if ((ad[k] || 0) < f) return k }
+    for (let i = 1; i <= 12; i++) { const k = y + '-' + String(i).padStart(2, '0'); if (k >= m) break; if (!(stM(P.s) && k < stM(P.s)) && (ad[k] || 0) < f) return k }
     return '';
   };
   window.sxPrevPaid = (P, m) => !sxPrevPaid(P, m);
@@ -106,10 +106,45 @@
     const no = String(L[0].no || '').replace(/[^A-Za-z0-9_-]/g, '') || today();
     await rcShareOrPdf(rcptHtml(L, s), 'বেতন আদায়ের রশিদ', 'receipt-' + no);
   };
-  window.rcptShow = (L, s) => {
+  /* A4-এ ২ বা ৪ কপি (সেটিংস → অন্যান্য ফিচার)। ৪-এর মোডে প্রথম রিসিট "অপেক্ষায়" রেখে পরেরটির সাথে ছাপা যায় */
+  let upHold = null;
+  const upMode = () => CTX_STU() ? 0 : +((S.info || {}).rcUp) || 0, CTX_STU = () => !!S._pj;
+  const upKey = () => { const L = window.__rcL || []; return L.length ? [L[0].sid, L[0].no, L[0].date].join('|') : '' };
+  const upBtns = () => {
+    const m = upMode(), b = (f, t, c) => `<button type="button" class="btn ${c || ''}" onclick="${f}">${t}</button>`;
+    if (!m) return '';
+    if (m == 2) return b('rcUpPdf()', '🖨 A4-এ ২ কপি PDF');
+    if (upHold && upHold.k !== upKey()) return b('rcUpPdf(1)', '🖨 ২ জনের ৪ কপি PDF (' + esc(upHold.n) + ' সহ)') + b('rcUpDrop()', 'অপেক্ষার রিসিট বাদ দিন', 'o');
+    return b('rcUpPdf()', '🖨 এই শিক্ষার্থীর ২ কপি PDF') + (upHold ? '<small>অপেক্ষায় রাখা হয়েছে। পরের শিক্ষার্থীর রিসিট খুলুন।</small>' : b('rcUpKeep()', '➕ পরের রিসিটের সাথে ছাপব', 'o'));
+  };
+  const upShot = async (L, s) => {
+    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-12000px;top:0;width:720px;background:#fff;color:#1b2a4a'; d.innerHTML = rcptHtml(L, s); document.body.appendChild(d);
+    try { try { window.rcFitText && window.rcFitText(d) } catch (e) { } return await h2c(d.querySelector('.rc') || d, { scale: 2, backgroundColor: '#fff' }) } finally { d.remove() }
+  };
+  window.rcUpKeep = () => { upHold = { k: upKey(), L: window.__rcL, s: window.__rcS, n: (window.__rcS || {}).name || '' }; rcptShow(window.__rcL, window.__rcS, 1) };
+  window.rcUpDrop = () => { upHold = null; rcptShow(window.__rcL, window.__rcS, 1) };
+  window.rcUpPdf = async pair => {
+    try {
+      toast('PDF তৈরি হচ্ছে…');
+      const two = upMode() == 2, W = two ? 2339 : 1654, H = two ? 1654 : 2339, cw = W / 2, ch = two ? H : H / 2;
+      const list = [[window.__rcL, window.__rcS]]; if (pair && upHold) list.unshift([upHold.L, upHold.s]);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.textAlign = 'center'; g.font = 'bold 30px SolaimanLipi, sans-serif';
+      for (let r = 0; r < list.length; r++) {
+        const im = await upShot(list[r][0], list[r][1]), k = Math.min((cw - 60) / im.width, (ch - 90) / im.height), w = im.width * k, h = im.height * k;
+        ['মাদরাসা কপি', 'অভিভাবক কপি'].forEach((t, i) => { const x = i * cw, y = r * ch; g.fillText(t, x + cw / 2, y + 45); g.drawImage(im, x + (cw - w) / 2, y + 65, w, h) });
+      }
+      g.setLineDash([12, 10]); g.strokeStyle = '#999'; g.beginPath(); g.moveTo(cw, 0); g.lineTo(cw, H); if (!two) { g.moveTo(0, ch); g.lineTo(W, ch) } g.stroke();
+      const bin = atob(cv.toDataURL('image/jpeg', .92).split(',')[1]), data = Uint8Array.from(bin, c => c.charCodeAt(0));
+      await repSave('receipt-a4-' + today() + '.pdf', mkPdf([{ d: data, w: W, h: H, pw: two ? 841.89 : 595.28, ph: two ? 595.28 : 841.89 }]));
+      if (pair) upHold = null; toast('PDF তৈরি হয়েছে');
+    } catch (e) { toast('PDF তৈরি করা যায়নি: ' + e.message, 1) }
+  };
+  window.rcptShow = (L, s, again) => {
+    if (again) { const o = document.querySelector('.rcw'); const m = o && o.closest('.md'); if (m) m.remove() }
     if (!L || !L.length) return toast('রিসিটের তথ্য পাওয়া যায়নি', 1);
     window.__rcL = L; window.__rcS = s || {};
-    mdl('🧾 রিসিট', `<div class="rcw">${rcptHtml(L, s)}</div><div class="rc-ac"><button type="button" class="btn" onclick="rcptPdf()">⬇ ডাউনলোড / শেয়ার</button></div>`, { nopdf: 1 });
+    mdl('🧾 রিসিট', `<div class="rcw">${rcptHtml(L, s)}</div><div class="rc-ac">${upBtns()}<button type="button" class="btn" onclick="rcptPdf()">⬇ ডাউনলোড / শেয়ার</button></div>`, { nopdf: 1 });
   };
   window.rcptNo = (no, date, sid) => { const s = (S.students || []).find(x => x.id == sid) || {}; rcptShow((S.tx || []).filter(t => t.kind == 'fee' && t.sid == sid && String(t.no) == String(no) && t.date == date), s) };
   window.rcptAfter = t => { try { const s = (S.students || []).find(x => x.id == t.sid); if (!s) return; const L = (S.tx || []).filter(x => x.kind == 'fee' && x.sid == t.sid && String(x.no) == String(t.no) && x.date == t.date); if (L.length) rcptShow(L, s) } catch (e) { } };
@@ -436,7 +471,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     const HF = {}, HS = +s.hfee || 0; (P.fees || []).forEach(t => { if (t.ftype == 'hostel' && String(t.fy || fyOf(fyMk(t.date))) == y) { const n = +t.term || 1; HF[n] = (HF[n] || 0) + (+t.amt || 0) } });
     const mcell = i => {
       const m = fyMs(y)[i], n = fyLbl(m), pd = AD[m] || 0;
-      const c = !f ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';
+      const c = !f || (!pd && stM(P.s) && m < stM(P.s)) ? 'f' : pd >= f ? 'g' : pd > 0 ? 'p' : m > cm ? 'f' : 'r';
       const adv = pay && c == 'f' && f && m > cm && !sxPrevPaid(P, m);
       const ic = c == 'g' ? '✔' : c == 'r' ? '✖' : c == 'p' ? '◐' : adv ? '＋' : '·';
       return pay && (c == 'r' || c == 'p' || adv) ? `<button type="button" class="${c} clk" onclick="sxPay('${m}')"><small>${n}</small><i>${ic}</i></button>` : (c == 'g' || c == 'p') ? `<button type="button" class="${c} clk" onclick="sxRcpt('${m}')"><small>${n}</small><i>${ic}</i></button>` : `<div class="${c}"><small>${n}</small><i>${ic}</i></div>`;
@@ -662,7 +697,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     const P = spP(), s = P.s || {}, pm = PMS(), f = +s.fee || 0;
     const bl = f ? sxPrevPaid(P, m) : '';
     if (bl) return toast('আগে ' + mn(bl) + ' মাসের বেতন পরিশোধ করুন; তারপর পরের মাসের অগ্রিম বেতন দেওয়া যাবে', 1);
-    const dd0 = stuDue(P), due = Math.max(0, f - ((dd0.ad || {})[m] || 0)), tot = dd0.due, amt0 = all && tot ? tot : (due || f);
+    const dd0 = stuDue(P), due = stM(P.s) && m < stM(P.s) ? 0 : Math.max(0, f - ((dd0.ad || {})[m] || 0)), tot = dd0.due, amt0 = all && tot ? tot : (due || f);
     if (!pm.length) return mdl('বেতন জমা — ' + mn(m), `<div class="sx">${em('📵', 'মাদরাসা এখনো অনলাইনে ফি নেওয়ার বিকাশ/নগদ/রকেট নম্বর দেয়নি। অফিসে জমা দিন বা অ্যাডমিনের সাথে যোগাযোগ করুন।')}</div>`, { nopdf: 1 });
     const wait = fpL().filter(x => x.mo == m && (!x.st || x.st == 'pending') && !(P.pays || []).some(y => y.trx == x.trx)).length;
     mdl('💳 বেতন জমা — ' + mn(m), `<div class="sx" data-keep="1">

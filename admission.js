@@ -45,7 +45,7 @@ async function admDone(e,id){e.preventDefault();const f=Object.fromEntries(new F
     if(!old)await createDoc('sidx/'+k,{t:TN,v:a.v});
     await setDoc('tenants/'+TN+'/members/'+id,{role:'student',name:a.name,em:a.phone,sk:k,st:'active',sid,mc:false,vf:true,at:Date.now()});
     await setDoc('utn/'+id,{t:TN});
-    if(!S.students.some(s=>s.id===sid))S.students.push(Object.assign(d,{id:sid,sno:f.sno,roll:f.roll,fee:+en(f.fee)||0,hfee:0,admRcpt:rn}));
+    if(!S.students.some(s=>s.id===sid))S.students.push(Object.assign(d,{id:sid,sno:f.sno,roll:f.roll,fee:+en(f.fee)||0,hfee:0,admRcpt:rn,adate:today()}));
     if(a.amt&&!had)S.tx.push({id:uid(),adm:id,type:'in',cat:'ভর্তি ফি',kind:'fee',ftype:'other',fy:fyOf(fyMk(today())),sid,fund:FU[0],amt:a.amt,no:rn,date:today(),who:a.name,note:a.method+' '+a.trx});
     save();await setDoc('tenants/'+TN+'/adm/'+id,{st:'ok',rn,sno:f.sno,roll:f.roll},['st','rn','sno','roll']);
     admClose();render();admPoll();toast('ভর্তি সম্পন্ন · রিসিট '+rn)}catch(x){b.disabled=false;toast(msgOf(x))}

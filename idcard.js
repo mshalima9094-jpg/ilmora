@@ -117,7 +117,7 @@ return{img(cv){const b=atob(cv.toDataURL('image/jpeg',.96).split(',')[1]),a=Uint
 page(W,H,list){const body=E.encode(list.map(([id,x,y,w,h])=>`q ${w} 0 0 ${h} ${x} ${H-y-h} cm /I${id} Do Q`).join('\n')),c=++n,p=++n;obj(c,`<</Length ${body.length}>>`,body);obj(p,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<<${list.map(l=>`/I${l[0]} ${l[0]} 0 R`).join('')}>>>>/Contents ${c} 0 R>>`);pages.push(p)},
 done(){obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${pages.length}/Kids[${pages.map(p=>p+' 0 R').join(' ')}]>>`);const at=len;put(`xref\n0 ${n+1}\n0000000000 65535 f \n`);for(let i=1;i<=n;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');put(`trailer\n<</Size ${n+1}/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}}}
 const idcList=()=>idcW=='t'?(S.teachers||[]).map(t=>Object.assign({_te:1},t)):S.students.filter(s=>idcC=='*'||s.cls==idcC).sort((a,b)=>CL().indexOf(a.cls)-CL().indexOf(b.cls)||byRoll(a,b));
-async function idcDownload(){const n=+(S.info||{}).idc,L=idcList();if(!n)return toast('আগে একটি ডিজাইন বেছে নিন');if(!L.length)return toast(idcW=='t'?'কোনো শিক্ষক যোগ করা নেই':'এই শ্রেণিতে শিক্ষার্থী নেই');if(idcBusy)return;idcBusy=1;
+async function idcDownload(){const n=+(S.info||{}).idc,L=idcList();if(!n)return toast('আগে একটি ডিজাইন বেছে নিন');if(!L.length)return toast(idcW=='t'?'কোনো শিক্ষক যোগ করা নেই':'এই শ্রেণিতে শিক্ষার্থী নেই');if(idcBusy)return toast('আগের PDF তৈরি হচ্ছে, একটু অপেক্ষা করুন');idcBusy=1;
 const st=()=>$('#idcst'),mm=v=>+(v*72/25.4).toFixed(2),cw=mm(54),ch=mm(86),P=idcPDF(),per=idcL=='a4'?9:1;
 try{
 for(let i=0;i<L.length;i+=per){const F=[],B=[];
@@ -126,7 +126,7 @@ if(per==1){P.page(cw,ch,[[f,0,0,cw,ch]]);P.page(cw,ch,[[b,0,0,cw,ch]])}
 else{const col=j%3,row=j/3|0,g=mm(4),ox=(595.28-3*cw-2*g)/2,oy=(841.89-3*ch-2*g)/2,y=+(oy+row*(ch+g)).toFixed(2);F.push([f,+(ox+col*(cw+g)).toFixed(2),y,cw,ch]);B.push([b,+(ox+(2-col)*(cw+g)).toFixed(2),y,cw,ch])}
 await new Promise(r=>setTimeout(r))}
 if(per>1){P.page(595.28,841.89,F);P.page(595.28,841.89,B)}}
-const a=document.createElement('a');a.href=URL.createObjectURL(P.done());a.download=`id-card-${idcW=='t'?'teachers':idcC=='*'?'all':idcC}.pdf`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);if(st())st().textContent='✅ PDF তৈরি হয়েছে'}
+await repSave(`id-card-${idcW=='t'?'teachers':idcC=='*'?'all':idcC}.pdf`,P.done());if(st())st().textContent='✅ PDF তৈরি হয়েছে'}
 catch(e){if(st())st().textContent='❌ '+(e.name=='SecurityError'?'কোনো ছবি/লোগো বাইরের লিংক থেকে আসায় নেওয়া যাচ্ছে না':e.message)}
 idcBusy=0}
 function idcSet(k,v){if(!atWOk())return;S.info=S.info||{};S.info[k]=v;save();render()}
