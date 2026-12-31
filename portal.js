@@ -209,8 +209,9 @@ ${lf(0, 10, -80, .95, '#5b97dd', '#2b6cbf')}${lf(2, 52, -35, 1.1, '#3f86d6', '#9
   const DON_NOTE = 'বিঃদ্রঃ অনুদান দেয়ার পর রিসিট বুঝে নেওয়ার অনুরোধ রইল।';
   /* ================= রিসিট ডিজাইন ইঞ্জিন — প্রতিটি লেখা/ছবি সরানো, ছোট-বড়, ফন্ট বদলানো যায় ================= */
   const FFS = [['', 'ডিফল্ট ফন্ট', ''], ['sl', 'সোলায়মান লিপি', "'SolaimanLipi',sans-serif"], ['ns', 'নোটো সান্স বাংলা', "'Noto Sans Bengali',sans-serif"], ['nr', 'নোটো সেরিফ বাংলা', "'Noto Serif Bengali','SolaimanLipi',serif"]].concat(Array.from({ length: 13 }, (_, i) => ['nf' + (i + 1), 'নামের ফন্ট ' + bn(i + 1), "'NF" + (i + 1) + "','SolaimanLipi',sans-serif"]));
-  FFS.push(['ar', 'আরবি ফন্ট (আমিরি/নাস্খ)', "'Amiri','Scheherazade New','Noto Naskh Arabic','Traditional Arabic',serif"]);
+  FFS.push(['ar', 'আরবি ফন্ট (হাফস)', "'Amiri','Scheherazade New','Noto Naskh Arabic','Traditional Arabic',serif"]);
   const FF = {}; FFS.forEach(f => { FF[f[0]] = f[2] });
+  window.rcFonts = { FFS, FF };
   const FSM = {};
   const LS = tid => { S.info = S.info || {}; const R = S.info.rcL = S.info.rcL || {}; const L = R[tid] = R[tid] || {}; L.ov = L.ov || {}; L.cu = L.cu || []; L.img = L.img || {}; if (/^sal\d?$/.test(tid) && L.v !== 2) { L.ov = {}; L.cu = []; L.img = {}; delete L.col; L.v = 2 } return L };
   const setP = (tid, id, k, v) => { const L = LS(tid), c = L.cu.find(x => x.id == id); if (c) c[k] = v; else (L.ov[id] = L.ov[id] || {})[k] = v; try { save() } catch (e) { } };
@@ -405,6 +406,7 @@ ${isI ? `<label>ছবি বদলান<input type="file" accept="image/*" onc
 ${!isBx ? `<div class="rce-rw"><span>লেখার সাইজ</span>${S1('fs', -1, 'A−')}<b>${bn(fs)}</b>${S1('fs', 1, 'A+')}${e.k != 'dt' && e.k != 'nb' ? `<span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}` : ''}</div>` : `<div class="rce-rw"><span>চওড়া</span>${S1('w', -10, '−')}${S1('w', 10, '+')}<span>উচ্চতা</span>${S1('h', -10, '−')}${S1('h', 10, '+')}</div>`}
 <div class="rce-rw"><span>সরান</span>${A('rcEdM', '-2,0', '◀')}${A('rcEdM', '0,-2', '▲')}${A('rcEdM', '0,2', '▼')}${A('rcEdM', '2,0', '▶')}${A('rcEdM', '-10,0', '⏪')}${A('rcEdM', '0,-10', '⏫')}${A('rcEdM', '0,10', '⏬')}${A('rcEdM', '10,0', '⏩')}</div>
 ${!isBx && e.k != 'tbl' ? `<div class="rce-rw"><select onchange="rcEdSet('${ty}','ff',this.value)">${FFS.map(f => `<option value="${f[0]}" ${(e.ff || '') == f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select>${A('rcEdTog', "'b'", e.b ? '<b>B</b> বোল্ড ✓' : '<b>B</b> বোল্ড', e.b ? '' : 'o')}</div>
+<label class="rce-rw">➕ নতুন ফন্ট যোগ করুন<input type="file" accept=".ttf,.otf,.woff,.woff2" onchange="rcFontUp('${ty}',this)"></label>
 <div class="rce-rw">${[['left', '⬅'], ['center', '↔'], ['right', '➡']].map(a => A('rcEdSet', `'al','${a[0]}'`, a[1], (e.al || 'left') == a[0] ? '' : 'o')).join('')}<input type="color" value="${/^#[0-9a-f]{6}$/i.test(e.c || '') ? e.c : '#000000'}" onchange="rcEdSet('${ty}','c',this.value)">${A('rcEdSet', "'c',''", 'রং মুছুন')}</div>` : ''}
 ${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</small>${[0, 1, 2].map(i => `<input value="${esc(tl.h[i])}" onchange="rcEdTl('${ty}','h',${i},this.value)">`).join('')}${tl.r.map((x, i) => `<input value="${esc(x)}" onchange="rcEdTl('${ty}','r',${i},this.value)">`).join('')}<input value="${esc(tl.tot)}" onchange="rcEdTl('${ty}','tot',0,this.value)"><input value="${esc(tl.wd)}" onchange="rcEdTl('${ty}','wd',0,this.value)"></div>` : ''}
 <div class="rce-rw">${A('rcEdTog', "'hide'", e.hide ? '👁 দেখান' : '🙈 লুকান')}${e.cu ? A('rcEdDel', '', '🗑 মুছুন') : A('rcEdOne', '', '↺ এটি ডিফল্টে')}</div>`;

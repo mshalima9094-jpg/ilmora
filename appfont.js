@@ -18,8 +18,8 @@
     if (!style) { base = getComputedStyle(document.body).fontFamily; style = document.createElement('style'); }
     document.head.appendChild(style);
     const nm = (have.nmf ? "'" + have.nmf + "'," : '') + base;
-    style.textContent = (have.app ? `body,body *:not(.ilm-nm){font-family:'${have.app}',${base}!important}` : '') +
-      (have.app || have.nmf ? `html body .ilm-nm{font-family:${nm}!important}` : '');
+    style.textContent = (have.app ? `body,body *:not(.ilm-nm){font-family:'ILMAr','${have.app}',${base}!important}` : '') +
+      (have.app || have.nmf ? `html body .ilm-nm{font-family:'ILMAr',${nm}!important}` : '');
     mark();
   }
   /* পর্দার যেখানেই মাদরাসার নাম আছে, আলাদা করে চিহ্নিত করা */
@@ -59,6 +59,6 @@
   window.appNameFont = () => have.nmf;
   const row = (k, label) => `<label>${label}<input type="file" accept=".ttf,.otf,.woff,.woff2" onchange="appFontUp('${k}',this)"></label>` +
     (have[k] ? `<p class="em" style="text-align:left">চালু: ${esc(names[k])}</p><button type="button" class="btn s o" onclick="appFontDel('${k}')">↺ ডিফল্ট ফন্ট</button>` : '');
-  window.appFontUI = () => `<div class="card"><b>🖋️ ফন্টের ধরন</b>${row('nmf', 'মাদরাসার নামের ফন্ট')}${row('app', 'বাকি সব লেখার ফন্ট')}<p class="em" style="text-align:left">.ttf / .otf / .woff ফাইল। শুধু এই ডিভাইসে প্রযোজ্য।</p></div>`;
+  window.appFontUI = () => `<div class="card"><b>🖋️ ফন্টের ধরন</b>${row('nmf', 'মাদরাসার নামের ফন্ট')}${row('app', 'বাকি সব লেখার ফন্ট')}${window.arFontRow ? arFontRow() : ''}<p class="em" style="text-align:left">.ttf / .otf / .woff ফাইল। শুধু এই ডিভাইসে প্রযোজ্য।</p></div>`;
   load().then(() => render());
 })();

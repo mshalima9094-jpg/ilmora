@@ -607,3 +607,26 @@ body #main{margin-bottom:12px}}
 @media(min-width:768px){body.on-dash #tdp{font-size:clamp(15px,1.45vw,19px);padding:9px 12px}
 body.on-dash #tdp span{padding:0 clamp(14px,2.6vw,42px)}
 body.on-dash #main{padding-top:68px!important}}
+
+/* ---- সফট রোজ (neumorphic): ডার্ক মোডেও একই হালকা ব্যাকগ্রাউন্ড ---- */
+:root:root[data-th=neo]{color-scheme:light;--p:#bd1a5c;--pd:#8e0f43;--pl:#c92266;--pm:#a8144f;--pk:#6f0b34;--bg:#e6eaf2;--c:#e9edf5;--t:#1c2541;--m:#56627f;--b:#d7dce8;--ink:#1c2541;--mint:#dfe4ee;--icc:#bd1a5c;--g:#0a7a38;--r:#d11a45;--gold:#bd1a5c;--gold2:#bd1a5c;
+--scene:linear-gradient(#e6eaf2,#e6eaf2);--hd:linear-gradient(135deg,#bd1a5c,#a8144f);--pat:none;
+--up:7px 7px 16px #c2c9da,-7px -7px 16px #fff;--in:inset 4px 4px 9px #c8cfde,inset -4px -4px 9px #fff;--sh:var(--up)}
+:root:root[data-th=neo] body,:root:root[data-th=neo] body::before{background:#e6eaf2;background-image:none}
+:root:root[data-th=neo] .top,:root:root[data-th=neo] body.on-dash .top,:root:root[data-th=neo] .on-dash .top{background:#e6eaf2;color:var(--ink)}
+:root:root[data-th=neo] .card,:root:root[data-th=neo] .dh-pill,:root:root[data-th=neo] .dh-ct,:root:root[data-th=neo] .sg .sc,:root:root[data-th=neo] .sp-c,:root:root[data-th=neo] .sp-pro,:root:root[data-th=neo] .sp-st>div,:root:root[data-th=neo] .sp-q>div,:root:root[data-th=neo] .thc{background:linear-gradient(145deg,#eef2f9,#dfe3ec);border-color:transparent;box-shadow:var(--up);color:var(--t)}
+:root:root[data-th=neo] .thc.on{border:2px solid var(--p)}
+:root:root[data-th=neo] .dh-ct *,:root:root[data-th=neo] .dh-pill *{color:var(--ink)}
+:root:root[data-th=neo] .side{background:#e6eaf2;color:var(--ink);box-shadow:none}
+:root:root[data-th=neo] .side a,:root:root[data-th=neo] .side h3.sh{color:var(--ink)}
+:root:root[data-th=neo] .side a:hover{background:#dfe4ee}
+:root:root[data-th=neo] .side a.on{background:var(--p);color:#fff;border-color:transparent;box-shadow:var(--up)}
+:root:root[data-th=neo] .side:after{display:none}
+:root:root[data-th=neo] .hero{background:var(--p);border-color:transparent;color:#fff}
+:root:root[data-th=neo] .btn:not(.o){background:var(--p);color:#fff;box-shadow:4px 4px 10px #c2c9da,-4px -4px 10px #fff}
+:root:root[data-th=neo] .btn:active{box-shadow:var(--in)}
+:root:root[data-th=neo] input:not([type=checkbox]):not([type=radio]):not([type=range]),:root:root[data-th=neo] select,:root:root[data-th=neo] textarea{background:#e6eaf2;color:var(--t);border-color:transparent;box-shadow:var(--in)}
+:root:root[data-th=neo] #bnav{background:#e9edf5;border-color:transparent;box-shadow:var(--up)}
+:root:root[data-th=neo] .ftb td.bl{color:#0b2d63}
+:root:root[data-th=neo] .dh-name{color:var(--ink)}
+:root:root[data-th=neo] .dh-name{background:#e9edf5!important;border-color:transparent!important;box-shadow:var(--up)!important;text-shadow:none!important;color:var(--ink)!important}

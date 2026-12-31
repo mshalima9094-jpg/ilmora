@@ -27,3 +27,4 @@ function pay(){const n=[['বিকাশ',C.bkash],['নগদ',C.nagad],['র�
 $('f').onsubmit=run(async d=>{const o={name:D.name,phone:PH,v:V,st:'pending',data:JSON.stringify(D),method:d.method||'',trx:(d.trx||'').trim(),amt:fee,at:Date.now()};await db('tenants/'+T+'/adm/'+UID,o);OLD=o;status()})}
 (async()=>{try{C=T&&await db('admcfg/'+T);if(!C||!C.on)return show('এই লিঙ্কে এখন ভর্তি বন্ধ আছে।');login()}catch(x){show(esc(x.message))}})();
 </script></html>
+<style>@font-face{font-family:"ILMAr";src:url(hafs.ttf);unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}body,input,select,textarea{font-family:ILMAr,system-ui,sans-serif}</style>
