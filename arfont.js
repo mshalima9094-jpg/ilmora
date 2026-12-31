@@ -12,7 +12,7 @@
   function paint() {
     const fams = new Map();
     const add = (f, w, s) => fams.set(f + '|' + w + '|' + s, [f, w, s]);
-    ['ILMAr', 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', 'SolaimanLipi'].forEach(f => { add(f, 'normal', 'normal'); add(f, 'bold', 'normal') });
+    ['ILMAr', 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic'].forEach(f => { add(f, 'normal', 'normal'); add(f, 'bold', 'normal') });
     for (const ss of document.styleSheets) {
       if (ss.ownerNode === st) continue;
       try {
