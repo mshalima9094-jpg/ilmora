@@ -630,3 +630,24 @@ body.on-dash #main{padding-top:68px!important}}
 :root:root[data-th=neo] .ftb td.bl{color:#0b2d63}
 :root:root[data-th=neo] .dh-name{color:var(--ink)}
 :root:root[data-th=neo] .dh-name{background:#e9edf5!important;border-color:transparent!important;box-shadow:var(--up)!important;text-shadow:none!important;color:var(--ink)!important}
+
+/* হোমের মাদরাসার নাম: থিমের রঙে, শেডো ছাড়া */
+:root:root:root:root .dh-pill{background:#fff;border:2px solid var(--pm,var(--p));box-shadow:none}
+:root:root:root:root .dh-pill b,:root:root:root:root .dh-pill b *{color:var(--pm,var(--p));text-shadow:none;filter:none;-webkit-text-fill-color:currentColor}
+
+/* পিসি/ল্যাপটপে তারিখের আগে বার ও ঋতু; ফোনে দেখাবে না */
+@media(max-width:767px){body #tdp span.xd{display:none!important}body #tdp span.xd+span:not(.xd){border-left:0!important}}
+@media(min-width:768px) and (max-width:1100px){body.on-dash #tdp{font-size:14px}body.on-dash #tdp span{padding:0 9px}}
+/* সফট রোজ থিমে পিসি/ল্যাপটপে মাদরাসার নাম ও ঠিকানা কালো */
+@media(min-width:768px){:root:root[data-th=neo] body.on-dash .top b#ttl,:root:root[data-th=neo] body.on-dash .top b#ttl .tn,:root:root[data-th=neo] body.on-dash .top b#ttl .ta{color:#000!important;-webkit-text-fill-color:#000;text-shadow:none;opacity:1}}
+
+/* সফট রোজ, পিসি/ল্যাপটপ: নামের নিচে কোনো শেডো থাকবে না */
+@media(min-width:768px){:root:root:root[data-th=neo] body.on-dash .top,:root:root:root[data-th=neo] body.on-dash .top b#ttl,:root:root:root[data-th=neo] body.on-dash .top b#ttl *{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+:root:root:root[data-th=neo] body.on-dash .top::before,:root:root:root[data-th=neo] body.on-dash .top::after{box-shadow:none!important;filter:none!important}}
+@media(min-width:768px){:root:root:root[data-th=neo] body.on-dash .top #tdp{box-shadow:none!important}}
+
+/* সফট রোজ: ফান্ডভিত্তিক আয়-ব্যয়ের ক্যালেন্ডার আইকন দৃশ্যমান রাখা (সাদা) */
+:root:root:root[data-th=neo] .ft .fh svg{display:block;flex:none;color:#fff!important;opacity:1}
+
+/* পিসি/ল্যাপটপ: নম্বর লেখার পাতার উপরে মাদরাসার নাম ও ঠিকানা মাঝখানে */
+@media(min-width:768px){body .cmbhd{justify-content:center;gap:16px}body .cmbhd>div{min-width:0;text-align:center}body .cmbhd h3,body .cmbhd .cad{text-align:center}}

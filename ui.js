@@ -100,6 +100,10 @@ function navT(e,x){if(page==x||!document.startViewTransition||matchMedia('(prefe
  t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${a}px ${b}px)`,`circle(${R}px at ${a}px ${b}px)`]},{duration:280,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
  t.finished.finally(()=>window.vtOn=0)}
 window.navT=navT; /* বোতামের onclick থেকে পাওয়ার জন্য */
+/* পিসি/ল্যাপটপে তারিখের আগে বার ও শেষে ঋতু (ঋতু বাংলা মাস ধরে: বৈশাখ থেকে প্রতি দুই মাসে এক ঋতু) */
+function daySeason(){const n=new Date(),y=n.getFullYear()-(n<new Date(n.getFullYear(),3,14)?1:0),d=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(y,3,14))/864e5);
+ const m=d<186?Math.floor(d/31):d<306?6+Math.floor((d-186)/30):((y+1)%4==0&&((y+1)%100!=0||(y+1)%400==0)?d<336?10:11:d<335?10:11);
+ return[['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'][n.getDay()],['গ্রীষ্ম','বর্ষা','শরৎ','হেমন্ত','শীত','বসন্ত'][Math.floor(m/2)]+'কাল']}
 /* হোমের উপরে তিন তারিখ: ইংরেজি | হিজরি | বাংলা */
 function dates3(){const n=new Date(),u=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),en_=bn(n.getDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][n.getMonth()]+' '+by(n.getFullYear());
  const p=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).formatToParts(new Date(u-864e5)),g=t=>parseInt(p.find(q=>q.type==t).value);
@@ -117,7 +121,7 @@ function uiAfter(){
  nb.classList.toggle('on',logged&&items.length>1);
  nb.innerHTML=items.map((x,i)=>`${i&&i<items.length?'':''}<button type="button" class="${page==x[0]?'ft2b cur':''}" onclick="${x[0]=='menu'?"document.body.classList.toggle('nav')":"navT(event,'"+x[0]+"')"}" aria-label="${x[1]}">${NI[x[0]]}<span>${x[1]}</span></button>`).join('');
  document.body.classList.toggle('on-dash',page=='dash'&&logged);document.body.dataset.pg=page;
-  const top_=document.querySelector('.top');if(top_){let d=document.getElementById('tdp');if(!d){d=document.createElement('div');d.id='tdp';top_.appendChild(d)}d.innerHTML=page=='dash'&&logged?dates3().map((x,i)=>`<span>${x}<i> ${['ঈশাব্দ','হিজরি','বঙ্গাব্দ'][i]}</i></span>`).join(''):''}
+  const top_=document.querySelector('.top');if(top_){let d=document.getElementById('tdp');if(!d){d=document.createElement('div');d.id='tdp';top_.appendChild(d)}d.innerHTML=page=='dash'&&logged?`<span class="xd">${daySeason()[0]}</span>`+dates3().map((x,i)=>`<span>${x}<i> ${['ঈশাব্দ','হিজরি','বঙ্গাব্দ'][i]}</i></span>`).join('')+`<span class="xd">${daySeason()[1]}</span>`:''}
    /* সেকশন পাতা (ফোন): উপরে শুধু প্রতিষ্ঠানের নাম; ☰ থাকে সেকশনের নামের বামে */
   const sec=logged&&page!='dash'&&page!='sa';document.body.classList.toggle('sec',sec);
   const bk=sec&&document.querySelector('#main .bkb');
