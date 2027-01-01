@@ -617,7 +617,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
       return;
     }
     const p = gp(); d.dataset.sxp = '1';
-    d.dataset.th = p.th === null ? (S.theme || '') : p.th;
+    d.dataset.th = thKey(p.th === null ? S.theme : p.th);
     if (p.md == 'light' || p.md == 'dark') d.setAttribute('data-theme', p.md); else d.removeAttribute('data-theme');
   };
   window.sxSet = (k, v) => {

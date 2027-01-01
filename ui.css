@@ -651,3 +651,97 @@ body.on-dash #main{padding-top:68px!important}}
 
 /* পিসি/ল্যাপটপ: নম্বর লেখার পাতার উপরে মাদরাসার নাম ও ঠিকানা মাঝখানে */
 @media(min-width:768px){body .cmbhd{justify-content:center;gap:16px}body .cmbhd>div{min-width:0;text-align:center}body .cmbhd h3,body .cmbhd .cad{text-align:center}}
+
+/* ===== সব থিম: ফোনের হোমে ছবির গোল-কোনা ফ্রেম (নিচের কার্ডের সমান চওড়া) ===== */
+@media(max-width:767px){body .dh-fix .dh-scene{box-sizing:border-box;width:auto;margin:0 14px;border:3px solid var(--pm,var(--p));border-radius:18px;overflow:hidden;background-origin:border-box!important;background-clip:border-box!important}
+body .dh-fix{padding-top:8px}}
+/* সব থিম: নিচের বারে চালু থাকা বোতামের আইকন সবসময় সাদা */
+:root:root:root #bnav button.ft2b svg{color:#fff!important;opacity:1;position:relative;z-index:1}
+/* সব থিম: মেনুর প্রতিটি অপশন সমান মাপের গ্লাস বক্স */
+:root:root:root .side a{box-sizing:border-box;flex:none;height:54px;margin:5px 12px;padding:0 14px;border-radius:16px;line-height:1.25;border:1px solid rgba(255,255,255,.28);background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07) 50%,rgba(255,255,255,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:root:root:root .side a:last-of-type{margin-bottom:18px}
+:root:root:root .side a.on{background:linear-gradient(180deg,var(--pl),var(--p));border-color:rgba(243,215,126,.75)}
+:root:root:root[data-th=neo] .side a{background:linear-gradient(180deg,#fff,#e9edf5 50%,#dfe4ee);border-color:#fff;box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(110,125,160,.35)}
+:root:root:root[data-th=neo] .side a.on{background:linear-gradient(180deg,color-mix(in srgb,var(--p) 80%,#fff),var(--p) 50%,var(--p));border-color:transparent}
+@media(max-width:767px){body .dh-fix.dh-fix .dh-pill{margin:8px 14px 0}}
+@media(max-width:767px){body.on-dash .dh-fix.dh-fix.hp{padding-top:calc(62px + env(safe-area-inset-top,0px))}}
+
+/* ===== সফট রোজ: গ্লাস ডার্ক ভার্সন (ডার্ক মোড, অথবা ফোন ডার্ক থাকলে "অটো") ===== */
+:root:root:root:root[data-th=neo][data-theme=dark]{color-scheme:dark;--bg:#12131c;--c:#20212e;--t:#eef0f7;--m:#b3b7ca;--b:#474a5e;--ink:#eef0f7;--mint:#2b2d3d;--icc:#ff6fa3;--g:#4fd68b;--r:#ff6b81;--gold:#ff86ad;--gold2:#ff86ad;--scene:linear-gradient(transparent,transparent);--up:none;--in:none;--sh:none}
+:root:root:root:root[data-th=neo][data-theme=dark] body{background:radial-gradient(circle at 10% 18%,rgba(138,31,82,.85) 0,transparent 38%),radial-gradient(circle at 95% 52%,rgba(59,42,122,.85) 0,transparent 42%),radial-gradient(circle at 20% 90%,rgba(122,26,72,.85) 0,transparent 40%),#12131c;background-attachment:fixed;color:var(--t)}
+:root:root:root:root[data-th=neo][data-theme=dark] body::before{background:none}
+:root:root:root:root[data-th=neo][data-theme=dark] .top,:root:root:root:root[data-th=neo][data-theme=dark] body.on-dash .top{background:#1a1522;color:var(--ink);box-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] .card,:root:root:root:root[data-th=neo][data-theme=dark] .sg .sc,:root:root:root:root[data-th=neo][data-theme=dark] .sp-c,:root:root:root:root[data-th=neo][data-theme=dark] .sp-pro,:root:root:root:root[data-th=neo][data-theme=dark] .sp-st>div,:root:root:root:root[data-th=neo][data-theme=dark] .sp-q>div,:root:root:root:root[data-th=neo][data-theme=dark] .thc,:root:root:root:root[data-th=neo][data-theme=dark] .dh-ct,:root:root:root:root[data-th=neo][data-theme=dark] .dh-pill,:root:root:root:root[data-th=neo][data-theme=dark] .sg .sc.tb{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.34);box-shadow:none;color:var(--t)}
+:root:root:root:root[data-th=neo][data-theme=dark] .thc.on{border:2px solid #ff6fa3}
+:root:root:root:root[data-th=neo][data-theme=dark] .card :is(h2,h3,h4,b,label),:root:root:root:root[data-th=neo][data-theme=dark] .sg .sc :is(b,span,small){text-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] .dh-ct *,:root:root:root:root[data-th=neo][data-theme=dark] .dh-pill *{color:var(--ink)}
+:root:root:root:root[data-th=neo][data-theme=dark] .dh-fix{background:transparent;box-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] .dh-fix .dh-scene,:root:root:root:root[data-th=neo][data-theme=dark] body .dh-fix .dh-scene{border-color:#ff6fa3}
+:root:root:root:root[data-th=neo][data-theme=dark] body .dh-pill{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08));border:2px solid #ff6fa3}
+:root:root:root:root[data-th=neo][data-theme=dark] body .dh-pill b,:root:root:root:root[data-th=neo][data-theme=dark] body .dh-pill b *{color:#fff}
+:root:root:root:root[data-th=neo][data-theme=dark] .dh-name{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08))!important;border:1px solid rgba(255,255,255,.34)!important;box-shadow:none!important;color:#fff!important}
+:root:root:root:root[data-th=neo][data-theme=dark] .side{background:radial-gradient(circle at 10% 18%,rgba(138,31,82,.85) 0,transparent 38%),radial-gradient(circle at 95% 52%,rgba(59,42,122,.85) 0,transparent 42%),radial-gradient(circle at 20% 90%,rgba(122,26,72,.85) 0,transparent 40%),#12131c;color:var(--ink);box-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] .side a,:root:root:root:root[data-th=neo][data-theme=dark] .side h3.sh{color:var(--ink)}
+:root:root:root:root[data-th=neo][data-theme=dark] .side a{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.34);box-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] .side a:hover{background:rgba(255,255,255,.18)}
+:root:root:root:root[data-th=neo][data-theme=dark] .side a.on{background:linear-gradient(180deg,#e8538c,#b5175a);border-color:#ffc2d8;color:#fff}
+:root:root:root:root[data-th=neo][data-theme=dark] .hero,:root:root:root:root[data-th=neo][data-theme=dark] .btn:not(.o){background:linear-gradient(180deg,#e8538c,#b5175a);color:#fff;border-color:#ffc2d8;box-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] input:not([type=checkbox]):not([type=radio]):not([type=range]),:root:root:root:root[data-th=neo][data-theme=dark] select,:root:root:root:root[data-th=neo][data-theme=dark] textarea{background:#232434;color:var(--t);border:1px solid rgba(255,255,255,.34);box-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] #bnav{background:rgba(40,30,48,.94);border:1px solid rgba(255,255,255,.34);box-shadow:none}
+:root:root:root:root[data-th=neo][data-theme=dark] #bnav button:not(.ft2b),:root:root:root:root[data-th=neo][data-theme=dark] #bnav button:not(.ft2b) :is(span,svg){color:#eef0f7}
+:root:root:root:root[data-th=neo][data-theme=dark] .top :is(button,#tdp){background:#262231;border-color:rgba(255,255,255,.34);box-shadow:none;color:#ffd3e1}
+:root:root:root:root[data-th=neo][data-theme=dark] .top #tdp{border-color:#e0447b}
+:root:root:root:root[data-th=neo][data-theme=dark] .top #tdp span{color:#ffd3e1}
+:root:root:root:root[data-th=neo][data-theme=dark] .ftb td,:root:root:root:root[data-th=neo][data-theme=dark] .ftb td.bl{color:var(--t)}
+:root:root:root:root[data-th=neo][data-theme=dark] .ftb td.bl{color:#9fc0ff}
+:root:root:root:root[data-th=neo][data-theme=dark] body.on-dash .top b#ttl,:root:root:root:root[data-th=neo][data-theme=dark] body.on-dash .top b#ttl .tn,:root:root:root:root[data-th=neo][data-theme=dark] body.on-dash .top b#ttl .ta{color:#fff!important;-webkit-text-fill-color:#fff}
+@media screen and (prefers-color-scheme:dark){
+:root:root:root:root[data-th=neo]:not([data-theme=light]){color-scheme:dark;--bg:#12131c;--c:#20212e;--t:#eef0f7;--m:#b3b7ca;--b:#474a5e;--ink:#eef0f7;--mint:#2b2d3d;--icc:#ff6fa3;--g:#4fd68b;--r:#ff6b81;--gold:#ff86ad;--gold2:#ff86ad;--scene:linear-gradient(transparent,transparent);--up:none;--in:none;--sh:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) body{background:radial-gradient(circle at 10% 18%,rgba(138,31,82,.85) 0,transparent 38%),radial-gradient(circle at 95% 52%,rgba(59,42,122,.85) 0,transparent 42%),radial-gradient(circle at 20% 90%,rgba(122,26,72,.85) 0,transparent 40%),#12131c;background-attachment:fixed;color:var(--t)}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) body::before{background:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .top,:root:root:root:root[data-th=neo]:not([data-theme=light]) body.on-dash .top{background:#1a1522;color:var(--ink);box-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .card,:root:root:root:root[data-th=neo]:not([data-theme=light]) .sg .sc,:root:root:root:root[data-th=neo]:not([data-theme=light]) .sp-c,:root:root:root:root[data-th=neo]:not([data-theme=light]) .sp-pro,:root:root:root:root[data-th=neo]:not([data-theme=light]) .sp-st>div,:root:root:root:root[data-th=neo]:not([data-theme=light]) .sp-q>div,:root:root:root:root[data-th=neo]:not([data-theme=light]) .thc,:root:root:root:root[data-th=neo]:not([data-theme=light]) .dh-ct,:root:root:root:root[data-th=neo]:not([data-theme=light]) .dh-pill,:root:root:root:root[data-th=neo]:not([data-theme=light]) .sg .sc.tb{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.34);box-shadow:none;color:var(--t)}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .thc.on{border:2px solid #ff6fa3}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .card :is(h2,h3,h4,b,label),:root:root:root:root[data-th=neo]:not([data-theme=light]) .sg .sc :is(b,span,small){text-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .dh-ct *,:root:root:root:root[data-th=neo]:not([data-theme=light]) .dh-pill *{color:var(--ink)}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .dh-fix{background:transparent;box-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .dh-fix .dh-scene,:root:root:root:root[data-th=neo]:not([data-theme=light]) body .dh-fix .dh-scene{border-color:#ff6fa3}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) body .dh-pill{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08));border:2px solid #ff6fa3}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) body .dh-pill b,:root:root:root:root[data-th=neo]:not([data-theme=light]) body .dh-pill b *{color:#fff}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .dh-name{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08))!important;border:1px solid rgba(255,255,255,.34)!important;box-shadow:none!important;color:#fff!important}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .side{background:radial-gradient(circle at 10% 18%,rgba(138,31,82,.85) 0,transparent 38%),radial-gradient(circle at 95% 52%,rgba(59,42,122,.85) 0,transparent 42%),radial-gradient(circle at 20% 90%,rgba(122,26,72,.85) 0,transparent 40%),#12131c;color:var(--ink);box-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .side a,:root:root:root:root[data-th=neo]:not([data-theme=light]) .side h3.sh{color:var(--ink)}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .side a{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.34);box-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .side a:hover{background:rgba(255,255,255,.18)}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .side a.on{background:linear-gradient(180deg,#e8538c,#b5175a);border-color:#ffc2d8;color:#fff}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .hero,:root:root:root:root[data-th=neo]:not([data-theme=light]) .btn:not(.o){background:linear-gradient(180deg,#e8538c,#b5175a);color:#fff;border-color:#ffc2d8;box-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) input:not([type=checkbox]):not([type=radio]):not([type=range]),:root:root:root:root[data-th=neo]:not([data-theme=light]) select,:root:root:root:root[data-th=neo]:not([data-theme=light]) textarea{background:#232434;color:var(--t);border:1px solid rgba(255,255,255,.34);box-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) #bnav{background:rgba(40,30,48,.94);border:1px solid rgba(255,255,255,.34);box-shadow:none}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) #bnav button:not(.ft2b),:root:root:root:root[data-th=neo]:not([data-theme=light]) #bnav button:not(.ft2b) :is(span,svg){color:#eef0f7}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .top :is(button,#tdp){background:#262231;border-color:rgba(255,255,255,.34);box-shadow:none;color:#ffd3e1}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp{border-color:#e0447b}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp span{color:#ffd3e1}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .ftb td,:root:root:root:root[data-th=neo]:not([data-theme=light]) .ftb td.bl{color:var(--t)}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) .ftb td.bl{color:#9fc0ff}
+:root:root:root:root[data-th=neo]:not([data-theme=light]) body.on-dash .top b#ttl,:root:root:root:root[data-th=neo]:not([data-theme=light]) body.on-dash .top b#ttl .tn,:root:root:root:root[data-th=neo]:not([data-theme=light]) body.on-dash .top b#ttl .ta{color:#fff!important;-webkit-text-fill-color:#fff}
+}
+/* সফট রোজ ডার্ক: উপরের নাম ও বর্ডার-বোতামের লেখা স্পষ্ট */
+:root:root:root:root:root[data-th=neo][data-theme=dark] .top b#ttl,:root:root:root:root:root[data-th=neo][data-theme=dark] .top b#ttl *{color:#ff9dbd!important;-webkit-text-fill-color:#ff9dbd}
+:root:root:root:root:root[data-th=neo][data-theme=dark] body.on-dash .top b#ttl,:root:root:root:root:root[data-th=neo][data-theme=dark] body.on-dash .top b#ttl *{color:#fff!important;-webkit-text-fill-color:#fff}
+:root:root:root:root:root[data-th=neo][data-theme=dark] #main :is(.btn.o,button.o,a.o,.o.btn){color:#ff9dbd;border-color:#e0447b}
+:root:root:root:root:root[data-th=neo][data-theme=dark] #main button:not([class]),:root:root:root:root:root[data-th=neo][data-theme=dark] #main .bk,:root:root:root:root:root[data-th=neo][data-theme=dark] #main .bkb,:root:root:root:root:root[data-th=neo][data-theme=dark] #main .hbk{color:#ffb3cd}
+@media screen and (prefers-color-scheme:dark){
+:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top b#ttl,:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top b#ttl *{color:#ff9dbd!important;-webkit-text-fill-color:#ff9dbd}
+:root:root:root:root:root[data-th=neo]:not([data-theme=light]) body.on-dash .top b#ttl,:root:root:root:root:root[data-th=neo]:not([data-theme=light]) body.on-dash .top b#ttl *{color:#fff!important;-webkit-text-fill-color:#fff}
+:root:root:root:root:root[data-th=neo]:not([data-theme=light]) #main :is(.btn.o,button.o,a.o,.o.btn){color:#ff9dbd;border-color:#e0447b}
+:root:root:root:root:root[data-th=neo]:not([data-theme=light]) #main button:not([class]),:root:root:root:root:root[data-th=neo]:not([data-theme=light]) #main .bk,:root:root:root:root:root[data-th=neo]:not([data-theme=light]) #main .bkb,:root:root:root:root:root[data-th=neo]:not([data-theme=light]) #main .hbk{color:#ffb3cd}
+}
+:root:root:root:root:root[data-th=neo][data-theme=dark] #main button.bmn{color:#ffd3e1!important;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.34);box-shadow:none}
+@media screen and (prefers-color-scheme:dark){:root:root:root:root:root[data-th=neo]:not([data-theme=light]) #main button.bmn{color:#ffd3e1!important;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.34);box-shadow:none}}
+/* সফট রোজ ডার্ক: শিক্ষার্থী-শিক্ষক আইকন ও উপরের বার সাদা */
+:root:root:root:root:root:root[data-th=neo][data-theme=dark] .sc .pic.stu,:root:root:root:root:root:root[data-th=neo][data-theme=dark] .sc .pic.tch{background:#fff!important;color:#fff!important}
+:root:root:root:root:root:root[data-th=neo][data-theme=dark] .top button,:root:root:root:root:root:root[data-th=neo][data-theme=dark] .top button svg,:root:root:root:root:root:root[data-th=neo][data-theme=dark] .top #tdp,:root:root:root:root:root:root[data-th=neo][data-theme=dark] .top #tdp span,:root:root:root:root:root:root[data-th=neo][data-theme=dark] .top #tdp span i,:root:root:root:root:root:root[data-th=neo][data-theme=dark] .top b#ttl,:root:root:root:root:root:root[data-th=neo][data-theme=dark] .top b#ttl *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+@media screen and (prefers-color-scheme:dark){
+:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .sc .pic.stu,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .sc .pic.tch{background:#fff!important;color:#fff!important}
+:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top button,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top button svg,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp span,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp span i,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top b#ttl,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top b#ttl *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+}
