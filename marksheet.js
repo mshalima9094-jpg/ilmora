@@ -3,6 +3,7 @@
 const css = `
 .xc.ms{--a:#06452f;--b:#e8f1f1;--t:#fff3b0;display:flex;padding:9mm;color:#151515}
 .ms .f{flex:1;display:flex;flex-direction:column;border:4px double var(--a);padding:8mm}
+.ms .h h3{font-size:var(--nm,29px)}.ms .h .ar{font-size:var(--ar,15px)}.ms .h .ad{font-size:var(--ad,14px)}.ms .h .lg{width:var(--lg,100px);height:var(--lg,100px)}.ms .in,.ms table,.ms .rs,.ms .gl,.ms .sg{zoom:var(--z,1)}
 .ms .h{display:flex;align-items:center;gap:12px;text-align:center}
 .ms .lg,.ms .ph{width:100px;height:100px;flex:none;display:flex;align-items:center;justify-content:center;font-size:44px}
 .ms .ph{height:124px;border:1px solid #444;font-size:13px;overflow:hidden}
@@ -25,6 +26,10 @@ const css = `
 .xc.ms5{--a:#111;--b:#fff;--t:#fff}.ms5 .f{border:2px solid #000;outline:6px solid #000;outline-offset:5px}.ms5 .h{flex-direction:row-reverse}.ms5 .bn{background:#fff;color:#000;border-block:3px double #000;justify-content:center;gap:30px}.ms5 .bn b{color:#000}.ms5 .in>span{border-bottom:1px dotted #555}.ms5 table th,.ms5 table td{border-color:#000!important}`;
 document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
 const PT = { 'A+': 5, A: 4, 'A-': 3.5, B: 3, C: 2, D: 1, F: 0 };
+const SZ = [['nm', 'মাদরাসার বাংলা নাম', 29, 16, 48], ['ar', 'আরবি নাম', 15, 10, 40], ['ad', 'ঠিকানা ও মোবাইল', 14, 9, 24], ['lg', 'লোগো', 100, 50, 160], ['z', 'তথ্য ও টেবিল (%)', 100, 70, 125]];
+window.msSet = (k, v) => { S.info.msz = Object.assign({}, S.info.msz, { [k]: +v }); save(); render() };
+window.msReset = () => { delete S.info.msz; save(); render() };
+window.msUI = () => `<div><b>🔠 লেখা ও লোগো ছোট-বড়</b>${SZ.map(([k, n, d, a, b]) => { const v = (S.info.msz || {})[k] || d; return `<label>${n}: ${bn(v)}<input type="range" min="${a}" max="${b}" value="${v}" onchange="msSet('${k}',this.value)" style="width:100%"></label>` }).join('')}<button type="button" class="btn s o" onclick="msReset()">↺ আগের মাপ</button></div>`;
 window.msCard = (k, e, r, o) => {
   const s = r.s, I = S.info, { mx, gs, P, fg } = o, f2 = v => v == null ? '-' : bn(v.toFixed(2));
   let full = 0, sum = 0, known = true;
@@ -36,7 +41,8 @@ window.msCard = (k, e, r, o) => {
   const ok = r.has && !r.fail, gpa = !r.has || !known || !e.subs.length ? null : r.fail ? 0 : sum / e.subs.length, g = r.has ? esc(ok ? r.g : fg) : '-';
   const ev = gpa == null ? '-' : gpa >= 5 ? 'অতি উত্তম' : gpa >= 4 ? 'উত্তম' : gpa >= 3 ? 'ভালো' : gpa > 0 ? 'সন্তোষজনক' : 'উন্নতি প্রয়োজন';
   const yr = e.year || I.year || '', inf = (l, v) => `<span><small>${l}</small>: <b>${v || '—'}</b></span>`;
-  return `<div class="xc ms ms${k[1]}${e.subs.length > 9 ? ' many' : ''}"><div class="f"><div class="h"><div class="lg">${I.logo ? `<img src="${esc(I.logo)}">` : '🕌'}</div><div class="n">${I.ar ? `<div dir="rtl">${esc(I.ar)}</div>` : ''}<h3>${esc(S.inst)}</h3><div>${esc(I.addr || '')}</div><div>${I.ph ? 'মোবাইল: ' + esc(I.ph) : ''}</div></div><div class="ph">${s.photo ? `<img src="${esc(s.photo)}">` : 'ছবি'}</div></div>
+  const z = I.msz || {}, st = SZ.filter(x => z[x[0]]).map(([x]) => `--${x}:${x === 'z' ? z[x] / 100 : z[x] + 'px'}`).join(';');
+  return `<div style="${st}" class="xc ms ms${k[1]}${e.subs.length > 9 ? ' many' : ''}"><div class="f"><div class="h"><div class="lg">${I.logo ? `<img src="${esc(I.logo)}">` : '🕌'}</div><div class="n">${I.ar ? `<div class="ar" dir="rtl">${esc(I.ar)}</div>` : ''}<h3>${esc(S.inst)}</h3><div class="ad">${esc(I.addr || '')}</div><div class="ad">${I.ph ? 'মোবাইল: ' + esc(I.ph) : ''}</div></div><div class="ph">${s.photo ? `<img src="${esc(s.photo)}">` : 'ছবি'}</div></div>
 <div class="bn"><span>একাডেমিক ট্রান্সক্রিপ্ট</span><b>${esc(e.name)}${yr && !String(e.name).includes(yr) ? ' – ' + esc(yr) : ''}</b></div>
 <div class="in">${inf('শিক্ষার্থীর নাম', esc(s.name))}${inf('শ্রেণি', esc(e.cls))}${inf('পিতার নাম', esc(s.father || ''))}${inf('শিক্ষাবর্ষ', esc(yr))}${inf('মাতার নাম', esc(s.mother || ''))}${inf('রোল নং', xdg(esc(s.roll || '')))}</div>
 <table><thead><tr>${['ক্রম', 'বিষয়ের নাম', 'পূর্ণমান', 'পাস মার্ক', 'শ্রেণি সর্বোচ্চ', 'প্রাপ্ত নম্বর', 'গ্রেড', 'পয়েন্ট'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}<tr class="tt"><td colspan="2">মোট</td><td>${XD(full)}</td><td></td><td></td><td>${r.has ? XD(r.tot) : '-'}</td><td>${g}</td><td>${f2(gpa)}</td></tr></tbody></table>
