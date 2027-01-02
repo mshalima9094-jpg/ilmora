@@ -553,6 +553,7 @@ const portalNt = s => {
     (S.tx || []).filter(t => t.kind == 'fee' && t.sid == s.id && !t.trxid).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 6).forEach(t => { const at = new Date((t.date || td) + 'T12:00:00').getTime(); out.push({ id: 't' + (t.id || t.no), ty: 'fee', ic: '💰', tx: tk(t.amt) + ' ফি জমা হয়েছে' + (t.month ? ' (' + mn(t.month) + ' মাস)' : '') + (t.no ? ' — রিসিট নং ' + t.no : ''), at: isNaN(at) ? 0 : at }) });
     (S.notices || []).filter(x => x.to !== 'শিক্ষক').slice(0, 10).forEach((n, i) => { const at = new Date((n.date || td) + 'T08:00:00').getTime(); out.push({ id: 'n' + (n.id || (n.date || '') + i), ty: 'nt', ic: '📢', tx: 'নতুন নোটিশ: ' + (n.t || ''), at: isNaN(at) ? 0 : at }) });
     (window.DPAY || []).filter(x => x.sid == s.id && x.st && x.st !== 'pending' && x.dt).forEach(x => out.push({ id: 'd' + x.trx + x.st, ty: 'fee', ic: x.st == 'ok' ? '🤲' : '❌', tx: x.st == 'ok' ? tk(x.amt) + ' অনুদান গৃহীত হয়েছে' + (x.rn ? ' — রিসিট নং ' + x.rn : '') : 'অনুদানের অনুরোধ বাতিল হয়েছে' + (x.rs ? ': ' + x.rs : ''), at: x.dt }));
+    if (atAbsDue() && !atRec(td, k).i && !atRec(td, k).st) out.push({ id: 'a' + td + 'x', ty: 'att', ic: '🔴', tx: 'সম্মানিত অভিভাবক, আপনার সন্তান ' + s.name + ' আজ এখনও মাদরাসায় উপস্থিত হয়নি। — ' + (S.inst || ''), at: atAbsAt() });
     return out.sort((a, b) => b.at - a.at).slice(0, 40);
   } catch (x) { return [] }
 };
@@ -582,6 +583,7 @@ async function hwPub() {
 W.hwPub = hwPub;
 /* যে-কেউ (অ্যাডমিন/হিসাবরক্ষক/শিক্ষক) হাজিরা নিলে সাথে সাথে পোর্টালে প্রকাশ ও পুশ (ফি/আর্থিক তথ্য ছাড়া) */
 let attBusy = 0, attAgain = 0;
+setInterval(() => { if (!CTX || CTX.none || CTX.demo || CTX.sa || CTX.role === 'student' || isExp()) return; try { autoFee(); attPub().catch(() => { }) } catch (e) { } }, 60000);
 async function attPub() {
   if (!TN || !CTX || CTX.none || CTX.demo || CTX.role === 'student' || isExp() || !navigator.onLine) return;
   if (attBusy) { attAgain = 1; return }
@@ -590,9 +592,10 @@ async function attPub() {
     const recent = Object.keys(S.att || {}).sort().slice(-14), todo = [];
     for (const s of S.students || []) {
       const k = 's:' + s.id, raw = recent.map(d => (S.att[d] || {})[k] ? [d, S.att[d][k]] : null).filter(Boolean);
-      if (!raw.length) continue;
-      const h = hs(JSON.stringify(raw));
-      if (SY.ph['att_' + s.id] !== h) todo.push({ s, h, last: raw[raw.length - 1][0] });
+      const ab = atAbsDue() && !(S.att[today()] || {})[k];
+      if (!raw.length && !ab) continue;
+      const h = hs(JSON.stringify(raw) + (ab ? today() : ''));
+      if (SY.ph['att_' + s.id] !== h) todo.push({ s, h, last: ab ? today() : raw[raw.length - 1][0] });
     }
     if (!todo.length) return;
     todo.sort((a, b) => b.last.localeCompare(a.last));   // আজকেরগুলো আগে

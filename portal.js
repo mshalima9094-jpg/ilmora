@@ -50,11 +50,13 @@
     return p.join(' ');
   };
   const RCL = ['মাসের বেতন', 'মাসের খোরাকি বাবদ', '১ম/২য়/বার্ষিক পরীক্ষার ফি', 'ভর্তি ফরম', 'ভর্তি/পুনঃ ভর্তি ফি', 'আবাসন ফি', 'বিবিধ'], TRL = ['১ম', '২য়', '৩য়'];
-  const rcRows = L => {
-    const R = Array.from({ length: 7 }, () => ({ d: [], a: 0, u: 0 }));
+  const rcRows = (L, X = []) => {
+    const R = Array.from({ length: 7 + X.length }, () => ({ d: [], a: 0, u: 0 }));
     L.forEach(t => {
       const ft = t.ftype || 'salary', key = String((t.cat || '') + ' ' + (t.note || '') + ' ' + (t.exName || '')); let i, d = '';
-      if (ft === 'salary') { i = 0; d = ''; if (t.month) (R[0].m = R[0].m || []).push(t.month) }
+      const j = ft === 'salary' || ft === 'exam' || ft === 'hostel' ? -1 : X.findIndex(n => n && key.includes(n));
+      if (j >= 0) i = 7 + j;
+      else if (ft === 'salary') { i = 0; d = ''; if (t.month) (R[0].m = R[0].m || []).push(t.month) }
       else if (ft === 'hostel') { i = 5; d = 'আবাসন ' + TRL[(+t.term || 1) - 1] }
       else if (ft === 'exam') { i = 2; d = t.tm ? 'ফি ' + TRL[t.tm - 1] : (t.exName || '') }
       else if (/খোরাকি|খাবার/.test(key)) { i = 1; d = ''; if (t.month) (R[1].m = R[1].m || []).push(t.month) }
@@ -330,6 +332,7 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
     const EX = L.filter(t => (t.ftype || 'salary') === 'exam'), exOn = [EX.some(t => t.tm == 1 || /প্রথম|১ম/.test(t.exName || '')), EX.some(t => t.tm == 2 || /দ্বিতীয়|২য়/.test(t.exName || '')), EX.some(t => t.tm == 3 || /বার্ষিক/.test(t.exName || ''))];
     const AD = L.filter(t => (t.ftype || 'salary') !== 'salary' && (t.ftype || '') !== 'exam' && !/ফরম/.test(String(t.cat || '') + ' ' + String(t.note || '')) && /ভর্তি/.test(String(t.cat || '') + ' ' + String(t.note || ''))), key = t => String(t.cat || '') + ' ' + String(t.note || ''), adRe = AD.some(t => /পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t))), adNew = AD.some(t => !/পুনঃ|পুন:|পুনর্|পুনরায়/.test(key(t)) || /নতুন/.test(key(t)));
     const lab = (i, r, tl) => {
+      if (i > 6) return esc(tl.x[i - 7] || '');
       const cu = tl.r[i] && tl.r[i] !== RCL[i] ? tl.r[i] : null, d = r.d.join(', ');
       if (i == 0 || i == 1) return esc((d ? d + ' ' : '') + (cu || RCL[i]));
       if (i == 2) return esc(tl.r[2] || SAL_R[2]) + ' ' + cb('প্রথম ফি', exOn[0]) + cb('দ্বিতীয় ফি', exOn[1]) + cb('বার্ষিক ফি', exOn[2]);
@@ -338,14 +341,14 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
       return esc(cu || RCL[i]);
     };
     const tbl = (e, sel, dd) => {
-      const tl = Object.assign(SAL_TL(), e.tl || {}), rh = Math.round(38 * (e.fs || 18) / 18);
-      return `<div class="dz-e dz-tb${sel}" ${dd} style="${eSt(e, e.fs || 18)}"><table><colgroup><col style="width:9%"><col style="width:76%"><col style="width:15%"></colgroup><thead><tr style="height:${rh}px"><th>${esc(tl.h[0])}</th><th>${esc(tl.h[1])}</th><th>${esc(tl.h[2])}</th></tr></thead><tbody>${R.map((r, i) => `<tr class="${r.u ? 'u' : ''}" style="height:${rh}px"><td>${bn(String(i + 1).padStart(2, '0'))}</td><td style="text-align:${al}"><span class="dz-star">★</span>${lab(i, r, tl)}</td><td>${r.u ? tk(r.a) : ''}</td></tr>`).join('')}</tbody><tfoot><tr class="tt" style="height:${rh}px"><td colspan="2">${esc(tl.tot)}</td><td>${tk(tot)}</td></tr><tr class="wd" style="height:${rh - 2}px"><td colspan="3">${esc(tl.wd)} ${takaW(tot)} টাকা মাত্র।</td></tr></tfoot></table></div>`;
+      const tl = Object.assign(SAL_TL(), e.tl || {}), X = tl.x || [], R = rcRows(L, X), base = Math.round(38 * (e.fs || 18) / 18), rh = X.length ? Math.floor((base * 8 + 30) / (8 + X.length)) : base, fs = (e.fs || 18) * (X.length ? Math.min(1, rh / 34) : 1);
+      return `<div class="dz-e dz-tb${X.length ? ' dz-cmp' : ''}${sel}" ${dd} style="${eSt(e, fs)}">${X.length ? '<style>.dz-cmp td,.dz-cmp th{padding-top:0!important;padding-bottom:0!important;line-height:1.15!important}.dz-cmp .dz-cb{height:.9em!important}</style>' : ''}<table><colgroup><col style="width:9%"><col style="width:76%"><col style="width:15%"></colgroup><thead><tr style="height:${rh}px"><th>${esc(tl.h[0])}</th><th>${esc(tl.h[1])}</th><th>${esc(tl.h[2])}</th></tr></thead><tbody>${R.map((r, i) => `<tr class="${r.u ? 'u' : ''}" style="height:${rh}px"><td>${bn(String(i + 1).padStart(2, '0'))}</td><td style="text-align:${al}"><span class="dz-star">★</span>${lab(i, r, tl)}</td><td>${r.u ? tk(r.a) : ''}</td></tr>`).join('')}</tbody><tfoot><tr class="tt" style="height:${rh}px"><td colspan="2">${esc(tl.tot)}</td><td>${tk(tot)}</td></tr><tr class="wd" style="height:${rh - 2}px"><td colspan="3">${esc(tl.wd)} ${takaW(tot)} টাকা মাত্র।</td></tr></tfoot></table></div>`;
     };
     const stb = (e, sel, dd) => {
       const c = (l, v, sp) => `<td class="l">${l}</td><td class="v"${sp ? ' colspan="2"' : ''}>${esc(v)}</td>`;
       return `<div class="dz-e dz-st${sel}" ${dd} style="${eSt(e, e.fs || 19)}"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:16%"></colgroup><tr>${c('শিক্ষার্থীর নাম:', D.name, 1)}${c('পিতার নাম:', D.father, 1)}</tr><tr>${c('রোল নং:', D.roll)}${c('আইডি নং:', D.sid)}${c('শ্রেণি:', D.cls)}</tr></table></div>`;
     };
-    const els = mkLay(SAL_DEF(SN), tid), ctx = { fg: '', tbl, stb, hideBn: !!(LY.img || {}).bg }, oo = { ed: o.ed, sel: o.sel, al };
+    const base = mkLay(SAL_DEF(SN), tid), more = base.some(e => e.k == 'tbl' && e.tl && (e.tl.x || []).length), els = more ? base.map(e => e.id == 'nt' ? Object.assign({}, e, { y: e.y + 30 }) : e.id == 'mt' ? Object.assign({}, e, { y: e.y + 24, h: 38 }) : e) : base, ctx = { fg: '', tbl, stb, hideBn: !!(LY.img || {}).bg }, oo = { ed: o.ed, sel: o.sel, al };
     return `<div class="dz sal sal${SN}${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
   };
   /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
@@ -408,7 +411,7 @@ ${!isBx ? `<div class="rce-rw"><span>লেখার সাইজ</span>${S1('fs
 ${!isBx && e.k != 'tbl' ? `<div class="rce-rw"><select onchange="rcEdSet('${ty}','ff',this.value)">${FFS.map(f => `<option value="${f[0]}" ${(e.ff || '') == f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select>${A('rcEdTog', "'b'", e.b ? '<b>B</b> বোল্ড ✓' : '<b>B</b> বোল্ড', e.b ? '' : 'o')}</div>
 <label class="rce-rw">➕ নতুন ফন্ট যোগ করুন<input type="file" accept=".ttf,.otf,.woff,.woff2" onchange="rcFontUp('${ty}',this)"></label>
 <div class="rce-rw">${[['left', '⬅'], ['center', '↔'], ['right', '➡']].map(a => A('rcEdSet', `'al','${a[0]}'`, a[1], (e.al || 'left') == a[0] ? '' : 'o')).join('')}<input type="color" value="${/^#[0-9a-f]{6}$/i.test(e.c || '') ? e.c : '#000000'}" onchange="rcEdSet('${ty}','c',this.value)">${A('rcEdSet', "'c',''", 'রং মুছুন')}</div>` : ''}
-${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</small>${[0, 1, 2].map(i => `<input value="${esc(tl.h[i])}" onchange="rcEdTl('${ty}','h',${i},this.value)">`).join('')}${tl.r.map((x, i) => `<input value="${esc(x)}" onchange="rcEdTl('${ty}','r',${i},this.value)">`).join('')}<input value="${esc(tl.tot)}" onchange="rcEdTl('${ty}','tot',0,this.value)"><input value="${esc(tl.wd)}" onchange="rcEdTl('${ty}','wd',0,this.value)"></div>` : ''}
+${tl ? `<div class="rce-tl"><small>ছকের লেখা বদলান</small>${[0, 1, 2].map(i => `<input value="${esc(tl.h[i])}" onchange="rcEdTl('${ty}','h',${i},this.value)">`).join('')}${tl.r.map((x, i) => `<input value="${esc(x)}" onchange="rcEdTl('${ty}','r',${i},this.value)">`).join('')}${(tl.x || []).map((x, i) => `<div style="display:flex;gap:6px"><input value="${esc(x)}" placeholder="নতুন বিবরণ" onchange="rcEdX('${ty}',${i},this.value)"><button type="button" class="btn s o" onclick="rcEdX('${ty}',${i},null)">✕</button></div>`).join('')}${(tl.x || []).length < 4 ? `<button type="button" class="btn s" onclick="rcEdX('${ty}',-1,'নতুন ফি')">➕ নতুন ঘর যোগ করুন</button>` : ''}<input value="${esc(tl.tot)}" onchange="rcEdTl('${ty}','tot',0,this.value)"><input value="${esc(tl.wd)}" onchange="rcEdTl('${ty}','wd',0,this.value)"></div>` : ''}
 <div class="rce-rw">${A('rcEdTog', "'hide'", e.hide ? '👁 দেখান' : '🙈 লুকান')}${e.cu ? A('rcEdDel', '', '🗑 মুছুন') : A('rcEdOne', '', '↺ এটি ডিফল্টে')}</div>`;
     }
     return `<b>${isS ? '🧾 বেতন আদায়ের রশিদ সেটিংস' : '💰 দান / আয়ের রিসিট সেটিংস'}</b>
@@ -429,6 +432,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   window.rcEdTog = (ty, k) => chg(ty, (e, t) => setP(t, e.id, k, e[k] ? 0 : 1));
   window.rcEdN = (ty, k, d) => chg(ty, (e, t) => { let v = k == 'fs' ? (FSM[t + ':' + e.id] || e.fs || 15) : (e[k] || (k == 'h' ? 30 : 100)); v = Math.round((+v + d) * 10) / 10; v = Math.max(k == 'fs' ? 6 : 10, v); setP(t, e.id, k, v); if (k == 'fs') setP(t, e.id, 'sa', 0) });
   window.rcEdM = (ty, dx, dy) => chg(ty, (e, t) => { setP(t, e.id, 'x', Math.round((+e.x + dx) * 10) / 10); setP(t, e.id, 'y', Math.round((+e.y + dy) * 10) / 10) });
+  window.rcEdX = (ty, i, v) => chg(ty, (e, t) => { const tl = Object.assign(SAL_TL(), e.tl || {}), x = (tl.x || []).slice(); if (i < 0) x.push(v); else if (v === null) x.splice(i, 1); else x[i] = v; tl.x = x; setP(t, e.id, 'tl', tl) });
   window.rcEdTl = (ty, g, i, v) => chg(ty, (e, t) => { const tl = Object.assign(SAL_TL(), e.tl || {}); tl.h = tl.h.slice(); tl.r = tl.r.slice(); if (g == 'h' || g == 'r') tl[g][i] = v; else tl[g] = v; setP(t, e.id, 'tl', tl) });
   window.rcEdDel = ty => chg(ty, (e, t) => { const L = LS(t); L.cu = L.cu.filter(x => x.id != e.id); SEL[ty] = ''; try { save() } catch (x) { } });
   window.rcEdOne = ty => chg(ty, (e, t) => { delete LS(t).ov[e.id]; try { save() } catch (x) { } });
