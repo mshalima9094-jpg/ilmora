@@ -745,3 +745,7 @@ body .dh-fix{padding-top:8px}}
 :root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .sc .pic.stu,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .sc .pic.tch{background:#fff!important;color:#fff!important}
 :root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top button,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top button svg,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp span,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top #tdp span i,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top b#ttl,:root:root:root:root:root:root[data-th=neo]:not([data-theme=light]) .top b#ttl *{color:#fff!important;-webkit-text-fill-color:#fff!important}
 }
+
+/* সেটিংস: ভেতরের আলাদা বাক্স নয়, পুরো কার্ডে জোড়া */
+html body details.acc:not(.keep) .accb>.card{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
+html body details.acc:not(.keep) .accb>.card::before,html body details.acc:not(.keep) .accb>.card::after{display:none!important}

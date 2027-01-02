@@ -348,7 +348,7 @@ ${lf(-6, 8, 35, 1.7, '#5fae3b', '#3b8a2a')}${lf(8, 36, 20, 1.3, '#7cc24a', '#3f9
       const c = (l, v, sp) => `<td class="l">${l}</td><td class="v"${sp ? ' colspan="2"' : ''}>${esc(v)}</td>`;
       return `<div class="dz-e dz-st${sel}" ${dd} style="${eSt(e, e.fs || 19)}"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:16%"></colgroup><tr>${c('শিক্ষার্থীর নাম:', D.name, 1)}${c('পিতার নাম:', D.father, 1)}</tr><tr>${c('রোল নং:', D.roll)}${c('আইডি নং:', D.sid)}${c('শ্রেণি:', D.cls)}</tr></table></div>`;
     };
-    const base = mkLay(SAL_DEF(SN), tid), more = base.some(e => e.k == 'tbl' && e.tl && (e.tl.x || []).length), els = more ? base.map(e => e.id == 'nt' ? Object.assign({}, e, { y: e.y + 30 }) : e.id == 'mt' ? Object.assign({}, e, { y: e.y + 24, h: 38 }) : e) : base, ctx = { fg: '', tbl, stb, hideBn: !!(LY.img || {}).bg }, oo = { ed: o.ed, sel: o.sel, al };
+    const base = mkLay(SAL_DEF(SN), tid).map(e => e.k == 'tbl' && !o.ed && Array.isArray(t0.rx) ? Object.assign({}, e, { tl: Object.assign(SAL_TL(), e.tl || {}, { x: t0.rx }) }) : e), more = base.some(e => e.k == 'tbl' && e.tl && (e.tl.x || []).length), els = more ? base.map(e => e.id == 'nt' ? Object.assign({}, e, { y: e.y + 30 }) : e.id == 'mt' ? Object.assign({}, e, { y: e.y + 24, h: 38 }) : e) : base, ctx = { fg: '', tbl, stb, hideBn: !!(LY.img || {}).bg }, oo = { ed: o.ed, sel: o.sel, al };
     return `<div class="dz sal sal${SN}${o.ed ? ' edt' : ''}" style="--z:${o.ed ? 1 : rcZoom(I)};--pr:${LY.col || SAL_PRS[SN - 1]};${rcShade(LY.col || SAL_PRS[SN - 1])}height:${SAL_H}px"><img class="dz-bgi" src="${esc(imgSrc(tid, 'bg'))}" alt="" crossorigin="anonymous" style="position:absolute;left:0;top:0;width:720px;height:${SAL_H}px;pointer-events:none;display:block">${els.map(e => elHtml(e, D, oo, tid, ctx)).join('')}</div>`;
   };
   /* ---------- দান / আয়ের প্রাপ্তি রশিদ ---------- */
@@ -432,7 +432,9 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   window.rcEdTog = (ty, k) => chg(ty, (e, t) => setP(t, e.id, k, e[k] ? 0 : 1));
   window.rcEdN = (ty, k, d) => chg(ty, (e, t) => { let v = k == 'fs' ? (FSM[t + ':' + e.id] || e.fs || 15) : (e[k] || (k == 'h' ? 30 : 100)); v = Math.round((+v + d) * 10) / 10; v = Math.max(k == 'fs' ? 6 : 10, v); setP(t, e.id, k, v); if (k == 'fs') setP(t, e.id, 'sa', 0) });
   window.rcEdM = (ty, dx, dy) => chg(ty, (e, t) => { setP(t, e.id, 'x', Math.round((+e.x + dx) * 10) / 10); setP(t, e.id, 'y', Math.round((+e.y + dy) * 10) / 10) });
-  window.rcEdX = (ty, i, v) => chg(ty, (e, t) => { const tl = Object.assign(SAL_TL(), e.tl || {}), x = (tl.x || []).slice(); if (i < 0) x.push(v); else if (v === null) x.splice(i, 1); else x[i] = v; tl.x = x; setP(t, e.id, 'tl', tl) });
+  window.rcExtra = () => { const n = salN(), e = mkLay(SAL_DEF(n), salTid(n)).find(e => e.k == 'tbl'); return ((e && e.tl && e.tl.x) || []).filter(Boolean) };
+  window.rcFreeze = () => { const x = rcExtra(); (S.tx || []).forEach(t => { if (t.kind == 'fee' && !t.rx) t.rx = x.slice() }) };
+  window.rcEdX = (ty, i, v) => (rcFreeze(), chg(ty, (e, t) => { const tl = Object.assign(SAL_TL(), e.tl || {}), x = (tl.x || []).slice(); if (i < 0) x.push(v); else if (v === null) x.splice(i, 1); else x[i] = v; tl.x = x; setP(t, e.id, 'tl', tl) }));
   window.rcEdTl = (ty, g, i, v) => chg(ty, (e, t) => { const tl = Object.assign(SAL_TL(), e.tl || {}); tl.h = tl.h.slice(); tl.r = tl.r.slice(); if (g == 'h' || g == 'r') tl[g][i] = v; else tl[g] = v; setP(t, e.id, 'tl', tl) });
   window.rcEdDel = ty => chg(ty, (e, t) => { const L = LS(t); L.cu = L.cu.filter(x => x.id != e.id); SEL[ty] = ''; try { save() } catch (x) { } });
   window.rcEdOne = ty => chg(ty, (e, t) => { delete LS(t).ov[e.id]; try { save() } catch (x) { } });
