@@ -2921,6 +2921,87 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 </script>
 <script src="ui.js"></script><script src="inst.js"></script>
 <script src="saas.js"></script><script src="marksheet.js"></script>
-<script src="darktext.js"></script>
+<script>
+/* ডার্ক মোড: সব থিমে লেখা/আইকন সাদা (আয় সবুজ ও ব্যয় লাল বাদে) */
+(() => {
+const H = document.documentElement, SKIP = '.xc,.xpg,#pa,.rcw,.g,.rd,[class^="dz"],[class^="idc"],[class*=" dz"],[class*=" idc"]';
+document.head.insertAdjacentHTML('beforeend', `<style>html[data-theme=dark] .dkw{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme=dark] input.dkw::placeholder{color:#c9c9d4!important;-webkit-text-fill-color:#c9c9d4!important}
+html[data-theme=dark] .dkf{fill:#fff!important}html[data-theme=dark] .dks{stroke:#fff!important}
+html[data-theme=dark] body.on-dash .top,html[data-theme=dark] body.on-dash #tdp,html[data-theme=dark] .top button{background:#171922!important}
+html[data-theme=dark] .top b,html[data-theme=dark] .top b *,html[data-theme=dark] .btn.o{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme=dark] .dkbg{background:#171922!important}
+html[data-theme=dark] details.acc>summary .acci{background:#fff!important}
+.dkscan *{transition:none!important}</style>`);
+const rgb = c => { const m = String(c).match(/[\d.]+/g); if (!m || !/^rgb/.test(c)) return null; return [+m[0], +m[1], +m[2], m[3] === undefined ? 1 : +m[3]] };
+const lum = c => (.299 * c[0] + .587 * c[1] + .114 * c[2]) / 255;
+const onLight = el => { for (; el && el !== document.body; el = el.parentElement) { const s = getComputedStyle(el), b = rgb(s.backgroundColor); if (b && b[3] > .5) return lum(b) > .6 } return false };
+let mo, t;
+function scan() {
+  mo.disconnect(); H.classList.add('dkscan');
+  document.querySelectorAll('.dkw,.dkf,.dks,.dkbg').forEach(e => e.classList.remove('dkw', 'dkf', 'dks', 'dkbg'));
+  if (H.dataset.theme === 'dark') {
+    const p = document.createElement('i'); document.body.appendChild(p);
+    const keep = ['--g', '--r'].map(v => { p.style.color = `var(${v})`; return getComputedStyle(p).color }); p.remove();
+    const all = document.body.querySelectorAll('*');
+    const home = document.body.classList.contains('on-dash');
+    all.forEach(el => { if (!(home || el.closest('.top')) || el.closest(SKIP) || el.closest('#bnav') || /^(IMG|INPUT)$/.test(el.tagName)) return; const b = rgb(getComputedStyle(el).backgroundColor); if (b && b[3] > .5 && lum(b) > .8) el.classList.add('dkbg') });
+    all.forEach(el => {
+      if (el.closest(SKIP)) return;
+      const svg = el.ownerSVGElement, field = /^(INPUT|SELECT|TEXTAREA|SUMMARY|BUTTON)$/.test(el.tagName);
+      if (!svg && !field && ![...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) return;
+      const s = getComputedStyle(el);
+      if (onLight(el)) return;
+      if (svg) { const f = rgb(s.fill), k = rgb(s.stroke); if (f && f[3] && lum(f) < .75 && !keep.includes(s.fill)) el.classList.add('dkf'); if (k && k[3] && lum(k) < .75 && !keep.includes(s.stroke)) el.classList.add('dks'); return }
+      const c = rgb(s.color); if (c && !keep.includes(s.color) && (lum(c) < .93 || /text/.test(s.webkitBackgroundClip))) el.classList.add('dkw');
+    });
+  }
+  void document.body.offsetWidth; H.classList.remove('dkscan'); watch();
+}
+const later = () => { clearTimeout(t); t = setTimeout(scan, 60) };
+const watch = () => { mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); mo.observe(H, { attributes: true, attributeFilter: ['data-theme', 'style'] }) };
+const go = () => { mo = new MutationObserver(later); scan() };
+document.readyState == 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+})();
+(() => { /* মার্কশিটে ট্যাপ করে সাজানো + আইডি কার্ডের "কাস্টমাইজ করুন" */
+const SEL = '.lg,.ph,.h h3,.h .ar,.h .ad,.bn span,.bn b,.in>span,table,.rs>div,.gl,.sg>span';
+let on = 0, cur = -1, open = 0;
+const T = () => (S.info.tune = S.info.tune || {});
+const paint = () => document.querySelectorAll('.xc.ms').forEach(c => c.querySelectorAll(SEL).forEach((e, i) => {
+  const v = ((S.info || {}).tune || {})[i];
+  if (v) { e.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; if (e.tagName == 'SPAN' || e.tagName == 'B') e.style.display = 'inline-block' } else e.style.transform = '';
+  e.style.outline = on && e.closest('#xa') ? (i == cur ? '2px solid #e11d48' : '1px dashed #0d9488') : '';
+}));
+const bar = () => {
+  let b = document.getElementById('msbar'); if (!on) { b && b.remove(); return }
+  if (!b) { b = document.createElement('div'); b.id = 'msbar'; b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#171922;padding:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center'; document.body.appendChild(b) }
+  b.innerHTML = '<div style="width:100%;text-align:center;color:#fff">' + (cur < 0 ? 'কার্ডের যেকোনো লেখায় ট্যাপ করুন' : 'এখন সরান বা বড়-ছোট করুন') + '</div>' + [['l', '◀'], ['u', '▲'], ['d', '▼'], ['r', '▶'], ['-', 'A−'], ['+', 'A+'], ['0', '↺'], ['all', 'সব ↺'], ['end', '✓ শেষ']].map(([k, n]) => `<button type="button" data-ms="${k}" style="min-width:42px;padding:10px;border-radius:10px;border:1px solid #555;background:#262a38;color:#fff;font-size:16px">${n}</button>`).join('');
+};
+window.msEdit = () => { on = 1; cur = -1; bar(); paint() };
+document.addEventListener('click', ev => {
+  const k = ev.target.dataset && ev.target.dataset.ms;
+  if (k) {
+    if (k == 'end') { on = 0; cur = -1 } else if (k == 'all') { delete S.info.tune; save() } else if (cur >= 0) {
+      if (k == '0') delete T()[cur]; else { const v = T()[cur] = T()[cur] || { x: 0, y: 0, s: 1 }; if (k == 'l') v.x -= 4; if (k == 'r') v.x += 4; if (k == 'u') v.y -= 4; if (k == 'd') v.y += 4; if (k == '+') v.s = +(v.s + .05).toFixed(2); if (k == '-') v.s = +Math.max(.4, v.s - .05).toFixed(2) } save();
+    }
+    bar(); paint(); return;
+  }
+  const c = on && ev.target.closest('#xa .xc.ms'); if (!c) return;
+  const all = [...c.querySelectorAll(SEL)], i = all.indexOf(ev.target.closest(SEL)); if (i >= 0) { cur = i; bar(); paint() }
+}, true);
+const idc = () => {
+  const r = document.querySelector('button[onclick="idcReset(1)"]'); if (!r || r.parentElement.classList.contains('idcrow')) return;
+  const row = document.createElement('div'), box = document.createElement('div'), btn = r.cloneNode();
+  row.className = 'idcrow'; row.style.cssText = 'display:flex;gap:8px;margin:8px 0';
+  while (r.nextSibling) box.appendChild(r.nextSibling);
+  btn.removeAttribute('onclick'); btn.textContent = '⚙️ কাস্টমাইজ করুন'; r.style.cssText = btn.style.cssText = 'flex:1 1 0;margin:0';
+  box.hidden = !open; btn.onclick = () => { open = !open; box.hidden = !open };
+  r.before(row); row.append(r, btn); row.after(box);
+};
+const run = () => { idc(); if (window.S && S.info || typeof S != 'undefined') paint(); if (on && !document.querySelector('#xa .xc.ms')) { on = 0; bar() } };
+const go = () => { new MutationObserver(run).observe(document.body, { childList: true, subtree: true }); run() };
+document.readyState == 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+})();
+</script>
 <script src="portal.js"></script><script src="admission.js"></script><script src="qpaper.js"></script><script src="course.js"></script><script src="idcard.js"></script><script src="notice.js"></script><script src="arfont.js"></script><script src="appfont.js"></script><script src="seat.js"></script><script src="anim.js"></script><script src="feeyear.js"></script><script src="updates.js"></script><script src="push.js"></script>
 </body></html>

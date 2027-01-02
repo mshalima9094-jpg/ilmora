@@ -29,7 +29,7 @@ const PT = { 'A+': 5, A: 4, 'A-': 3.5, B: 3, C: 2, D: 1, F: 0 };
 const SZ = [['nm', 'মাদরাসার বাংলা নাম', 29, 16, 48], ['ar', 'আরবি নাম', 15, 10, 40], ['ad', 'ঠিকানা ও মোবাইল', 14, 9, 24], ['lg', 'লোগো', 100, 50, 160], ['z', 'তথ্য ও টেবিল (%)', 100, 70, 125]];
 window.msSet = (k, v) => { S.info.msz = Object.assign({}, S.info.msz, { [k]: +v }); save(); render() };
 window.msReset = () => { delete S.info.msz; save(); render() };
-window.msUI = () => `<div><b>🔠 লেখা ও লোগো ছোট-বড়</b>${SZ.map(([k, n, d, a, b]) => { const v = (S.info.msz || {})[k] || d; return `<label>${n}: ${bn(v)}<input type="range" min="${a}" max="${b}" value="${v}" onchange="msSet('${k}',this.value)" style="width:100%"></label>` }).join('')}<button type="button" class="btn s o" onclick="msReset()">↺ আগের মাপ</button></div>`;
+window.msUI = () => `<div><b>🔠 লেখা ও লোগো ছোট-বড়</b>${SZ.map(([k, n, d, a, b]) => { const v = (S.info.msz || {})[k] || d; return `<label>${n}: ${bn(v)}<input type="range" min="${a}" max="${b}" value="${v}" onchange="msSet('${k}',this.value)" style="width:100%"></label>` }).join('')}<button type="button" class="btn s o" onclick="msReset()">↺ আগের মাপ</button> <button type="button" class="btn s" onclick="msEdit()">✎ লেখা সাজান (সরান / বড়-ছোট)</button></div>`;
 window.msCard = (k, e, r, o) => {
   const s = r.s, I = S.info, { mx, gs, P, fg } = o, f2 = v => v == null ? '-' : bn(v.toFixed(2));
   let full = 0, sum = 0, known = true;
