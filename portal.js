@@ -898,6 +898,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
   if (typeof PG !== 'undefined' && PG.portal && typeof adminLike === 'function') {
     let busy = 0, last = 0;
     const ok = () => adminLike() && TN && !(CTX && CTX.demo);
+    window.reqAlive = x => x.st != 'ok' || (S.tx || []).some(t => t.trxid == x.trx);
     const pend = () => (window.FPAY || []).filter(x => x.st == 'pending').length + (window.DPAY || []).filter(x => x.st == 'pending').length;
     let seen = -1;
     const loadFp = async quiet => {
@@ -938,7 +939,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     const fpCard = () => {
       if (!ok()) return '';
       if (window.FPAY === undefined) { loadFp(); return `<div class="card"><b>💰 ফি জমার অনুরোধ</b><p class="em">${window.FPERR ? esc(window.FPERR) + ' — Firestore rules আপডেট করেছেন কি?' : 'লোড হচ্ছে… (ইন্টারনেট দরকার)'}</p></div>` }
-      const A = window.FPAY, q = FPQ.toLowerCase(), C = { pend: A.filter(x => x.st == 'pending').length, ok: A.filter(x => x.st == 'ok').length, no: A.filter(x => x.st == 'no').length, all: A.length };
+      const A = window.FPAY.filter(reqAlive), q = FPQ.toLowerCase(), C = { pend: A.filter(x => x.st == 'pending').length, ok: A.filter(x => x.st == 'ok').length, no: A.filter(x => x.st == 'no').length, all: A.length };
       let L = A.filter(x => FPF == 'all' || (FPF == 'pend' ? x.st == 'pending' : x.st == FPF));
       if (q) L = L.filter(x => (String(x.nm || '') + ' ' + (x.trx || '') + ' ' + (x.from || '') + ' ' + (x.cls || '')).toLowerCase().includes(q));
       L.sort((a, b) => FPF == 'pend' ? (b.at || 0) - (a.at || 0) : (b.dt || b.at || 0) - (a.dt || a.at || 0));
@@ -964,7 +965,7 @@ ${isS ? `<div class="rce-tl"><small>ব্যাকগ্রাউন্ডে�
     window.dpMore = () => { DPN += 30; render() };
     const dpCard = () => {
       if (!ok() || window.DPAY === undefined) return '';
-      const A = window.DPAY, C = { pend: A.filter(x => x.st == 'pending').length, ok: A.filter(x => x.st == 'ok').length, no: A.filter(x => x.st == 'no').length, all: A.length };
+      const A = window.DPAY.filter(reqAlive), C = { pend: A.filter(x => x.st == 'pending').length, ok: A.filter(x => x.st == 'ok').length, no: A.filter(x => x.st == 'no').length, all: A.length };
       const L = A.filter(x => DPF == 'all' || (DPF == 'pend' ? x.st == 'pending' : x.st == DPF)).sort((a, b) => (b.dt || b.at || 0) - (a.dt || a.at || 0));
       const shown = L.slice(0, DPN);
       const row = r => `<div class="pt-fp ${r.st}"><div class="pt-fh"><b>🤲 ${esc(r.who)}</b><span class="pt-m ${mk(r.mt)}">${esc(r.mt || 'বিকাশ')}</span></div>

@@ -747,5 +747,6 @@ body .dh-fix{padding-top:8px}}
 }
 
 /* সেটিংস: ভেতরের আলাদা বাক্স নয়, পুরো কার্ডে জোড়া */
-html body details.acc:not(.keep) .accb>.card{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
-html body details.acc:not(.keep) .accb>.card::before,html body details.acc:not(.keep) .accb>.card::after{display:none!important}
+html body details.acc .accb .card{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
+html body details.acc .accb .card::before,html body details.acc .accb .card::after{display:none!important}
+html body details.acc .accb .card+.card{border-top:1px solid rgba(140,140,160,.3)!important;padding-top:14px!important}
