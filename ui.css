@@ -750,3 +750,30 @@ body .dh-fix{padding-top:8px}}
 html body details.acc .accb .card{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
 html body details.acc .accb .card::before,html body details.acc .accb .card::after{display:none!important}
 html body details.acc .accb .card+.card{border-top:1px solid rgba(140,140,160,.3)!important;padding-top:14px!important}
+
+/* ডার্ক মোড: আয় (সবুজ) ও ব্যয় (লাল) ছাড়া লেখা সাদা */
+:root[data-theme=dark],:root[data-theme=dark] body{--t:#fff;--m:#e4e4ec;--ink:#fff}
+:root[data-theme=dark] .btn.o:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] h4:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .dh-ct svg:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .ft .fh svg:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] #bnav button.cur:not(.ft2b):not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] #bnav button.ft2b svg:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .on-dash .top b:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .on-dash .top button:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .on-dash #net:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] body.on-dash .top b#ttl:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] #ttl .tlg svg:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] body.sec .top b#ttl:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] body.sec .bkb .bmn:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] body.on-dash #tdp:not(:empty):not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .sx-av:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .sx-sh:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .sm-ph:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .ix-pi small:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .sx-lg .ft:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] details>summary:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .fc:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .ltb .ltn:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] .cmbhd h3:not(.g):not(.rd){color:#fff!important}
+:root[data-theme=dark] [style*="color:var(--p"]:not(.g):not(.rd){color:#fff!important}
